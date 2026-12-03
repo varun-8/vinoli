@@ -4,13 +4,16 @@ import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useRouter } from 'expo-router';
-import { Activity, CalendarDays, ChevronLeft, Clock, Crown, Globe2, Hourglass, MapPin, Pencil, ScrollText, Star } from 'lucide-react-native';
+import { Activity, CalendarDays, ChevronLeft, ChevronRight, Clock, Crown, Globe2, Grid, Hourglass, MapPin, Pencil, ScrollText, Star } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
 import { Card, Reveal, Segmented } from '../src/components/ui';
+import { PlanetsTab } from '../src/components/chart/PlanetsTab';
+import { DashaTab } from '../src/components/chart/DashaTab';
+import { StrengthsTab } from '../src/components/chart/StrengthsTab';
 import { MobileVedicChart } from '../src/components/MobileVedicChart';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
-type Tab = 'chart' | 'insights' | 'birth';
+type Tab = 'overview' | 'planets' | 'dasha' | 'strengths' | 'charts';
 
 function Badge({ icon: Icon, color }: { icon: IconType; color: string }) {
   return (
@@ -26,14 +29,12 @@ export default function JathagamDetail() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
-  const [tab, setTab] = useState<Tab>('chart');
+  const [tab, setTab] = useState<Tab>('overview');
+  const [varga, setVarga] = useState<'D1' | 'D9'>('D1');
   const [nowMs] = useState(() => Date.now());
 
   const rel = RELATION_LABELS[activeInput.relation] || RELATION_LABELS.other;
-  const d1 = chart.shodasavarga.find((v) => v.meta.code === 'D1');
-  const planetStrip = chart.placements.filter((p) => p.id !== 'La');
-  const dignityColor = (d: string) =>
-    d === 'Exalted' || d === 'Own sign' || d === 'Moolatrikona' ? theme.green : d === 'Debilitated' || d === 'Enemy' ? theme.rose : theme.textMuted;
+  const vSel = chart.shodasavarga.find((v) => v.meta.code === varga);
 
   const yogaCount = chart.yogas.filter((y) => y.present).length;
   const highlights: { icon: IconType; color: string; label: string; value: string; sub: string }[] = [
@@ -77,59 +78,52 @@ export default function JathagamDetail() {
         </Pressable>
       </View>
 
-      <View style={styles.tabs}>
-        <Segmented<Tab>
-          value={tab}
-          onChange={setTab}
-          options={[
-            { id: 'chart', label: t('கட்டம்', 'Chart') },
-            { id: 'insights', label: t('பலன்கள்', 'Insights') },
-            { id: 'birth', label: t('பிறப்பு', 'Birth') },
-          ]}
-        />
-      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}>
+        {([
+          ['overview', t('கண்ணோட்டம்', 'Overview')],
+          ['planets', t('கிரகங்கள்', 'Planets')],
+          ['dasha', t('தசை', 'Dasha')],
+          ['strengths', t('பலங்கள்', 'Strengths')],
+          ['charts', t('கட்டங்கள்', 'Charts')],
+        ] as [Tab, string][]).map(([id, label]) => {
+          const on = tab === id;
+          return (
+            <Pressable key={id} onPress={() => setTab(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={styles.tabBtn}>
+              <Text style={{ color: on ? theme.accentBlue : theme.textMuted, fontSize: 14.5, fontWeight: on ? '800' : '600' }}>{label}</Text>
+              <View style={[styles.tabLine, { backgroundColor: on ? theme.accentBlue : 'transparent' }]} />
+            </Pressable>
+          );
+        })}
+      </ScrollView>
 
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Math.max(insets.bottom, 12) + 32 }]} showsVerticalScrollIndicator={false}>
-        {tab === 'chart' ? (
+        {tab === 'charts' ? (
           <Reveal key="chart" distance={10}>
             <View style={{ gap: 16 }}>
-              {d1 ? (
+              <Segmented<'D1' | 'D9'> value={varga} onChange={setVarga} options={[{ id: 'D1', label: t('ராசி (D1)', 'Rasi (D1)') }, { id: 'D9', label: t('நவாம்சம் (D9)', 'Navamsa (D9)') }]} />
+              {vSel ? (
                 <MobileVedicChart
-                  title={t('ராசி கட்டம் (D1)', 'Rasi Chart (D1)')}
+                  key={varga}
+                  title={varga === 'D1' ? t('ராசி கட்டம் (D1)', 'Rasi Chart (D1)') : t('நவாம்ச கட்டம் (D9)', 'Navamsa Chart (D9)')}
                   subtitle={`${t('லக்னம்', 'Lagna')}: ${L(chart.ascendant.ta, chart.ascendant.en)}`}
-                  centerTitle="D1"
+                  centerTitle={varga}
                   centerSub={L(chart.moonSign.ta, chart.moonSign.en)}
-                  lagnaSign={d1.lagnaSign}
-                  positions={d1.positions}
-                  placements={chart.placements}
+                  lagnaSign={vSel.lagnaSign}
+                  positions={vSel.positions}
+                  placements={varga === 'D1' ? chart.placements : undefined}
                 />
               ) : null}
-              <Text style={[styles.label, { color: theme.textMuted }]}>{t('கிரக நிலைகள்', 'PLANETS')}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.planetStrip} style={{ marginHorizontal: -16 }}>
-                {planetStrip.map((p) => (
-                  <View key={p.id} style={[styles.planetCard, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-                    <View style={[styles.planetDot, { backgroundColor: p.color + '26' }]}>
-                      <Text style={{ color: p.color, fontSize: 15, fontWeight: '800' }}>{p.taShort}</Text>
-                    </View>
-                    <Text style={[styles.planetName, { color: theme.textPrimary }]} numberOfLines={1}>
-                      {L(p.ta, p.en)}
-                      {p.retrograde && p.id !== 'Ra' && p.id !== 'Ke' ? ' ℞' : ''}
-                    </Text>
-                    <Text style={[styles.planetSign, { color: theme.textMuted }]} numberOfLines={1}>
-                      {L(p.signTa, p.signEn)} · {Math.floor(p.degInSign)}°
-                    </Text>
-                    <Text style={{ color: dignityColor(p.dignity), fontSize: 10.5, fontWeight: '800' }} numberOfLines={1}>
-                      {L(p.dignityTa, p.dignity)}
-                    </Text>
-                  </View>
-                ))}
-              </ScrollView>
+              <Pressable onPress={() => router.push('/charts' as Href)} accessibilityRole="button" style={[styles.moreBtn, { backgroundColor: theme.accentBlueSoft }]}>
+                <Grid size={18} color={theme.accentBlue} />
+                <Text style={{ color: theme.accentBlue, fontSize: 14, fontWeight: '800', flex: 1 }}>{t('அனைத்து வர்க்க சக்கரங்கள் (D1–D60)', 'All divisional charts (D1–D60)')}</Text>
+                <ChevronRight size={18} color={theme.accentBlue} />
+              </Pressable>
             </View>
           </Reveal>
         ) : null}
 
-        {tab === 'insights' ? (
-          <Reveal key="insights" distance={10}>
+        {tab === 'overview' ? (
+          <Reveal key="overview" distance={10}>
             <View style={{ gap: 16 }}>
               <View style={styles.hlGrid}>
                 {highlights.map((h) => (
@@ -175,7 +169,7 @@ export default function JathagamDetail() {
           </Reveal>
         ) : null}
 
-        {tab === 'birth' ? (
+        {tab === 'overview' ? (
           <Reveal key="birth" distance={10}>
             <View style={{ gap: 10 }}>
               <View style={styles.tileRow}>
@@ -217,6 +211,9 @@ export default function JathagamDetail() {
             </View>
           </Reveal>
         ) : null}
+        {tab === 'planets' ? <PlanetsTab /> : null}
+        {tab === 'dasha' ? <DashaTab /> : null}
+        {tab === 'strengths' ? <StrengthsTab /> : null}
       </ScrollView>
     </View>
   );
@@ -228,14 +225,13 @@ const styles = StyleSheet.create({
   barBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
   barTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
   barSub: { fontSize: 12, fontWeight: '600', marginTop: 1 },
-  tabs: { paddingHorizontal: 16, paddingBottom: 6 },
+  tabsScroll: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(128,128,128,0.25)' },
+  tabs: { paddingHorizontal: 16, gap: 22 },
+  tabBtn: { paddingTop: 10, gap: 8, alignItems: 'center' },
+  tabLine: { height: 3, borderRadius: 2, alignSelf: 'stretch' },
+  moreBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, paddingHorizontal: 14, minHeight: 52 },
   container: { padding: 16, gap: 16 },
   label: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8 },
-  planetStrip: { paddingHorizontal: 16, gap: 10 },
-  planetCard: { width: 104, borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, padding: 12, gap: 4, alignItems: 'flex-start' },
-  planetDot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  planetName: { fontSize: 13.5, fontWeight: '800' },
-  planetSign: { fontSize: 11.5, fontWeight: '500' },
   hlGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   hlCard: { width: '48.4%', padding: 14, gap: 4 },
   hlLabel: { fontSize: 11.5, fontWeight: '700', marginTop: 6 },
