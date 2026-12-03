@@ -348,6 +348,39 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   for (let i = 1; i <= 12; i++) byHouse[i] = [];
   planets.forEach((p) => byHouse[p.house].push(p.id));
 
+  // ---------- Which planets does this topic actually need? ----------
+  const KARAKA_IDX: Record<string, number> = { Atmakaraka: 0, Amatyakaraka: 1, Bhratrikaraka: 2, Matrikaraka: 3, Putrakaraka: 4, Gnatikaraka: 5, Darakaraka: 6 };
+  const charaSorted = [...planets.filter((p) => ['Su', 'Mo', 'Ma', 'Me', 'Ju', 'Ve', 'Sa'].includes(p.id))].sort((a, b) => b.degInSign - a.degInSign);
+  const houseLord = (n: number) => RASIS[(chart.ascendant.index + n - 1) % 12].lord;
+  const PLANET_WORDS: [RegExp, string][] = [[/Sun/, 'Su'], [/Moon/, 'Mo'], [/Mars/, 'Ma'], [/Mercury/, 'Me'], [/Jupiter/, 'Ju'], [/Venus/, 'Ve'], [/Saturn/, 'Sa'], [/Rahu/, 'Ra'], [/Ketu/, 'Ke']];
+  const rel = new Set<string>(['Mo']); // the Moon anchors dasha and gochara
+  const karakaNames = new Set<string>();
+  const dashaLords = [chart.dasha.currentMahadasha.lordEn, chart.dasha.currentBhukti.lordEn, chart.dasha.currentAntaram.lordEn];
+  focuses.forEach((f) => {
+    const spec = TOPIC_SPECS[f];
+    spec.houses.forEach((n) => {
+      rel.add(houseLord(n));
+      byHouse[n].forEach((id) => rel.add(id));
+    });
+    spec.planets.forEach((w) => {
+      PLANET_WORDS.forEach(([re, id]) => re.test(w) && rel.add(id));
+      if (/Lagna lord/i.test(w)) rel.add(houseLord(1));
+      const m = w.match(/(\d+)(?:st|nd|rd|th) lord/);
+      if (m) rel.add(houseLord(Number(m[1])));
+      Object.keys(KARAKA_IDX).forEach((k) => {
+        if (w.includes(k)) {
+          karakaNames.add(k);
+          const kp = charaSorted[KARAKA_IDX[k]];
+          if (kp) rel.add(kp.id);
+        }
+      });
+      if (/Mahadasha lord|Bhukti lord|dasha lord/i.test(w)) planets.forEach((p) => dashaLords.includes(p.en) && rel.add(p.id));
+      if (/combust or debilitated/.test(w)) planets.forEach((p) => (p.combust || p.dignity === 'Debilitated') && rel.add(p.id));
+    });
+  });
+  // the running dasha lords always matter for timing
+  planets.forEach((p) => dashaLords.includes(p.en) && rel.add(p.id));
+
   // ---------- Instructions (short on purpose) ----------
   const titles = focuses.map((f) => TOPIC_SPECS[f].title).join(' + ');
   L.push(
@@ -389,10 +422,10 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   );
 
   // ---------- Planets ----------
-  h('PLANETS (D1 / Rasi)');
+  h('RELEVANT PLANETS (D1 / Rasi)');
   L.push('Planet | Sign | Degree | Nakshatra (pada) | House | Dignity | Flags | Aspects houses');
   L.push('--- | --- | --- | --- | --- | --- | --- | ---');
-  for (const p of chart.placements) {
+  for (const p of chart.placements.filter((x) => x.id === 'La' || rel.has(x.id))) {
     const flags: string[] = [];
     if (p.retrograde && p.id !== 'Ra' && p.id !== 'Ke') flags.push('Retrograde');
     if (p.combust) flags.push('Combust');
@@ -437,19 +470,16 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   }
 
   // ---------- Yogas ----------
-  const present = chart.yogas.filter((y) => y.present).slice(0, 8);
+  const present = chart.yogas.filter((y) => y.present && y.planets.some((id) => rel.has(id))).slice(0, 6);
   if (present.length) {
-    h('YOGAS & DOSHAS DETECTED BY THE APP');
+    h('YOGAS / DOSHAS INVOLVING THESE PLANETS');
     present.forEach((y) => L.push(`- ${y.nameEn} [${y.category}${y.severity && y.severity !== 'none' ? `, ${y.severity}` : ''}] — ${y.planets.join(', ')}`));
   }
 
   // ---------- Optional / topic-required extras ----------
-  if (sec.karakas) {
-    const seven = planets.filter((p) => ['Su', 'Mo', 'Ma', 'Me', 'Ju', 'Ve', 'Sa'].includes(p.id));
-    const sorted = [...seven].sort((a, b) => b.degInSign - a.degInSign);
-    const names = ['Atmakaraka', 'Amatyakaraka', 'Bhratrikaraka', 'Matrikaraka', 'Putrakaraka', 'Gnatikaraka', 'Darakaraka'];
-    h('JAIMINI KARAKAS');
-    L.push(sorted.map((p, i) => `${names[i]} ${p.en}`).join(', '));
+  if (sec.karakas && karakaNames.size) {
+    h('JAIMINI KARAKAS NEEDED');
+    L.push([...karakaNames].map((k) => `${k} ${charaSorted[KARAKA_IDX[k]]?.en ?? '—'}`).join(', '));
   }
 
   if (sec.doshas) {
@@ -470,7 +500,7 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
       h(`GOCHARA — TRANSITS ON ${today.toISOString().slice(0, 10)}`);
       L.push('Planet | Sign | From natal Moon | From Lagna | Retro');
       L.push('--- | --- | --- | --- | ---');
-      tr.forEach((x) => L.push(`${x.en} | ${x.signEn} | ${x.houseFromMoon} | ${x.houseFromLagna} | ${x.retrograde ? 'R' : '—'}`));
+      tr.filter((x) => sec.transits && (rel.has(x.id as string) || ['Sa', 'Ju', 'Ra', 'Ke'].includes(x.id as string))).forEach((x) => L.push(`${x.en} | ${x.signEn} | ${x.houseFromMoon} | ${x.houseFromLagna} | ${x.retrograde ? 'R' : '—'}`));
     } catch {
       /* ignore */
     }
@@ -521,7 +551,7 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   h(sec.vargas ? 'DIVISIONAL CHARTS (all)' : 'DIVISIONAL CHARTS USED');
   vargas.forEach((v) => {
     const pos = Object.entries(v.positions)
-      .filter(([id]) => id !== 'La')
+      .filter(([id]) => id !== 'La' && (sec.vargas || rel.has(id)))
       .map(([id, s]) => `${id} ${sign(s as number)}`)
       .join(', ');
     L.push(`${v.meta.code} (${v.meta.domainEn}): Lagna ${sign(v.lagnaSign)}; ${pos}`);
