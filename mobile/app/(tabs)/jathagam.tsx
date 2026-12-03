@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useRouter } from 'expo-router';
 import {
-  ArrowUpRight,
   CalendarDays,
   ChevronRight,
   Clock,
@@ -28,7 +27,6 @@ import { AiExportCard } from '../../src/components/AiExportCard';
 import { ConfirmSheet } from '../../src/components/ConfirmSheet';
 import { ActionSheet } from '../../src/components/ActionSheet';
 import { castBirthChart } from '../../src/vedic/chart';
-import { BirthSkyWheel } from '../../src/components/jathagam/BirthSkyWheel';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -177,99 +175,82 @@ export default function JathagamScreen() {
         {/* Active chart hero */}
         <Reveal key={activeInput.id} delay={60} distance={14}>
           <PressScale onPress={() => router.push('/jathagam-detail' as Href)} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={t('முழு விவரங்கள்', 'Full details')}>
-          <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-            <View pointerEvents="none" style={styles.glowA} />
-            <View pointerEvents="none" style={styles.glowB} />
-
-            <View style={styles.topRow}>
-              <View style={styles.heroTag}>
-                <Text style={styles.heroTagText}>{L(rel.ta, rel.en)}</Text>
+            <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+              <View style={styles.topRow}>
+                <View style={styles.heroTag}>
+                  <Text style={styles.heroTagText}>{L(rel.ta, rel.en)}</Text>
+                </View>
+                <ChevronRight size={20} color="rgba(255,255,255,0.85)" />
               </View>
-              <View style={styles.openBtn}>
-                <ArrowUpRight size={16} color="#FFF" strokeWidth={2.6} />
-              </View>
-            </View>
 
-            <View style={styles.identity}>
-              <Text style={styles.heroName} numberOfLines={2}>
-                {activeInput.name}
-              </Text>
-              <View style={styles.metaRow}>
-                {[
-                  { Icon: CalendarDays, text: activeInput.date },
-                  { Icon: Clock, text: activeInput.time },
-                  { Icon: MapPin, text: placeShort },
-                ].map(({ Icon, text }) => (
-                  <View key={text} style={styles.metaChip}>
-                    <Icon size={12} color="rgba(255,255,255,0.9)" />
-                    <Text style={styles.metaText} numberOfLines={1}>
-                      {text}
-                    </Text>
-                  </View>
+              <View>
+                <Text style={styles.heroName} numberOfLines={2}>
+                  {activeInput.name}
+                </Text>
+                <View style={styles.metaRow}>
+                  {[
+                    { Icon: CalendarDays, text: activeInput.date },
+                    { Icon: Clock, text: activeInput.time },
+                    { Icon: MapPin, text: placeShort },
+                  ].map(({ Icon, text }) => (
+                    <View key={text} style={styles.metaChip}>
+                      <Icon size={12} color="rgba(255,255,255,0.9)" />
+                      <Text style={styles.metaText} numberOfLines={1}>
+                        {text}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+
+              <View style={styles.factRow}>
+                {facts.map((f, i) => (
+                  <React.Fragment key={f.label}>
+                    {i > 0 ? <View style={styles.factSep} /> : null}
+                    <View style={styles.fact}>
+                      <Text style={styles.factLabel}>{f.label}</Text>
+                      <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
+                        {f.value}
+                      </Text>
+                      <Text style={styles.factSub} numberOfLines={1}>
+                        {f.sub}
+                      </Text>
+                    </View>
+                  </React.Fragment>
                 ))}
               </View>
-            </View>
+            </LinearGradient>
+          </PressScale>
+        </Reveal>
 
-            <View style={styles.wheelPanel}>
-              <View style={styles.capRow}>
-                <View style={styles.capLine} />
-                <Text style={styles.wheelCap}>{t('பிறந்த நேர வானம்', 'SKY AT BIRTH')}</Text>
-                <View style={styles.capLine} />
+        {/* Running dasha, on its own */}
+        <Reveal key={`d-${activeInput.id}`} delay={90} distance={12}>
+          <Card style={styles.dashaCard}>
+            <View style={styles.dashaHead}>
+              <View style={[styles.dashaIcon, { backgroundColor: theme.accentBlueSoft }]}>
+                <Hourglass size={16} color={theme.accentBlue} />
               </View>
-              <BirthSkyWheel chart={chart} />
+              <Text style={[styles.dashaCap, { color: theme.textMuted }]}>{t('நடப்பு தசை', 'RUNNING DASHA')}</Text>
+              <View style={{ flex: 1 }} />
+              <Text style={[styles.leftText, { color: theme.accentBlue }]}>{t(`${yearsLeft} ஆண்டு மீதம்`, `${yearsLeft} yrs left`)}</Text>
             </View>
-
-            <View style={styles.factRow}>
-              {facts.map((f) => (
-                <View key={f.label} style={styles.fact}>
-                  <View style={styles.factIcon}>
-                    <f.icon size={14} color="#FFF" />
-                  </View>
-                  <Text style={styles.factLabel}>{f.label}</Text>
-                  <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
-                    {f.value}
-                  </Text>
-                  <Text style={styles.factSub} numberOfLines={1}>
-                    {f.sub}
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            <View style={styles.dashaStrip}>
-              <View style={styles.dashaHead}>
-                <View style={styles.factIcon}>
-                  <Hourglass size={14} color="#FFF" />
-                </View>
-                <Text style={styles.dashaCap}>{t('நடப்பு தசை', 'RUNNING DASHA')}</Text>
-                <View style={{ flex: 1 }} />
-                <View style={styles.leftPill}>
-                  <Text style={styles.leftText}>{t(`${yearsLeft} ஆண்டு மீதம்`, `${yearsLeft} yrs left`)}</Text>
-                </View>
-              </View>
-              <Text style={styles.dashaName}>
-                {L(dm.lordTa, dm.lordEn)} <Text style={styles.dashaSub}>{t('தசை', 'Dasha')}</Text>
+            <View style={styles.dashaTitleRow}>
+              <Text style={[styles.dashaName, { color: theme.textPrimary }]}>
+                {L(dm.lordTa, dm.lordEn)} <Text style={[styles.dashaSub, { color: theme.textMuted }]}>{t('தசை', 'Dasha')}</Text>
               </Text>
-              <Text style={styles.dashaBhukti}>
+              <Text style={[styles.dashaBhukti, { color: theme.textMuted }]}>
                 {t('புக்தி', 'Bhukti')} · {L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn)}
               </Text>
-              <View style={styles.dashaTrack}>
-                <View style={[styles.dashaFill, { width: `${Math.round(dashaProgress * 100)}%` }]} />
-                <View style={[styles.dashaKnob, { left: `${Math.round(dashaProgress * 100)}%` }]} />
-              </View>
-              <View style={styles.yearsRow}>
-                <Text style={styles.yearTxt}>{new Date(dm.startIso).getFullYear()}</Text>
-                <Text style={styles.yearPct}>{Math.round(dashaProgress * 100)}%</Text>
-                <Text style={styles.yearTxt}>{new Date(dm.endIso).getFullYear()}</Text>
-              </View>
             </View>
-
-            <View style={styles.cta}>
-              <Text style={[styles.ctaText, { color: theme.accentBlue }]}>{t('கட்டம் & முழு விவரங்கள்', 'Chart & full details')}</Text>
-              <ChevronRight size={16} color={theme.accentBlue} strokeWidth={2.8} />
+            <View style={[styles.dashaTrack, { backgroundColor: theme.bgSubtle }]}>
+              <LinearGradient colors={theme.gradientPrimary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.dashaFill, { width: `${Math.round(dashaProgress * 100)}%` }]} />
             </View>
-          </LinearGradient>
-          </PressScale>
+            <View style={styles.yearsRow}>
+              <Text style={[styles.yearTxt, { color: theme.textMuted }]}>{new Date(dm.startIso).getFullYear()}</Text>
+              <Text style={[styles.yearPct, { color: theme.textPrimary }]}>{Math.round(dashaProgress * 100)}%</Text>
+              <Text style={[styles.yearTxt, { color: theme.textMuted }]}>{new Date(dm.endIso).getFullYear()}</Text>
+            </View>
+          </Card>
         </Reveal>
 
         {/* Quick tools */}
@@ -388,6 +369,29 @@ export default function JathagamScreen() {
 }
 
 const styles = StyleSheet.create({
+  hero: { borderRadius: 28, padding: 20, gap: 18, overflow: 'hidden' },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  heroName: { color: '#FFF', fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
+  factRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 20, paddingVertical: 14 },
+  fact: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 6 },
+  factSep: { width: StyleSheet.hairlineWidth, height: 38, backgroundColor: 'rgba(255,255,255,0.3)' },
+  factLabel: { color: 'rgba(255,255,255,0.65)', fontSize: 10.5, fontWeight: '700', letterSpacing: 0.4 },
+  factValue: { color: '#FFF', fontSize: 16, fontWeight: '800' },
+  factSub: { color: 'rgba(255,255,255,0.6)', fontSize: 10.5, fontWeight: '600' },
+  dashaCard: { padding: 18, gap: 14 },
+  dashaHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dashaIcon: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  dashaCap: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.9 },
+  leftText: { fontSize: 12, fontWeight: '800' },
+  dashaTitleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
+  dashaName: { fontSize: 24, fontWeight: '800', letterSpacing: -0.3 },
+  dashaSub: { fontSize: 14, fontWeight: '600' },
+  dashaBhukti: { fontSize: 13, fontWeight: '700' },
+  dashaTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  dashaFill: { height: 8, borderRadius: 4 },
+  yearsRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: -4 },
+  yearTxt: { fontSize: 11, fontWeight: '700' },
+  yearPct: { fontSize: 12, fontWeight: '800' },
   root: { flex: 1 },
   container: { padding: 16, gap: 16 },
   addFab: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
@@ -399,45 +403,12 @@ const styles = StyleSheet.create({
   switchAvatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   switchInitial: { fontSize: 20, fontWeight: '800' },
   switchName: { fontSize: 12, maxWidth: 62, textAlign: 'center' },
-  cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#FFFFFF', borderRadius: 18, paddingHorizontal: 16, paddingVertical: 13 },
-  ctaText: { fontSize: 14, fontWeight: '800' },
-  hero: { borderRadius: 32, padding: 18, gap: 16, overflow: 'hidden' },
-  glowA: { position: 'absolute', width: 260, height: 260, borderRadius: 130, right: -90, top: -70, backgroundColor: 'rgba(255,255,255,0.10)' },
-  glowB: { position: 'absolute', width: 200, height: 200, borderRadius: 100, left: -80, bottom: 120, backgroundColor: 'rgba(255,233,168,0.08)' },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  identity: { gap: 2 },
-  openBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
-  wheelPanel: { backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 26, paddingVertical: 14, gap: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' },
-  capRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18 },
-  capLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.18)' },
-  wheelCap: { color: 'rgba(255,255,255,0.75)', fontSize: 10.5, fontWeight: '800', letterSpacing: 1.4 },
   heroTag: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 4 },
   heroTagText: { color: '#FFF', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.4 },
-  heroName: { color: '#FFF', fontSize: 30, fontWeight: '800', letterSpacing: -0.6 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   metaChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5, maxWidth: '100%' },
   metaText: { color: '#FFF', fontSize: 12, fontWeight: '700', flexShrink: 1 },
-  dashaStrip: { backgroundColor: 'rgba(0,0,0,0.24)', borderRadius: 22, padding: 15, gap: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  dashaHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dashaCap: { color: 'rgba(255,255,255,0.75)', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 },
-  leftPill: { backgroundColor: 'rgba(255,233,168,0.22)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 },
-  leftText: { color: '#FFE9A8', fontSize: 11, fontWeight: '800' },
-  dashaName: { color: '#FFF', fontSize: 24, fontWeight: '800', letterSpacing: -0.3, marginTop: 6 },
-  dashaSub: { fontSize: 14, fontWeight: '600', color: 'rgba(255,255,255,0.7)' },
-  dashaBhukti: { color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: '700', marginBottom: 8 },
-  yearsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
-  yearTxt: { color: 'rgba(255,255,255,0.65)', fontSize: 11, fontWeight: '700' },
-  yearPct: { color: '#FFF', fontSize: 12, fontWeight: '800' },
-  dashaTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.2)', justifyContent: 'center' },
-  dashaFill: { height: 8, borderRadius: 4, backgroundColor: '#FFE9A8' },
-  dashaKnob: { position: 'absolute', width: 16, height: 16, borderRadius: 8, marginLeft: -8, backgroundColor: '#FFF', borderWidth: 3, borderColor: '#FFE9A8' },
   sectionCap: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8, paddingHorizontal: 4 },
-  factRow: { flexDirection: 'row', gap: 8 },
-  fact: { flex: 1, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 20, paddingVertical: 12, paddingHorizontal: 11, gap: 2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
-  factIcon: { width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  factSub: { color: 'rgba(255,255,255,0.6)', fontSize: 10.5, fontWeight: '600' },
-  factLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 10.5, fontWeight: '700' },
-  factValue: { color: '#FFF', fontSize: 16, fontWeight: '800' },
   switchHint: { fontSize: 11.5, textAlign: 'center', marginTop: -6 },
   toolRow: { flexDirection: 'row', gap: 10 },
   toolCell: { flex: 1 },
