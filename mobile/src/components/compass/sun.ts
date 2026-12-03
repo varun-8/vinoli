@@ -11,6 +11,10 @@ export interface SunBearings {
   alt: number;
   rise: number | null;
   set: number | null;
+  moonAz: number;
+  moonAlt: number;
+  /** true while the Moon is growing (new → full) */
+  moonWaxing: boolean;
 }
 
 /** Where the sun is now, and the bearings where it rises and sets today. */
@@ -21,7 +25,12 @@ export function sunBearings(lat: number, lng: number, date: Date): SunBearings {
   start.setHours(0, 0, 0, 0);
   const rise = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, +1, start, 1);
   const set = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, start, 1);
+  const meq = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
+  const mh = Astronomy.Horizon(date, obs, meq.ra, meq.dec, 'normal');
   return {
+    moonAz: mh.azimuth,
+    moonAlt: mh.altitude,
+    moonWaxing: Astronomy.MoonPhase(date) < 180,
     az: now.azimuth,
     alt: now.altitude,
     rise: rise ? azAt(obs, rise.date).azimuth : null,

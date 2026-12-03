@@ -5,9 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
-import { ChevronLeft, Home, Lock, MapPin, Navigation, Sun, Sunrise, Sunset, TriangleAlert, Unlock } from 'lucide-react-native';
+import { ChevronLeft, Home, Lock, MapPin, Moon, Navigation, Sun, Sunrise, Sunset, TriangleAlert, Unlock } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
-import { Card, PressScale, Reveal, Segmented } from '../src/components/ui';
+import { Card, PressScale, Reveal } from '../src/components/ui';
 import { TamilCompass } from '../src/components/compass/TamilCompass';
 import { DIRS, dirIndex } from '../src/components/compass/directions';
 import { SunBearings, sunBearings } from '../src/components/compass/sun';
@@ -80,6 +80,8 @@ export default function CompassScreen() {
   const idx = dirIndex(heading);
   const dir = DIRS[idx];
   const delta = lock === null ? 0 : ((lock - heading + 540) % 360) - 180;
+  const sunUp = !!sun && sun.alt > -2;
+  const moonUp = !!sun && sun.moonAlt > -2;
   const lowAccuracy = status === 'live' && accuracy !== null && accuracy < 2;
   const dName = (deg: number | null | undefined) => (deg == null ? '—' : L(DIRS[dirIndex(deg)].ta, DIRS[dirIndex(deg)].en));
 
@@ -114,13 +116,22 @@ export default function CompassScreen() {
                 <View style={[styles.dot, { backgroundColor: dotColor }]} />
                 <Text style={styles.pillTxt}>{statusText}</Text>
               </View>
-              <View style={styles.pill}>
-                <Text style={styles.pillTxt}>{mode === 'true' ? t('உண்மை வடக்கு', 'True north') : t('காந்த வடக்கு', 'Magnetic north')}</Text>
+              <View style={styles.toggle}>
+                {(['true', 'mag'] as Mode[]).map((m) => {
+                  const on = mode === m;
+                  return (
+                    <Pressable key={m} onPress={() => setMode(m)} style={[styles.toggleBtn, on && styles.toggleOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                      <Text style={[styles.toggleTxt, on && { color: '#0C1330' }]}>
+                        {m === 'true' ? t('உண்மை வடக்கு', 'True') : t('காந்த வடக்கு', 'Magnetic')}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </View>
             </View>
 
             <View style={styles.dialWrap}>
-              <TamilCompass size={size} heading={heading} sun={sun && sun.alt > -2 ? sun.az : null} lock={lock} tamil={tamil} />
+              <TamilCompass size={size} heading={heading} sun={sunUp ? sun!.az : null} moon={moonUp ? { az: sun!.moonAz, waxing: sun!.moonWaxing } : null} lock={lock} tamil={tamil} />
             </View>
 
             <View style={styles.readout}>
@@ -128,30 +139,48 @@ export default function CompassScreen() {
               <Text style={styles.dirTxt}>{L(dir.ta, dir.en)}</Text>
             </View>
 
-            <View style={styles.actions}>
-              <PressScale
-                onPress={() => setLock(lock === null ? Math.round(heading) % 360 : null)}
-                scaleTo={0.95}
-                accessibilityRole="button"
-                accessibilityLabel={lock === null ? t('திசையைப் பூட்டு', 'Lock bearing') : t('பூட்டை நீக்கு', 'Clear lock')}
-                style={{ flex: 1 }}
-              >
-                <View style={[styles.actBtn, lock !== null && styles.actBtnOn]}>
-                  {lock === null ? <Lock size={16} color="#FFE9A8" /> : <Unlock size={16} color="#0C1330" />}
-                  <Text style={[styles.actTxt, lock !== null && { color: '#0C1330' }]}>
-                    {lock === null ? t('திசையைப் பூட்டு', 'Lock bearing') : t('பூட்டை நீக்கு', 'Clear lock')}
-                  </Text>
-                </View>
-              </PressScale>
-              {lock !== null ? (
-                <View style={styles.deltaBox}>
-                  <Text style={styles.deltaCap}>{lock}°</Text>
-                  <Text style={styles.deltaTxt}>
-                    {Math.abs(delta) < 3 ? t('சரியான திசை ✓', 'On course ✓') : delta > 0 ? t(`வலது ${Math.round(delta)}°`, `Right ${Math.round(delta)}°`) : t(`இடது ${Math.round(-delta)}°`, `Left ${Math.round(-delta)}°`)}
-                  </Text>
-                </View>
-              ) : null}
+            <View style={styles.legend}>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendDot, { backgroundColor: '#FFD36E' }]} />
+                <Text style={styles.legendTxt}>{t('சூரியன்', 'Sun')}</Text>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendDot, { backgroundColor: '#EAF1FF' }]} />
+                <Text style={styles.legendTxt}>{t('சந்திரன்', 'Moon')}</Text>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendDot, { backgroundColor: '#4FD1C5' }]} />
+                <Text style={styles.legendTxt}>{t('பூட்டிய திசை', 'Locked')}</Text>
+              </View>
             </View>
+
+            {lock === null ? (
+              <PressScale onPress={() => setLock(Math.round(heading) % 360)} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={t('திசையைப் பூட்டு', 'Lock bearing')} style={styles.lockWrap}>
+                <LinearGradient colors={['#FFF1C2', '#F2B84B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.lockBtn}>
+                  <View style={styles.lockIcon}>
+                    <Lock size={17} color="#FFE9A8" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.lockTitle}>{t('திசையைப் பூட்டு', 'Lock this bearing')}</Text>
+                    <Text style={styles.lockSub}>{t('இலக்கு திசையைக் குறித்து வழிகாட்டும்', 'Mark a target and get left/right guidance')}</Text>
+                  </View>
+                </LinearGradient>
+              </PressScale>
+            ) : (
+              <View style={styles.lockedRow}>
+                <View style={styles.deltaBox}>
+                  <Text style={styles.deltaCap}>{t('பூட்டிய திசை', 'LOCKED')} · {lock}°</Text>
+                  <Text style={styles.deltaTxt}>
+                    {Math.abs(delta) < 3 ? t('சரியான திசை ✓', 'On course ✓') : delta > 0 ? t(`வலப்புறம் ${Math.round(delta)}° திரும்புங்கள்`, `Turn right ${Math.round(delta)}°`) : t(`இடப்புறம் ${Math.round(-delta)}° திரும்புங்கள்`, `Turn left ${Math.round(-delta)}°`)}
+                  </Text>
+                </View>
+                <PressScale onPress={() => setLock(null)} scaleTo={0.92} accessibilityRole="button" accessibilityLabel={t('பூட்டை நீக்கு', 'Clear lock')}>
+                  <View style={styles.unlockBtn}>
+                    <Unlock size={18} color="#FFE9A8" />
+                  </View>
+                </PressScale>
+              </View>
+            )}
           </LinearGradient>
         </Reveal>
 
@@ -170,17 +199,6 @@ export default function CompassScreen() {
             </Text>
           </View>
         ) : null}
-
-        <Reveal delay={60}>
-          <Segmented<Mode>
-            value={mode}
-            onChange={setMode}
-            options={[
-              { id: 'true', label: t('உண்மை வடக்கு', 'True north') },
-              { id: 'mag', label: t('காந்த வடக்கு', 'Magnetic') },
-            ]}
-          />
-        </Reveal>
 
         {/* Facing */}
         <Reveal delay={100}>
@@ -215,11 +233,11 @@ export default function CompassScreen() {
           </Card>
         </Reveal>
 
-        {/* Sun */}
+        {/* Sky now */}
         <Reveal delay={140}>
           <Card style={styles.card}>
             <View style={styles.sunHead}>
-              <Text style={[styles.cap, { color: theme.textMuted }]}>{t('கதிரவன் திசை', 'SUN DIRECTION')}</Text>
+              <Text style={[styles.cap, { color: theme.textMuted }]}>{t('வானில் இப்போது', 'IN THE SKY NOW')}</Text>
               <View style={styles.locRow}>
                 <MapPin size={12} color={theme.textMuted} />
                 <Text style={[styles.locTxt, { color: theme.textMuted }]} numberOfLines={1}>
@@ -227,18 +245,39 @@ export default function CompassScreen() {
                 </Text>
               </View>
             </View>
+
+            {[
+              { key: 'sun', Icon: Sun, color: '#F5A524', name: t('சூரியன்', 'Sun'), az: sun?.az, alt: sun?.alt },
+              { key: 'moon', Icon: Moon, color: '#7C93E8', name: t('சந்திரன்', 'Moon'), az: sun?.moonAz, alt: sun?.moonAlt },
+            ].map(({ key, Icon, color, name, az, alt }) => (
+              <View key={key} style={[styles.skyRow, { backgroundColor: theme.bgSubtle }]}>
+                <View style={[styles.skyIcon, { backgroundColor: color + '26' }]}>
+                  <Icon size={22} color={color} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.tileCap, { color: theme.textMuted }]}>{name.toUpperCase()}</Text>
+                  <Text style={[styles.skyDir, { color: theme.textPrimary }]} numberOfLines={1}>
+                    {az == null ? '—' : dName(az)}
+                  </Text>
+                  <Text style={[styles.skyAlt, { color: alt != null && alt > 0 ? theme.green : theme.textMuted }]}>
+                    {alt == null ? '' : alt > 0 ? t(`வானில் ${Math.round(alt)}° உயரத்தில்`, `${Math.round(alt)}° above the horizon`) : t('அடிவானுக்குக் கீழ்', 'Below the horizon')}
+                  </Text>
+                </View>
+                <Text style={[styles.skyDeg, { color: theme.textPrimary }]}>{az == null ? '—' : `${Math.round(az)}°`}</Text>
+              </View>
+            ))}
+
             <View style={styles.tiles}>
               {[
-                { Icon: Sunrise, cap: t('உதயம்', 'SUNRISE'), deg: sun?.rise ?? null, color: theme.amber },
-                { Icon: Sun, cap: t('இப்போது', 'NOW'), deg: sun && sun.alt > -2 ? sun.az : null, color: theme.gold },
-                { Icon: Sunset, cap: t('அஸ்தமனம்', 'SUNSET'), deg: sun?.set ?? null, color: theme.rose },
+                { Icon: Sunrise, cap: t('சூரிய உதயம்', 'SUNRISE'), deg: sun?.rise ?? null, color: theme.amber },
+                { Icon: Sunset, cap: t('சூரிய அஸ்தமனம்', 'SUNSET'), deg: sun?.set ?? null, color: theme.rose },
               ].map(({ Icon, cap, deg, color }) => (
                 <View key={cap} style={[styles.sunTile, { backgroundColor: theme.bgSubtle }]}>
                   <Icon size={18} color={color} />
                   <Text style={[styles.tileCap, { color: theme.textMuted }]}>{cap}</Text>
                   <Text style={[styles.sunDeg, { color: theme.textPrimary }]}>{deg == null ? '—' : `${Math.round(deg)}°`}</Text>
                   <Text style={[styles.sunDir, { color: theme.textMuted }]} numberOfLines={1}>
-                    {deg == null ? t('வானுக்குக் கீழ்', 'Below horizon') : dName(deg)}
+                    {dName(deg)}
                   </Text>
                 </View>
               ))}
@@ -251,6 +290,32 @@ export default function CompassScreen() {
 }
 
 const styles = StyleSheet.create({
+  toggle: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 99, padding: 3 },
+  toggleBtn: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 99 },
+  toggleOn: { backgroundColor: '#FFE9A8' },
+  toggleTxt: { color: 'rgba(255,255,255,0.8)', fontSize: 11.5, fontWeight: '800' },
+  legend: { flexDirection: 'row', gap: 16, marginTop: 4 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  legendTxt: { color: 'rgba(255,255,255,0.7)', fontSize: 11, fontWeight: '700' },
+  lockWrap: { alignSelf: 'stretch', marginTop: 10 },
+  lockBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 22, paddingVertical: 12, paddingHorizontal: 14 },
+  lockIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#0C1330', alignItems: 'center', justifyContent: 'center' },
+  lockTitle: { color: '#1B1405', fontSize: 15, fontWeight: '800' },
+  lockSub: { color: 'rgba(27,20,5,0.7)', fontSize: 11.5, fontWeight: '600', marginTop: 1 },
+  lockedRow: { flexDirection: 'row', alignItems: 'stretch', gap: 10, alignSelf: 'stretch', marginTop: 10 },
+  deltaBox: { flex: 1, backgroundColor: 'rgba(79,209,197,0.14)', borderRadius: 22, paddingVertical: 12, paddingHorizontal: 16, borderWidth: 1, borderColor: 'rgba(79,209,197,0.5)', gap: 2 },
+  deltaCap: { color: '#4FD1C5', fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
+  deltaTxt: { color: '#E6FFFB', fontSize: 15, fontWeight: '800' },
+  unlockBtn: { width: 56, flex: 1, minHeight: 56, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,233,168,0.4)', alignItems: 'center', justifyContent: 'center' },
+  skyRow: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 20, padding: 14 },
+  skyIcon: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  skyDir: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3, marginTop: 1 },
+  skyAlt: { fontSize: 12, fontWeight: '700', marginTop: 1 },
+  skyDeg: { fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  sunTile: { flex: 1, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center', gap: 3 },
+  sunDeg: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'], marginTop: 2 },
+  sunDir: { fontSize: 11.5, fontWeight: '600' },
   root: { flex: 1 },
   navHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   backBtn: { flexDirection: 'row', alignItems: 'center', width: 64 },
@@ -263,17 +328,10 @@ const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 99, paddingHorizontal: 11, paddingVertical: 5 },
   pillTxt: { color: 'rgba(255,255,255,0.85)', fontSize: 11.5, fontWeight: '700' },
   dot: { width: 7, height: 7, borderRadius: 4 },
-  dialWrap: { paddingVertical: 10 },
+  dialWrap: { paddingVertical: 12 },
   readout: { alignItems: 'center' },
   degTxt: { color: '#FFFFFF', fontSize: 46, fontWeight: '800', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
   dirTxt: { color: '#FFE9A8', fontSize: 20, fontWeight: '800', marginTop: -2 },
-  actions: { flexDirection: 'row', gap: 10, alignSelf: 'stretch', marginTop: 8 },
-  actBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 18, paddingVertical: 13, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,233,168,0.35)' },
-  actBtnOn: { backgroundColor: '#FFE9A8', borderColor: '#FFE9A8' },
-  actTxt: { color: '#FFE9A8', fontSize: 14, fontWeight: '800' },
-  deltaBox: { backgroundColor: 'rgba(79,209,197,0.16)', borderRadius: 18, paddingHorizontal: 14, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(79,209,197,0.5)' },
-  deltaCap: { color: '#4FD1C5', fontSize: 15, fontWeight: '800' },
-  deltaTxt: { color: '#E6FFFB', fontSize: 11.5, fontWeight: '700' },
   warn: { fontSize: 12.5, fontWeight: '600', textAlign: 'center' },
   calib: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 12 },
   calibTxt: { flex: 1, fontSize: 12.5, fontWeight: '600', lineHeight: 17 },
@@ -290,7 +348,4 @@ const styles = StyleSheet.create({
   sunHead: { gap: 6 },
   locRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   locTxt: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
-  sunTile: { flex: 1, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center', gap: 3 },
-  sunDeg: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'], marginTop: 2 },
-  sunDir: { fontSize: 11.5, fontWeight: '600' },
 });

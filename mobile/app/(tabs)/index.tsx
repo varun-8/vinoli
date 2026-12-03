@@ -264,35 +264,47 @@ function ProfileCard({
   const { theme, t } = useVinnoli();
   return (
     <PressScale onPress={onPress} scaleTo={0.97}>
-      <View
-        style={[
-          styles.pCard,
-          { backgroundColor: theme.bgSurface, borderColor: active ? theme.accentBlue : theme.border, borderWidth: active ? 1.5 : 1 },
-        ]}
-      >
+      <View style={[styles.pCard, { backgroundColor: theme.bgSurface, borderColor: active ? theme.accentBlue : theme.border, borderWidth: active ? 1.5 : StyleSheet.hairlineWidth }]}>
         <View style={styles.pTop}>
-          <View style={[styles.pBadge, { backgroundColor: active ? theme.accentBlueSoft : theme.bgSubtle }]}>
-            <Text style={[styles.pBadgeText, { color: active ? theme.accentBlue : theme.textMuted }]}>
-              {active ? `${t('செயலில்', 'Active')} · ${relLabel}` : relLabel}
+          <LinearGradient colors={active ? theme.gradientPrimary : [theme.bgSubtle, theme.bgSubtle]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pAvatar}>
+            <Text style={[styles.pInitial, { color: active ? '#FFF' : theme.textPrimary }]}>{p.name.trim().charAt(0).toUpperCase()}</Text>
+          </LinearGradient>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.pName, { color: theme.textPrimary }]} numberOfLines={1}>
+              {p.name}
+            </Text>
+            <View style={styles.pRelRow}>
+              {active ? <View style={[styles.pLive, { backgroundColor: theme.green }]} /> : null}
+              <Text style={[styles.pRel, { color: active ? theme.accentBlue : theme.textMuted }]} numberOfLines={1}>
+                {active ? `${t('செயலில்', 'Active')} · ${relLabel}` : relLabel}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.pTiles}>
+          <View style={[styles.pTile, { backgroundColor: theme.bgSubtle }]}>
+            <Text style={[styles.pKey, { color: theme.textMuted }]}>{t('ராசி', 'MOON')}</Text>
+            <Text style={[styles.pVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+              {moon}
+            </Text>
+          </View>
+          <View style={[styles.pTile, { backgroundColor: theme.bgSubtle }]}>
+            <Text style={[styles.pKey, { color: theme.textMuted }]}>{t('லக்னம்', 'LAGNA')}</Text>
+            <Text style={[styles.pVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+              {lagna}
             </Text>
           </View>
         </View>
-        <Text style={[styles.pName, { color: theme.textPrimary }]} numberOfLines={1}>
-          {p.name}
-        </Text>
-        <View style={styles.pRow}>
-          <Text style={[styles.pKey, { color: theme.textMuted }]}>{t('ராசி', 'MOON')}</Text>
-          <Text style={[styles.pVal, { color: theme.textPrimary }]}>{moon}</Text>
-        </View>
-        <View style={styles.pRow}>
-          <Text style={[styles.pKey, { color: theme.textMuted }]}>{t('லக்னம்', 'LAGNA')}</Text>
-          <Text style={[styles.pVal, { color: theme.textPrimary }]}>{lagna}</Text>
-        </View>
-        <View style={[styles.pPlace, { borderTopColor: theme.border }]}>
+
+        <View style={styles.pFoot}>
           <MapPin size={13} color={theme.textMuted} />
           <Text style={[styles.pPlaceText, { color: theme.textMuted }]} numberOfLines={1}>
             {p.place.split(',')[0]}
           </Text>
+          <View style={[styles.pGo, { backgroundColor: theme.accentBlueSoft }]}>
+            <ChevronRight size={14} color={theme.accentBlue} strokeWidth={2.6} />
+          </View>
         </View>
       </View>
     </PressScale>
@@ -328,15 +340,20 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
+  pCard: { width: 232, borderRadius: 24, padding: 14, gap: 14 },
+  pTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  pAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  pInitial: { fontSize: 19, fontWeight: '800' },
+  pName: { fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
+  pRelRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
+  pLive: { width: 6, height: 6, borderRadius: 3 },
+  pRel: { fontSize: 12, fontWeight: '700' },
+  pTiles: { flexDirection: 'row', gap: 8 },
+  pTile: { flex: 1, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 11, gap: 2 },
+  pKey: { fontSize: 10, fontWeight: '800', letterSpacing: 0.7 },
+  pVal: { fontSize: 14.5, fontWeight: '800' },
+  pFoot: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pPlaceText: { fontSize: 12, fontWeight: '600', flex: 1 },
+  pGo: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   viewAll: { fontSize: 13, fontWeight: '700' },
-  pCard: { width: 210, borderRadius: 22, padding: 16, gap: 8 },
-  pTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  pBadge: { borderRadius: 99, paddingHorizontal: 10, paddingVertical: 3 },
-  pBadgeText: { fontSize: 11, fontWeight: '700' },
-  pName: { fontSize: 17, fontWeight: '800', marginTop: 4 },
-  pRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  pKey: { fontSize: 10.5, fontWeight: '700', letterSpacing: 0.6 },
-  pVal: { fontSize: 14, fontWeight: '700' },
-  pPlace: { flexDirection: 'row', alignItems: 'center', gap: 6, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, marginTop: 4 },
-  pPlaceText: { fontSize: 12, fontWeight: '500', flex: 1 },
 });

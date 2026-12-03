@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Line, LinearGradient, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { DIRS } from './directions';
 
 const V = 320;
@@ -16,6 +16,8 @@ interface Props {
   heading: number;
   /** sun azimuth in degrees (marker on the ring), if known */
   sun?: number | null;
+  /** moon azimuth + whether it is waxing, if above the horizon */
+  moon?: { az: number; waxing: boolean } | null;
   /** locked bearing in degrees (flag on the ring), if set */
   lock?: number | null;
   tamil: boolean;
@@ -29,7 +31,7 @@ const needle = (tip: number, half: number) => ({
 });
 
 /** A realistic Tamil direction compass: machined steel body, glass dome and a turning dial with a 3D needle. */
-export function TamilCompass({ size, heading, sun = null, lock = null, tamil }: Props) {
+export function TamilCompass({ size, heading, sun = null, moon = null, lock = null, tamil }: Props) {
   const turn = useRef(new Animated.Value(0)).current;
   const acc = useRef(0);
   const last = useRef(0);
@@ -154,8 +156,23 @@ export function TamilCompass({ size, heading, sun = null, lock = null, tamil }: 
           {/* sun marker */}
           {sun !== null ? (
             <G rotation={sun} origin={ox}>
-              <Circle cx={C} cy={C - 124} r={10} fill="#FFC857" fillOpacity={0.28} />
-              <Circle cx={C} cy={C - 124} r={5.4} fill="#FFD36E" stroke="#FFF3C9" strokeWidth={1} />
+              <Circle cx={C} cy={C - 129} r={11} fill="#FFC857" fillOpacity={0.25} />
+              {Array.from({ length: 8 }, (_, i) => {
+                const rad = (i * 45 * Math.PI) / 180;
+                const sx = Math.sin(rad);
+                const cy = -Math.cos(rad);
+                return <Line key={i} x1={C + 7.6 * sx} y1={C - 129 + 7.6 * cy} x2={C + 10.4 * sx} y2={C - 129 + 10.4 * cy} stroke="#FFD36E" strokeWidth={1.4} strokeLinecap="round" />;
+              })}
+              <Circle cx={C} cy={C - 129} r={5.4} fill="#FFD36E" stroke="#FFF3C9" strokeWidth={1} />
+            </G>
+          ) : null}
+
+          {/* moon marker */}
+          {moon ? (
+            <G rotation={moon.az} origin={ox}>
+              <Circle cx={C} cy={C - 118} r={9.5} fill="#CFE0FF" fillOpacity={0.22} />
+              <Circle cx={C} cy={C - 118} r={5.6} fill="#EAF1FF" stroke="#FFFFFF" strokeWidth={0.8} />
+              <Circle cx={C + (moon.waxing ? -2.6 : 2.6)} cy={C - 118} r={4.6} fill="#1A2552" />
             </G>
           ) : null}
 
@@ -182,31 +199,23 @@ export function TamilCompass({ size, heading, sun = null, lock = null, tamil }: 
             <Line x1={C} y1={C - 86} x2={C} y2={C + 86} stroke="rgba(0,0,0,0.25)" strokeWidth={0.8} />
             <Circle cx={C} cy={C} r={11} fill="url(#cap)" stroke="#5E430F" strokeWidth={1} />
             <Circle cx={C} cy={C} r={3.6} fill="#2A1D05" />
-            <Ellipse cx={C - 3} cy={C - 4} rx={3.4} ry={2.2} fill="rgba(255,255,255,0.7)" />
           </G>
         </Svg>
       </Animated.View>
 
-      {/* fixed overlays: glass dome, vignette, lubber pointer */}
+      {/* fixed overlays: edge shading, lubber pointer */}
       <Svg width={size} height={size} viewBox={`0 0 ${V} ${V}`} style={styles.fill} pointerEvents="none">
         <Defs>
           <RadialGradient id="vig" cx="50%" cy="50%" r="50%">
             <Stop offset="0.7" stopColor="#000" stopOpacity={0} />
             <Stop offset="1" stopColor="#000" stopOpacity={0.35} />
           </RadialGradient>
-          <LinearGradient id="glass" x1="0" y1="0" x2="0.6" y2="1">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.42} />
-            <Stop offset="0.6" stopColor="#FFFFFF" stopOpacity={0.05} />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-          </LinearGradient>
           <LinearGradient id="pgold" x1="0" y1="0" x2="1" y2="0">
             <Stop offset="0" stopColor="#FFEFB8" />
             <Stop offset="1" stopColor="#B07F22" />
           </LinearGradient>
         </Defs>
         <Circle cx={C} cy={C} r={138} fill="url(#vig)" />
-        <Ellipse cx={C - 38} cy={C - 78} rx={92} ry={52} fill="url(#glass)" transform={`rotate(-28 ${C - 38} ${C - 78})`} />
-        <Path d={`M ${C - 112} ${C + 40} A 120 120 0 0 0 ${C - 30} ${C + 114}`} stroke="rgba(255,255,255,0.18)" strokeWidth={2} fill="none" strokeLinecap="round" />
         {/* pointer */}
         <Path d={`M ${C} 30 L ${C - 11} 4 L ${C + 11} 4 Z`} fill="#4A3410" opacity={0.4} transform="translate(1.5 2.5)" />
         <Path d={`M ${C} 30 L ${C - 11} 4 L ${C + 11} 4 Z`} fill="url(#pgold)" stroke="#7A5818" strokeWidth={1.2} strokeLinejoin="round" />
