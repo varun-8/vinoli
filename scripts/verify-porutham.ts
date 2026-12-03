@@ -33,3 +33,15 @@ chk('vasyam Mesha->Kataka no', get(computeTenPorutham(0, 0, 0, 3), 'vasyam').sta
 const r = computeTenPorutham(0, 0, 5, 2);
 chk('10 items', r.items.length === 10 && r.items.filter((i) => i.critical).map((i) => i.id).join() === 'rajju,vedhai');
 console.log(bad ? bad + ' failures' : 'porutham rules: all checks pass');
+
+// ---- Dosham + Dasa Sandhi on a real couple ----
+import { computeFullMarriageMatch } from '../mobile/src/vedic/porutham';
+const full = computeFullMarriageMatch(
+  { name: 'B', date: '1996-08-22', time: '09:15', timezone: 'Asia/Kolkata', lat: 13.08, lng: 80.27, place: 'Chennai', ayanamsa: 'lahiri', gender: 'female' } as any,
+  { name: 'G', date: '1993-04-12', time: '06:40', timezone: 'Asia/Kolkata', lat: 9.92, lng: 78.12, place: 'Madurai', ayanamsa: 'lahiri', gender: 'male' } as any
+);
+const ok = (n: string, c: boolean) => { if (!c) { console.log('FAIL', n); process.exitCode = 1; } };
+ok('3 dosham checks', full.dosham?.map((d) => d.id).join() === 'sevvai,sarpa,kalasarpa');
+ok('dasha sandhi present', !!full.dashaSandhi && full.dashaSandhi.bride.monthsLeft >= 0);
+console.log('dosham:', full.dosham?.map((d) => `${d.id}=${d.status}(${d.bride.state}/${d.groom.state})`).join(' '));
+console.log('sandhi:', full.dashaSandhi?.status, '|', full.dashaSandhi?.bride.noteEn, '|', full.dashaSandhi?.groom.noteEn);

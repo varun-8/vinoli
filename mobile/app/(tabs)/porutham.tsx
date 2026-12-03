@@ -14,18 +14,18 @@ import {
   Flame,
   Heart,
   HeartPulse,
+  Hourglass,
   Link2,
   Minus,
   Moon,
   Pencil,
   ScrollText,
   ShieldCheck,
-  Sparkles,
   Users,
   X as XIcon,
 } from 'lucide-react-native';
 import { useVinnoli } from '../../src/context/AppContext';
-import { computeFullMarriageMatch, PoruthamResult } from '../../src/vedic/porutham';
+import { CheckStatus, computeFullMarriageMatch, DoshamPerson, PoruthamResult } from '../../src/vedic/porutham';
 import { DatePickerField, TimePickerField } from '../../src/components/DateTimePickerField';
 import { PlaceAutocomplete, PlaceOption } from '../../src/components/PlaceAutocomplete';
 import { Card, PressScale, Reveal, StateView } from '../../src/components/ui';
@@ -289,6 +289,7 @@ export default function PoruthamScreen() {
   const [phase, setPhase] = useState<'form' | 'calculating' | 'result'>('form');
   const [runId, setRunId] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [tab, setTab] = useState<'porutham' | 'dosham' | 'sandhi'>('porutham');
 
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -347,6 +348,7 @@ export default function PoruthamScreen() {
     );
     setResult(res);
     setOpenId(res.items.find((i) => !i.critical && i.status === 'mismatch')?.id ?? null);
+    setTab('porutham');
     setPhase('calculating');
     toTop();
     if (timer.current) clearTimeout(timer.current);
@@ -419,12 +421,27 @@ export default function PoruthamScreen() {
     );
   };
 
-  const sevvaiChip = (c: { hasDosha: boolean; cancelled: boolean }) =>
-    c.hasDosha
+  const personChip = (c: DoshamPerson) =>
+    c.state === 'present'
       ? { label: t('தோஷம் உண்டு', 'Dosham'), color: theme.rose, soft: theme.roseSoft }
-      : c.cancelled
+      : c.state === 'cancelled'
         ? { label: t('நிவர்த்தி', 'Cancelled'), color: theme.amber, soft: theme.amberSoft }
         : { label: t('இல்லை', 'Free'), color: theme.green, soft: theme.greenSoft };
+  const worst = (list: CheckStatus[]): CheckStatus => (list.includes('mismatch') ? 'mismatch' : list.includes('partial') ? 'partial' : 'match');
+  const REMEDY: Record<string, { en: string; ta: string }> = {
+    sevvai: { en: 'Pariharam: Murugan worship on Tuesdays (Palani, Vaitheeswaran Koil, Thiruchendur).', ta: 'பரிகாரம்: செவ்வாய்தோறும் முருகன் வழிபாடு (பழனி, வைத்தீஸ்வரன் கோயில், திருச்செந்தூர்).' },
+    sarpa: { en: 'Pariharam: Rahu–Ketu worship at Thirunageswaram or Kalahasti; Naga pooja.', ta: 'பரிகாரம்: திருநாகேஸ்வரம் / காளஹஸ்தியில் ராகு–கேது வழிபாடு; நாக பூஜை.' },
+    kalasarpa: { en: 'Pariharam: Rahu Kalam Durga prayer; Naga pooja on Panchami.', ta: 'பரிகாரம்: ராகு காலத்தில் துர்க்கை வழிபாடு; பஞ்சமி நாக பூஜை.' },
+  };
+  const doshamStatus = result?.dosham ? worst(result.dosham.map((d) => d.status)) : 'match';
+  const doshamClear = result?.dosham?.filter((d) => d.status === 'match').length ?? 0;
+  const sandhiStatus: CheckStatus = result?.dashaSandhi?.status ?? 'match';
+  const poruthamStatus: CheckStatus = result ? (result.verdictEn === 'Highly Recommended' || result.verdictEn === 'Recommended' ? 'match' : result.verdictEn === 'Moderate' ? 'partial' : 'mismatch') : 'match';
+  const tiles: { id: typeof tab; icon: IconType; ta: string; en: string; value: string; status: CheckStatus }[] = [
+    { id: 'porutham', icon: Heart, ta: '10 பொருத்தம்', en: '10 Porutham', value: `${result?.totalScore ?? 0}/10`, status: poruthamStatus },
+    { id: 'dosham', icon: Flame, ta: 'தோஷம்', en: 'Dosham', value: `${doshamClear}/${result?.dosham?.length ?? 3} ${t('தெளிவு', 'clear')}`, status: doshamStatus },
+    { id: 'sandhi', icon: Hourglass, ta: 'தசா சந்தி', en: 'Dasa Sandhi', value: sandhiStatus === 'match' ? t('நிலையானது', 'Steady') : sandhiStatus === 'partial' ? t('கவனம்', 'Caution') : t('காத்திருக்கவும்', 'Wait'), status: sandhiStatus },
+  ];
 
   return (
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: theme.bgCanvas }]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -603,6 +620,35 @@ export default function PoruthamScreen() {
                 </LinearGradient>
               </Reveal>
 
+              {/* Section tabs */}
+              <View style={styles.tileRow}>
+                {tiles.map((x) => {
+                  const on = tab === x.id;
+                  const col = statusColor(x.status);
+                  return (
+                    <Pressable
+                      key={x.id}
+                      onPress={() => setTab(x.id)}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      style={[styles.tile, { backgroundColor: on ? statusSoft(x.status) : theme.bgSurface, borderColor: on ? col : theme.border, borderWidth: on ? 2 : 1 }]}
+                    >
+                      <View style={[styles.tileIcon, { backgroundColor: on ? theme.bgSurface : statusSoft(x.status) }]}>
+                        <x.icon size={16} color={col} strokeWidth={2.4} />
+                      </View>
+                      <Text style={{ color: theme.textMuted, fontSize: 10.5, fontWeight: '800' }} numberOfLines={1}>
+                        {lang === 'ta' ? x.ta : x.en}
+                      </Text>
+                      <Text style={{ color: col, fontSize: 14.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit>
+                        {x.value}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {tab === 'porutham' ? (
+                <View style={{ gap: 16 }}>
               {/* Mandatory pair */}
               <Reveal delay={120} distance={12}>
                 <View style={{ gap: 10 }}>
@@ -681,36 +727,111 @@ export default function PoruthamScreen() {
                 </View>
               </Reveal>
 
-              {/* Sevvai & dasha sandhi */}
-              {result.sevvaiSummary ? (
-                <Reveal delay={200} distance={14}>
-                  <Card style={styles.doshaCard}>
-                    <View style={styles.rowHead}>
-                      <View style={[styles.doshaIcon, { backgroundColor: theme.amberSoft }]}>
-                        <Sparkles size={16} color={theme.amber} />
+                </View>
+              ) : null}
+
+              {tab === 'dosham' && result.dosham ? (
+                <Reveal key="dosham" distance={10} duration={260}>
+                  <View style={{ gap: 12 }}>
+                    <Text style={[styles.sectionNote, { color: theme.textMuted }]}>
+                      {t('இருவருக்கும் ஒரே தோஷம் இருந்தால் சமனாகும்; ஒருவருக்கு மட்டும் இருந்தால் கவனம் தேவை.', 'A dosham in both charts balances out; in only one chart it needs attention.')}
+                    </Text>
+                    {result.dosham.map((d) => (
+                      <Card key={d.id} style={[styles.doshaCard, { borderLeftWidth: 4, borderLeftColor: statusColor(d.status) }]}>
+                        <View style={styles.rowHead}>
+                          <View style={[styles.doshaIcon, { backgroundColor: statusSoft(d.status) }]}>{statusIcon(d.status, 16)}</View>
+                          <Text style={[styles.formTitle, { color: theme.textPrimary, flex: 1 }]} numberOfLines={2}>
+                            {lang === 'ta' ? d.nameTa : d.nameEn}
+                          </Text>
+                          <View style={[styles.statusPill, { backgroundColor: statusSoft(d.status) }]}>
+                            <Text style={{ color: statusColor(d.status), fontSize: 11, fontWeight: '800' }}>{statusLabel(d.status)}</Text>
+                          </View>
+                        </View>
+                        <View style={styles.sevRow}>
+                          {([['bride', bride, d.bride], ['groom', groom, d.groom]] as const).map(([k, who, c]) => {
+                            const chip = personChip(c);
+                            return (
+                              <View key={k} style={[styles.sevCol, { backgroundColor: theme.bgSubtle }]}>
+                                <Text style={{ color: theme.textPrimary, fontSize: 13, fontWeight: '800' }} numberOfLines={1}>
+                                  {k === 'bride' ? '♀ ' : '♂ '}
+                                  {who}
+                                </Text>
+                                <View style={[styles.statusPill, { backgroundColor: chip.soft, alignSelf: 'flex-start' }]}>
+                                  <Text style={{ color: chip.color, fontSize: 11, fontWeight: '800' }}>{chip.label}</Text>
+                                </View>
+                                <Text style={[styles.doshaTxt, { color: theme.textMuted }]}>{lang === 'ta' ? c.noteTa : c.noteEn}</Text>
+                              </View>
+                            );
+                          })}
+                        </View>
+                        <Text style={[styles.doshaMain, { color: theme.textPrimary }]}>{lang === 'ta' ? d.noteTa : d.noteEn}</Text>
+                        {d.status !== 'match' ? <Text style={[styles.doshaTxt, { color: theme.textMuted }]}>{lang === 'ta' ? REMEDY[d.id].ta : REMEDY[d.id].en}</Text> : null}
+                      </Card>
+                    ))}
+                  </View>
+                </Reveal>
+              ) : null}
+
+              {tab === 'sandhi' && result.dashaSandhi ? (
+                <Reveal key="sandhi" distance={10} duration={260}>
+                  <View style={{ gap: 12 }}>
+                    <Card style={[styles.doshaCard, { borderLeftWidth: 4, borderLeftColor: statusColor(result.dashaSandhi.status) }]}>
+                      <View style={styles.rowHead}>
+                        <View style={[styles.doshaIcon, { backgroundColor: statusSoft(result.dashaSandhi.status) }]}>
+                          <Hourglass size={16} color={statusColor(result.dashaSandhi.status)} />
+                        </View>
+                        <Text style={[styles.formTitle, { color: theme.textPrimary, flex: 1 }]}>{t('தசா சந்தி நிலை', 'Dasa Sandhi verdict')}</Text>
+                        <View style={[styles.statusPill, { backgroundColor: statusSoft(result.dashaSandhi.status) }]}>
+                          <Text style={{ color: statusColor(result.dashaSandhi.status), fontSize: 11, fontWeight: '800' }}>{statusLabel(result.dashaSandhi.status)}</Text>
+                        </View>
                       </View>
-                      <Text style={[styles.overline, { color: theme.textMuted, flex: 1 }]}>{t('செவ்வாய் தோஷம் & தசா சந்தி', 'SEVVAI DOSHAM & DASHA SANDHI')}</Text>
-                    </View>
-                    <Text style={[styles.doshaMain, { color: theme.textPrimary }]}>{lang === 'ta' ? result.sevvaiSummary.noteTa : result.sevvaiSummary.noteEn}</Text>
-                    <View style={styles.sevRow}>
-                      {([['bride', bride, result.sevvaiSummary.bride], ['groom', groom, result.sevvaiSummary.groom]] as const).map(([k, who, c]) => {
-                        const chip = sevvaiChip(c);
-                        return (
-                          <View key={k} style={[styles.sevCol, { backgroundColor: theme.bgSubtle }]}>
-                            <Text style={{ color: theme.textPrimary, fontSize: 13, fontWeight: '800' }} numberOfLines={1}>
+                      <Text style={[styles.doshaMain, { color: theme.textPrimary }]}>{lang === 'ta' ? result.dashaSandhi.noteTa : result.dashaSandhi.noteEn}</Text>
+                      <Text style={[styles.doshaTxt, { color: theme.textMuted }]}>{lang === 'ta' ? result.dashaSandhi.lordsNoteTa : result.dashaSandhi.lordsNoteEn}</Text>
+                    </Card>
+
+                    {([['bride', bride, result.dashaSandhi.bride], ['groom', groom, result.dashaSandhi.groom]] as const).map(([k, who, d]) => {
+                      const col = d.state === 'sandhi' ? theme.rose : d.state === 'approaching' ? theme.amber : theme.green;
+                      const soft = d.state === 'sandhi' ? theme.roseSoft : d.state === 'approaching' ? theme.amberSoft : theme.greenSoft;
+                      const frac = Math.min(1, d.monthsSince / Math.max(d.monthsSince + d.monthsLeft, 1));
+                      return (
+                        <Card key={k} style={styles.doshaCard}>
+                          <View style={styles.rowHead}>
+                            <Text style={{ color: theme.textPrimary, fontSize: 14, fontWeight: '800', flex: 1 }} numberOfLines={1}>
                               {k === 'bride' ? '♀ ' : '♂ '}
                               {who}
                             </Text>
-                            <View style={[styles.statusPill, { backgroundColor: chip.soft, alignSelf: 'flex-start' }]}>
-                              <Text style={{ color: chip.color, fontSize: 11, fontWeight: '800' }}>{chip.label}</Text>
+                            <View style={[styles.statusPill, { backgroundColor: soft }]}>
+                              <Text style={{ color: col, fontSize: 11, fontWeight: '800' }}>
+                                {d.state === 'sandhi' ? t('சந்தி காலம்', 'In sandhi') : d.state === 'approaching' ? t('நெருங்குகிறது', 'Approaching') : t('நிலையானது', 'Steady')}
+                              </Text>
                             </View>
-                            <Text style={[styles.doshaTxt, { color: theme.textMuted }]}>{lang === 'ta' ? c.noteTa : c.noteEn}</Text>
                           </View>
-                        );
-                      })}
-                    </View>
-                    <Text style={[styles.doshaTxt, { color: theme.textMuted }]}>{lang === 'ta' ? result.dashaSandhiNoteTa : result.dashaSandhiNoteEn}</Text>
-                  </Card>
+                          <View style={styles.dashaFlow}>
+                            <View style={[styles.dashaLordBox, { backgroundColor: theme.bgSubtle }]}>
+                              <Text style={[styles.dashaCap, { color: theme.textMuted }]}>{t('நடப்பு தசை', 'RUNNING')}</Text>
+                              <Text style={{ color: theme.textPrimary, fontSize: 16, fontWeight: '800' }}>{lang === 'ta' ? d.lordTa : d.lordEn}</Text>
+                            </View>
+                            <ArrowRight size={16} color={theme.textMuted} />
+                            <View style={[styles.dashaLordBox, { backgroundColor: theme.bgSubtle }]}>
+                              <Text style={[styles.dashaCap, { color: theme.textMuted }]}>{t('அடுத்து', 'NEXT')}</Text>
+                              <Text style={{ color: theme.textPrimary, fontSize: 16, fontWeight: '800' }}>{lang === 'ta' ? d.nextLordTa : d.nextLordEn}</Text>
+                            </View>
+                          </View>
+                          <View style={[styles.progTrack, { backgroundColor: theme.bgSubtle }]}>
+                            <View style={[styles.progFill, { width: `${Math.round(frac * 100)}%`, backgroundColor: col }]} />
+                          </View>
+                          <View style={styles.dashaDates}>
+                            <Text style={[styles.doshaTxt, { color: theme.textMuted }]}>{d.startIso.slice(0, 7)}</Text>
+                            <Text style={[styles.doshaTxt, { color: col, fontWeight: '800' }]}>
+                              {t(`${Math.round(d.monthsLeft)} மாதம் மீதம்`, `${Math.round(d.monthsLeft)} months left`)}
+                            </Text>
+                            <Text style={[styles.doshaTxt, { color: theme.textMuted }]}>{d.endIso.slice(0, 7)}</Text>
+                          </View>
+                          <Text style={[styles.doshaTxt, { color: theme.textMuted }]}>{lang === 'ta' ? d.noteTa : d.noteEn}</Text>
+                        </Card>
+                      );
+                    })}
+                  </View>
                 </Reveal>
               ) : null}
 
@@ -776,6 +897,14 @@ const styles = StyleSheet.create({
   matchBtn: { borderRadius: 18, minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   matchBtnText: { fontSize: 16, fontWeight: '800' },
   overline: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 },
+  tileRow: { flexDirection: 'row', gap: 8 },
+  tile: { flex: 1, borderRadius: 18, padding: 10, gap: 4 },
+  tileIcon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  sectionNote: { fontSize: 12, lineHeight: 18, paddingHorizontal: 2 },
+  dashaFlow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dashaLordBox: { flex: 1, borderRadius: 14, padding: 10, gap: 2 },
+  dashaCap: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.8 },
+  dashaDates: { flexDirection: 'row', justifyContent: 'space-between' },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   loaderCard: { padding: 20, alignItems: 'center', gap: 12 },
   stage: { width: '100%', height: 150, alignItems: 'center', justifyContent: 'center' },
