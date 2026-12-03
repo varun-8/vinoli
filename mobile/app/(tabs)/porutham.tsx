@@ -407,7 +407,7 @@ export default function PoruthamScreen() {
     deleteMatch(id).then(setHistory);
     setHistOpen((o) => (o === id ? null : o));
   };
-  const promptFor = (r: PoruthamResult, b: string, g: string) => buildMatchPrompt(r, lang, b, g);
+  const promptFor = (r: PoruthamResult, b: string, g: string) => (q: string) => buildMatchPrompt(r, lang, b, g, q);
   const fmtWhen = (ms: number) => {
     const d = new Date(ms);
     return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
@@ -585,7 +585,7 @@ export default function PoruthamScreen() {
                         <Reveal distance={6} duration={240}>
                           <MatchAiCard
                             title={`${rec.bride.name} ♥ ${rec.groom.name}`}
-                            prompt={promptFor(computeFullMarriageMatch(rec.bride, rec.groom), rec.bride.name, rec.groom.name)}
+                            build={promptFor(computeFullMarriageMatch(rec.bride, rec.groom), rec.bride.name, rec.groom.name)}
                           />
                         </Reveal>
                       ) : null}
@@ -958,7 +958,7 @@ export default function PoruthamScreen() {
               ) : null}
 
               <Reveal delay={200} distance={12}>
-                <MatchAiCard title={t('உங்கள் எதிர்கால வாழ்க்கை எப்படி இருக்கும்?', 'How will your life together unfold?')} prompt={promptFor(result, bride, groom)} />
+                <MatchAiCard title={t('உங்கள் எதிர்கால வாழ்க்கை எப்படி இருக்கும்?', 'How will your life together unfold?')} build={promptFor(result, bride, groom)} />
               </Reveal>
 
               <Card style={styles.doshaCard}>
