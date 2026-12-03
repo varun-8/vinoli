@@ -5,11 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useRouter } from 'expo-router';
 import {
+  CalendarDays,
   ChevronRight,
+  Clock,
   Compass,
   Grid,
   Hourglass,
   Landmark,
+  MapPin,
   Moon,
   Pencil,
   Plus,
@@ -26,14 +29,6 @@ import { ActionSheet } from '../../src/components/ActionSheet';
 import { castBirthChart } from '../../src/vedic/chart';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
-
-function Badge({ icon: Icon, color }: { icon: IconType; color: string }) {
-  return (
-    <View style={[styles.badge, { backgroundColor: color + '22' }]}>
-      <Icon size={17} color={color} strokeWidth={2.2} />
-    </View>
-  );
-}
 
 export default function JathagamScreen() {
   const { theme, t, lang, activeInput, chart, savedProfiles, selectProfile, deleteProfile, addFamilyProfile, ayanamsa } = useVinnoli();
@@ -144,11 +139,13 @@ export default function JathagamScreen() {
                   accessibilityHint={t('திருத்த அல்லது நீக்க நீண்ட நேரம் அழுத்தவும்', 'Hold for edit and delete')}
                   style={styles.switchItem}
                 >
-                  <View style={[styles.ring, { borderColor: active ? theme.accentBlue : 'transparent' }]}>
-                    <View style={[styles.switchAvatar, { backgroundColor: active ? theme.accentBlue : theme.bgSubtle }]}>
-                      <Text style={[styles.switchInitial, { color: active ? '#FFF' : theme.textPrimary }]}>{p.name.trim().charAt(0).toUpperCase()}</Text>
+                  <LinearGradient colors={active ? theme.gradientPrimary : [theme.border, theme.border]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ring}>
+                    <View style={[styles.ringGap, { backgroundColor: theme.bgCanvas }]}>
+                      <View style={[styles.switchAvatar, { backgroundColor: active ? theme.accentBlue : theme.bgSubtle }]}>
+                        <Text style={[styles.switchInitial, { color: active ? '#FFF' : theme.textPrimary }]}>{p.name.trim().charAt(0).toUpperCase()}</Text>
+                      </View>
                     </View>
-                  </View>
+                  </LinearGradient>
                   <Text
                     style={[styles.switchName, { color: active ? theme.textPrimary : theme.textMuted, fontWeight: active ? '800' : '600' }]}
                     numberOfLines={1}
@@ -188,9 +185,20 @@ export default function JathagamScreen() {
               <Text style={styles.heroName} numberOfLines={2}>
                 {activeInput.name}
               </Text>
-              <Text style={styles.heroMeta} numberOfLines={1}>
-                {activeInput.date} · {activeInput.time} · {placeShort}
-              </Text>
+              <View style={styles.metaRow}>
+                {[
+                  { Icon: CalendarDays, text: activeInput.date },
+                  { Icon: Clock, text: activeInput.time },
+                  { Icon: MapPin, text: placeShort },
+                ].map(({ Icon, text }) => (
+                  <View key={text} style={styles.metaChip}>
+                    <Icon size={12} color="rgba(255,255,255,0.9)" />
+                    <Text style={styles.metaText} numberOfLines={1}>
+                      {text}
+                    </Text>
+                  </View>
+                ))}
+              </View>
             </View>
 
             <View style={styles.factRow}>
@@ -205,6 +213,21 @@ export default function JathagamScreen() {
               ))}
             </View>
 
+            <View style={styles.dashaStrip}>
+              <View style={styles.dashaHead}>
+                <Hourglass size={14} color="rgba(255,255,255,0.85)" />
+                <Text style={styles.dashaCap}>{t('நடப்பு தசை', 'RUNNING DASHA')}</Text>
+                <View style={{ flex: 1 }} />
+                <Text style={styles.dashaPct}>{Math.round(dashaProgress * 100)}%</Text>
+              </View>
+              <Text style={styles.dashaName}>
+                {L(dm.lordTa, dm.lordEn)} · {L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn)}
+              </Text>
+              <View style={styles.dashaTrack}>
+                <View style={[styles.dashaFill, { width: `${Math.round(dashaProgress * 100)}%` }]} />
+              </View>
+            </View>
+
             <View style={styles.cta}>
               <Text style={styles.ctaText}>{t('கட்டம் & முழு விவரங்கள்', 'Chart & full details')}</Text>
               <ChevronRight size={16} color="#FFF" strokeWidth={2.6} />
@@ -214,7 +237,8 @@ export default function JathagamScreen() {
         </Reveal>
 
         {/* Quick tools */}
-        <Reveal key={`a-${activeInput.id}`} delay={80} distance={12}>
+        <Reveal key={`a-${activeInput.id}`} delay={80} distance={12} style={{ gap: 10 }}>
+          <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('கருவிகள்', 'TOOLS')}</Text>
           <View style={styles.toolRow}>
             {actions.map((a) => (
               <View key={a.route} style={styles.toolCell}>
@@ -237,30 +261,11 @@ export default function JathagamScreen() {
         </Reveal>
 
         {/* AI prompt */}
-        <Reveal key={`ai-${activeInput.id}`} delay={90} distance={12}>
+        <Reveal key={`ai-${activeInput.id}`} delay={90} distance={12} style={{ gap: 10 }}>
+          <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('AI உதவி', 'ASK AI')}</Text>
           <AiExportCard />
         </Reveal>
 
-        {/* Current dasha (compact) */}
-        <Reveal key={`ds-${activeInput.id}`} delay={100} distance={12}>
-          <PressScale onPress={() => router.push('/jathagam-detail' as Href)} scaleTo={0.98}>
-            <Card style={styles.dashaCard}>
-              <View style={styles.dashaTop}>
-                <Badge icon={Hourglass} color={theme.green} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{t('நடப்பு தசை', 'Running dasha')}</Text>
-                  <Text style={[styles.dashaLord, { color: theme.textPrimary }]}>
-                    {L(dm.lordTa, dm.lordEn)} · {L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn)}
-                  </Text>
-                </View>
-                <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800' }}>{Math.round(dashaProgress * 100)}%</Text>
-              </View>
-              <View style={[styles.track, { backgroundColor: theme.bgSubtle }]}>
-                <LinearGradient colors={theme.gradientSuccess} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fill, { width: `${Math.round(dashaProgress * 100)}%` }]} />
-              </View>
-            </Card>
-          </PressScale>
-        </Reveal>
       </ScrollView>
 
       <ActionSheet
@@ -352,7 +357,8 @@ const styles = StyleSheet.create({
   addFab: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   switcher: { paddingHorizontal: 16, gap: 14 },
   switchItem: { alignItems: 'center', gap: 6, width: 62 },
-  ring: { width: 62, height: 62, borderRadius: 31, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  ring: { width: 64, height: 64, borderRadius: 32, padding: 2.5 },
+  ringGap: { flex: 1, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
   switchRel: { fontSize: 10.5, fontWeight: '600', marginTop: -2 },
   switchAvatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   switchInitial: { fontSize: 20, fontWeight: '800' },
@@ -364,7 +370,17 @@ const styles = StyleSheet.create({
   heroTag: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 4 },
   heroTagText: { color: '#FFF', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.4 },
   heroName: { color: '#FFF', fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
-  heroMeta: { color: 'rgba(255,255,255,0.82)', fontSize: 12.5, fontWeight: '600', marginTop: 3 },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  metaChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5, maxWidth: '100%' },
+  metaText: { color: '#FFF', fontSize: 12, fontWeight: '700', flexShrink: 1 },
+  dashaStrip: { backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 18, padding: 13, gap: 6 },
+  dashaHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dashaCap: { color: 'rgba(255,255,255,0.75)', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 },
+  dashaPct: { color: '#FFF', fontSize: 13, fontWeight: '800' },
+  dashaName: { color: '#FFF', fontSize: 17, fontWeight: '800' },
+  dashaTrack: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' },
+  dashaFill: { height: 6, borderRadius: 3, backgroundColor: '#FFF' },
+  sectionCap: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8, paddingHorizontal: 4 },
   factRow: { flexDirection: 'row', gap: 8 },
   fact: { flex: 1, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 11, gap: 4 },
   factLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 10.5, fontWeight: '700' },
@@ -376,13 +392,6 @@ const styles = StyleSheet.create({
   toolIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   toolTitle: { fontSize: 14, fontWeight: '800', textAlign: 'center' },
   toolSub: { fontSize: 11, fontWeight: '500', textAlign: 'center', lineHeight: 15 },
-  badge: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  detailLabel: { fontSize: 11.5, fontWeight: '700' },
-  dashaCard: { padding: 16, gap: 12 },
-  dashaTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  dashaLord: { fontSize: 20, fontWeight: '800', marginTop: 1 },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4 },
   toastWrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
   toast: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 18, paddingVertical: 10, paddingLeft: 16, paddingRight: 10, maxWidth: '100%' },
   toastText: { fontSize: 13.5, fontWeight: '700', flexShrink: 1 },
