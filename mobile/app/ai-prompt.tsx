@@ -56,14 +56,14 @@ const TOPICS: { id: AiFocus; icon: IconType; tone: TileKey; ta: string; en: stri
 
 const SECTION_ROWS: { key: keyof AiSections; ta: string; en: string; subTa: string; subEn: string; hot?: boolean }[] = [
   { key: 'birthPanchangam', ta: 'பிறந்த நாள் பஞ்சாங்கம்', en: 'Birth panchangam', subTa: 'திதி, யோகம், கரணம், தமிழ் தேதி', subEn: 'Tithi, yoga, karana, Tamil date', hot: true },
-  { key: 'houseLords', ta: 'பாவாதிபதிகள்', en: 'House lords', subTa: 'ஒவ்வொரு பாவ அதிபதியும் எங்கே', subEn: 'Where each house lord sits', hot: true },
+  { key: 'houseLords', ta: 'அனைத்து 12 பாவங்கள்', en: 'All 12 houses', subTa: 'அணைத்தால் தலைப்புக்குத் தேவையானவை மட்டும்', subEn: 'Off: only the houses this topic needs', hot: true },
   { key: 'karakas', ta: 'ஜைமினி காரகர்கள்', en: 'Jaimini karakas', subTa: 'ஆத்மகாரகன், தாரகாரகன்…', subEn: 'Atmakaraka, Darakaraka…', hot: true },
   { key: 'doshas', ta: 'தோஷ பரிசோதனை', en: 'Dosha checks', subTa: 'செவ்வாய் தோஷம், சனி கட்டம்', subEn: 'Sevvai dosham, Sade Sati', hot: true },
   { key: 'transits', ta: 'கோசாரம் (இன்று)', en: 'Gochara (today)', subTa: 'இன்றைய கிரக நிலை, சந்திரனிலிருந்து', subEn: "Today's transits from Moon & Lagna", hot: true },
   { key: 'today', ta: 'இன்றைய பஞ்சாங்கம்', en: "Today's panchangam", subTa: 'ராகு காலம், அபிஜித்…', subEn: 'Rahu Kalam, Abhijit…', hot: true },
   { key: 'remedies', ta: 'பரிகார கோவில்கள்', en: 'Remedy temples', subTa: 'நவகிரக பரிகாரம்', subEn: 'Navagraha parihara suggestions', hot: true },
   { key: 'dashaTimeline', ta: 'தசா காலவரிசை', en: 'Dasha timeline', subTa: 'மகா தசை + புக்திகள்', subEn: 'Mahadashas + current Bhuktis' },
-  { key: 'vargas', ta: 'அனைத்து வர்க்கங்கள்', en: 'All 20 divisional charts', subTa: 'D1–D60 (அணைத்தால் D1, D9, D10)', subEn: 'D1–D60 (off: D1, D9, D10 only)' },
+  { key: 'vargas', ta: 'அனைத்து வர்க்கங்கள்', en: 'All 20 divisional charts', subTa: 'D1–D60 (அணைத்தால் தலைப்புக்குத் தேவையானவை)', subEn: 'D1–D60 (off: only the charts this topic uses)' },
   { key: 'ashtakavarga', ta: 'அஷ்டகவர்க்கம்', en: 'Ashtakavarga', subTa: 'சர்வாஷ்டகவர்க்க பிந்துக்கள்', subEn: 'Sarvashtakavarga bindus' },
 ];
 

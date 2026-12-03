@@ -10,13 +10,15 @@ for (const f of Object.keys(TOPIC_SPECS) as AiFocus[]) {
     const fails: string[] = [];
     for (const v of spec.vargas) if (!new RegExp(`^${v} `, 'm').test(txt)) fails.push('varga '+v);
     for (let h of spec.houses) if (!new RegExp(`^${h} \| `, 'm').test(txt)) fails.push('house '+h);
-    if (/Putrakaraka|Darakaraka|Amatyakaraka|Atmakaraka/.test(spec.planets.join(' '))&&!/JAIMINI CHARA KARAKAS/.test(txt)) fails.push('karakas');
+    if (/Putrakaraka|Darakaraka|Amatyakaraka|Atmakaraka/.test(spec.planets.join(' '))&&!/JAIMINI KARAKAS/.test(txt)) fails.push('karakas');
     if (/Sevvai|DOSHA CHECKS|Saturn phase/.test(spec.ask.join(' '))&&!/DOSHA CHECKS/.test(txt)) fails.push('doshas');
     if (/GOCHARA/.test(spec.ask.join(' '))&&!/GOCHARA/.test(txt)) fails.push('gochara');
-    for (const need of ['TRUTHFULNESS RULES','SELF-CHECK','### TOPIC','verdict']) if (!txt.includes(need)) fails.push('missing '+need);
+    for (const need of ['RULES','not provided','Verdict scale','QUESTIONS']) if (!txt.includes(need)) fails.push('missing '+need);
     if (fails.length) { bad++; console.log('FAIL', f, mode, fails.join(', ')); }
   }
 }
 console.log(bad ? `${bad} failures` : 'all 14 topics x 2 modes: every referenced house, chart, karaka, dosha and gochara section is present');
 const t = buildChartText(c, { focus: ['marriage'] });
-console.log(t.slice(t.indexOf('## HOW TO ANSWER'), t.indexOf('## NATIVE')));
+console.log(t.slice(0, t.indexOf('## NATIVE')));
+for (const f of Object.keys(TOPIC_SPECS) as AiFocus[]) { const x = buildChartText(c, { focus: f }); console.log(f.padEnd(10), x.length, 'chars ~', Math.round(x.length/4), 'tokens'); }
+console.log('ALL ON', buildChartText(c, { focus: 'general', sections: { birthPanchangam:true, houseLords:true, karakas:true, doshas:true, transits:true, today:true, remedies:true, vargas:true, ashtakavarga:true, dashaTimeline:true } }).length, 'chars');

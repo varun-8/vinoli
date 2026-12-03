@@ -221,11 +221,11 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
 };
 
 /** Optional sections that a topic cannot be answered without (they are switched on automatically). */
-const TOPIC_NEEDS: Partial<Record<AiFocus, (keyof AiSections)[]>> = {
+export const TOPIC_NEEDS: Partial<Record<AiFocus, (keyof AiSections)[]>> = {
   general: ['karakas'],
-  career: ['karakas'],
-  marriage: ['karakas', 'doshas'],
-  children: ['karakas'],
+  career: ['karakas', 'dashaTimeline'],
+  marriage: ['karakas', 'doshas', 'dashaTimeline'],
+  children: ['karakas', 'dashaTimeline'],
   health: ['doshas'],
   legal: ['doshas'],
   spiritual: ['karakas'],
@@ -250,7 +250,6 @@ export const AI_FOCUS_QUESTIONS: Record<AiFocus, string> = Object.fromEntries(
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const sign = (i: number) => RASIS[i].en;
-const abbr = (id: string) => id;
 
 function degStr(deg: number): string {
   const d = Math.floor(deg);
@@ -277,17 +276,18 @@ export interface AiSections {
   dashaTimeline: boolean;
 }
 
+/** Lean by default: each topic already pulls in what it needs (see TOPIC_NEEDS); everything else is opt-in. */
 export const DEFAULT_AI_SECTIONS: AiSections = {
-  birthPanchangam: true,
-  houseLords: true,
-  karakas: true,
-  doshas: true,
-  transits: true,
-  today: true,
-  remedies: true,
-  vargas: true,
-  ashtakavarga: true,
-  dashaTimeline: true,
+  birthPanchangam: false,
+  houseLords: false,
+  karakas: false,
+  doshas: false,
+  transits: false,
+  today: false,
+  remedies: false,
+  vargas: false,
+  ashtakavarga: false,
+  dashaTimeline: false,
 };
 
 export interface AiPlace {
@@ -318,25 +318,25 @@ export interface ExportOptions {
 }
 
 /**
- * Plain-text, AI-friendly description of a birth chart: all values are computed by the app's engine
- * (sidereal zodiac, whole-sign houses). Wrapped in a short instruction block so it can be pasted
- * straight into ChatGPT / Claude / Gemini.
+ * Focused, AI-friendly text for one or more life areas. Only the data the chosen topic needs is included
+ * (relevant houses, their lords, the divisional charts the topic uses, the running dasha); extras are opt-in.
+ * All values are computed by the app's engine (sidereal zodiac, whole-sign houses).
  */
 export function buildChartText(chart: FullChartResult, opts: ExportOptions = {}): string {
   const focusList: AiFocus[] = Array.isArray(opts.focus) ? opts.focus : [opts.focus ?? 'general'];
   const focuses: AiFocus[] = focusList.length ? focusList : ['general'];
   const sec: AiSections = { ...DEFAULT_AI_SECTIONS, ...opts.sections };
   // Anything a chosen topic tells the AI to read must actually be in the text.
-  const needs = new Set<string>();
+  const needs = new Set<string>(['D1']);
+  const houseSet = new Set<number>();
   focuses.forEach((f) => {
     TOPIC_SPECS[f].vargas.forEach((v) => needs.add(v));
+    TOPIC_SPECS[f].houses.forEach((n) => houseSet.add(n));
     (TOPIC_NEEDS[f] ?? []).forEach((k) => (sec[k] = true));
   });
-  sec.houseLords = true;
-  const includeVargas = opts.includeVargas ?? sec.vargas;
-  const includeDashaTimeline = opts.includeDashaTimeline ?? sec.dashaTimeline;
   const today = opts.today ?? new Date();
   const inp = chart.input;
+  const reply = opts.reply ?? 'ta';
   const L: string[] = [];
   const h = (title: string) => {
     L.push('', `## ${title}`);
@@ -348,72 +348,48 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   for (let i = 1; i <= 12; i++) byHouse[i] = [];
   planets.forEach((p) => byHouse[p.house].push(p.id));
 
-  // ---------- Instruction block ----------
+  // ---------- Instructions (short on purpose) ----------
+  const titles = focuses.map((f) => TOPIC_SPECS[f].title).join(' + ');
   L.push(
-    '# VEDIC ASTROLOGY BIRTH CHART — FOR AI ANALYSIS',
+    `# VEDIC CHART READING — ${titles.toUpperCase()}`,
     '',
-    'You are an expert Vedic (Jyotish) astrologer. Below is a birth chart calculated by an astronomical ephemeris.',
-    'Conventions: sidereal zodiac, ' +
-      `${(inp.ayanamsa || 'lahiri').toUpperCase()} ayanamsa, whole-sign houses counted from the Lagna, ` +
-      'mean lunar nodes (Rahu/Ketu), Vimshottari Dasha from the Moon\'s nakshatra.',
-    'Abbreviations: La Lagna, Su Sun, Mo Moon, Ma Mars, Me Mercury, Ju Jupiter, Ve Venus, Sa Saturn, Ra Rahu, Ke Ketu.',
-    'Use only the data given here; do not recompute positions. If something is unclear, say so instead of guessing.'
-  );
-
-  const reply = opts.reply ?? 'ta';
-  h('HOW TO ANSWER (important)');
-  L.push(
-    '- Follow the Tamil (South Indian) Jyotish tradition: Parashari principles as practised in Tamil Nadu — Rasi/Navamsa, Vimshottari Dasha-Bhukti, Gochara from the Moon (Janma Rasi), Ashtakavarga, Sevvai dosham, Sade Sati/Ashtama Sani, and the 10 porutham rules for marriage.',
-    '- Be completely frank and accurate. Do NOT sugar-coat, flatter or soften. If the chart shows delays, losses, health risks, broken relationships, debts, enemies, separations or any other hardship, state it plainly and say how serious it is and when it is likely.',
-    '- Do not hide negatives and do not invent positives to balance them. Where the chart is genuinely strong, say so; where it is weak, say so just as directly.',
-    '- For every claim, cite the chart evidence (planet, house, sign, dignity, aspect, Dasha/Bhukti, transit). Do not make claims you cannot support from the data.',
-    '- Give a confidence level for each major prediction (strong / moderate / weak) and clear time windows (years or Dasha-Bhukti periods).',
-    '- Finish with practical Tamil-tradition parihara (temple worship, fasting day, charity) for each serious weakness, without fear-mongering and without recommending paid rituals.',
-    '- TRUTHFULNESS RULES: (1) Start every topic with the one-line verdict and confidence, then the evidence. (2) List the three biggest risks or weaknesses for the topic FIRST, before any strengths; if the chart really shows none, say "none shown" instead of inventing some. (3) Never pad with generic positives, motivational lines or filler. (4) Use plain probability words (likely, possible, unlikely) and never promise certainty; but do not water a clear indication down into "may or may not". (5) When indicators conflict, state both sides and say which one dominates under classical rules and why. (6) For death, serious illness, legal outcomes or accidents, state the risk level and the periods of caution — do not hide it and do not pronounce it as certain. (7) Never invent data. If something you need (e.g. Arudha, Upapada, Yogini dasha, Jaimini dashas, exact Gochara of a past date) is not in this prompt, write "not provided" instead of guessing. (8) If birth time is marked unknown, say that Lagna-based and house-based claims are unreliable.',
-    '- END WITH A SELF-CHECK: list any prediction above that rests on a single indicator, and any place where you were uncertain.',
+    'You are a Tamil-tradition Jyotish (Parashari) astrologer. The chart below was computed by an ephemeris: ' +
+      `sidereal, ${(inp.ayanamsa || 'lahiri').toUpperCase()} ayanamsa, whole-sign houses from Lagna, mean nodes, Vimshottari dasha. ` +
+      'Use only this data; do not recompute positions. Abbreviations: La Lagna, Su Sun, Mo Moon, Ma Mars, Me Mercury, Ju Jupiter, Ve Venus, Sa Saturn, Ra Rahu, Ke Ketu.',
+    '',
+    'RULES',
+    '- Be truthful and frank. No flattery, filler or false comfort; state hardships plainly with how serious and when. Do not invent positives to balance negatives, or negatives that are not shown.',
+    '- Support every claim with chart evidence (planet, house, sign, dignity, aspect, dasha). If you need data that is not given here, write "not provided" instead of guessing.',
+    '- Use likely / possible / unlikely, never certainty. Give timing as dasha-bhukti periods or years. If indicators conflict, say which one dominates and why.',
+    '- Structure: verdict + confidence (strong / moderate / weak) → biggest risks → strengths → timing → one or two simple remedies. Then list any prediction that rests on a single indicator.',
+    ...(inp.unknownTime ? ['- Birth time is UNKNOWN (06:00 assumed): Lagna and house-based claims are unreliable; say so.'] : []),
     reply === 'ta'
-      ? '- LANGUAGE: Write the entire answer in Tamil (தமிழ்). Use standard Tamil astrological terms (லக்னம், ராசி, நட்சத்திரம், தசா, புக்தி, கோசாரம், தோஷம், பரிகாரம்).'
+      ? '- Answer fully in Tamil (தமிழ்) using standard terms (லக்னம், ராசி, தசா, புக்தி, கோசாரம், தோஷம், பரிகாரம்).'
       : reply === 'both'
-        ? '- LANGUAGE: Write each point in Tamil (தமிழ்) first, followed by a short English line.'
-        : '- LANGUAGE: Write the answer in English, using Tamil astrological terms in brackets where helpful.'
+        ? '- Answer each point in Tamil (தமிழ்) first, then one short English line.'
+        : '- Answer in English, with Tamil astrological terms in brackets where helpful.'
   );
 
-  h('TASK');
-  if (focuses.length > 1) L.push('Answer each of the following topics in its own section, in this order:');
+  // ---------- Task ----------
+  h('QUESTIONS');
   focuses.forEach((f, i) => {
-    L.push('', focuses.length > 1 ? `### TOPIC ${i + 1}` : '### TOPIC', AI_FOCUS_QUESTIONS[f]);
+    const s = TOPIC_SPECS[f];
+    if (focuses.length > 1) L.push(`### ${i + 1}. ${s.title}`);
+    s.ask.forEach((q, j) => L.push(`${j + 1}. ${q}`));
+    L.push(`Verdict scale: ${s.verdict}.`);
   });
-  L.push('');
-  L.push(
-    'For each topic use short headings: (1) verdict and confidence, (2) the biggest risks and weaknesses, stated bluntly, (3) strengths, ' +
-      '(4) timing by Dasha/Bhukti and current Gochara, (5) what is strongly indicated vs only a tendency, (6) remedies. Be direct, specific and honest — no filler and no false comfort.'
-  );
+  if (opts.question?.trim()) L.push('', `Also answer this specific question: ${opts.question.trim()}`);
 
   // ---------- Native ----------
   h('NATIVE');
   L.push(
-    `- Name: ${inp.name}`,
-    `- Gender: ${inp.gender ?? 'not specified'}`,
-    `- Date of birth: ${inp.date}`,
-    `- Time of birth: ${inp.unknownTime ? 'UNKNOWN (06:00 assumed — treat Lagna and houses as unreliable)' : inp.time} (${inp.timezone})`,
-    `- Place: ${inp.place} (lat ${inp.lat.toFixed(4)}, lng ${inp.lng.toFixed(4)})`,
-    `- UTC moment: ${chart.utcIso}`,
-    `- Ayanamsa: ${(inp.ayanamsa || 'lahiri').toUpperCase()} (${chart.ayanamsaDeg}°)`,
-    `- Analysis date ("today"): ${today.toISOString().slice(0, 10)}`
-  );
-
-  // ---------- Key points ----------
-  h('KEY POINTS');
-  L.push(
-    `- Lagna (Ascendant): ${chart.ascendant.en} ${degStr(lagna.degInSign)} — nakshatra ${NAKSHATRAS[lagna.nakshatraIndex].en} pada ${lagna.pada}`,
-    `- Moon sign (Rasi): ${chart.moonSign.en}`,
-    `- Birth nakshatra: ${chart.nakshatra.en} pada ${chart.nakshatra.pada} (lord ${chart.nakshatra.lord})`,
-    `- Sun sign (sidereal): ${chart.sunSign.en}`,
-    `- Strongest planet (app score): ${chart.strongest.en} · weakest: ${chart.weakest.en}`
+    `- ${inp.name}, ${inp.gender ?? 'gender not specified'}, born ${inp.date} ${inp.unknownTime ? '(time unknown)' : inp.time} (${inp.timezone}), ${inp.place}`,
+    `- Lagna ${chart.ascendant.en} ${degStr(lagna.degInSign)} · Moon sign ${chart.moonSign.en} · Nakshatra ${chart.nakshatra.en} pada ${chart.nakshatra.pada} (lord ${chart.nakshatra.lord})`,
+    `- Today: ${today.toISOString().slice(0, 10)}`
   );
 
   // ---------- Planets ----------
-  h('PLANETARY POSITIONS (D1 / Rasi)');
+  h('PLANETS (D1 / Rasi)');
   L.push('Planet | Sign | Degree | Nakshatra (pada) | House | Dignity | Flags | Aspects houses');
   L.push('--- | --- | --- | --- | --- | --- | --- | ---');
   for (const p of chart.placements) {
@@ -434,198 +410,127 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
     );
   }
 
-  // ---------- Houses ----------
-  h('HOUSES (whole-sign from Lagna)');
-  L.push('House | Sign | Lord | Planets in house');
-  L.push('--- | --- | --- | ---');
-  for (let i = 1; i <= 12; i++) {
+  // ---------- Houses (only those the topic reads, unless "all houses" is on) ----------
+  const houseList = sec.houseLords ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [...houseSet].sort((a, b) => a - b);
+  h(sec.houseLords ? 'HOUSES (all 12)' : 'HOUSES RELEVANT TO THE QUESTIONS');
+  L.push('House | Sign | Lord | Lord placed in | Lord dignity | Planets in house');
+  L.push('--- | --- | --- | --- | --- | ---');
+  for (const i of houseList) {
     const si = (chart.ascendant.index + i - 1) % 12;
-    L.push(`${i} | ${sign(si)} | ${RASIS[si].lord} | ${byHouse[i].join(', ') || '—'}`);
+    const lordId = RASIS[si].lord;
+    const lp = planets.find((p) => p.id === lordId);
+    L.push(`${i} | ${sign(si)} | ${lordId} | ${lp ? `house ${lp.house} (${lp.signEn})` : '—'} | ${lp ? lp.dignity : '—'} | ${byHouse[i].join(', ') || '—'}`);
   }
-
-  // ---------- Rasi chart grid ----------
-  h('RASI CHART BY SIGN');
-  const bySign: string[] = [];
-  for (let s = 0; s < 12; s++) {
-    const inSign = chart.placements.filter((p) => p.signIndex === s).map((p) => abbr(p.id));
-    if (inSign.length) bySign.push(`${sign(s)}: ${inSign.join(' ')}`);
-  }
-  L.push(bySign.join(' | '));
-
-  // ---------- Strength ----------
-  h('PLANET STRENGTH (app scoring; higher = stronger, can be negative)');
-  L.push(
-    planets
-      .map((p) => `${p.en}: ${Math.round(p.score)} (${p.verdict}; benefic ${p.subhatvam}, malefic ${p.papatvam})`)
-      .join('\n')
-  );
-
-  // ---------- Yogas ----------
-  const present = chart.yogas.filter((y) => y.present);
-  h('YOGAS & DOSHAS DETECTED');
-  if (present.length === 0) L.push('None detected by the engine.');
-  else
-    present.forEach((y) =>
-      L.push(`- ${y.nameEn} [${y.category}${y.severity && y.severity !== 'none' ? `, ${y.severity}` : ''}] — planets: ${y.planets.join(', ')}. ${y.descriptionEn}`)
-    );
 
   // ---------- Dasha ----------
   h('VIMSHOTTARI DASHA');
   const d = chart.dasha;
   L.push(
-    `- Balance of first Mahadasha at birth: ${d.balanceYears} years`,
-    `- Current Mahadasha: ${d.currentMahadasha.lordEn} (${fmtDate(d.currentMahadasha.startIso)} → ${fmtDate(d.currentMahadasha.endIso)})`,
-    `- Current Bhukti: ${d.currentBhukti.lordEn} (${fmtDate(d.currentBhukti.startIso)} → ${fmtDate(d.currentBhukti.endIso)})`,
-    `- Current Antaram: ${d.currentAntaram.lordEn} (${fmtDate(d.currentAntaram.startIso)} → ${fmtDate(d.currentAntaram.endIso)})`
+    `- Mahadasha ${d.currentMahadasha.lordEn}: ${fmtDate(d.currentMahadasha.startIso)} → ${fmtDate(d.currentMahadasha.endIso)}`,
+    `- Bhukti ${d.currentBhukti.lordEn}: ${fmtDate(d.currentBhukti.startIso)} → ${fmtDate(d.currentBhukti.endIso)}`,
+    `- Antaram ${d.currentAntaram.lordEn}: ${fmtDate(d.currentAntaram.startIso)} → ${fmtDate(d.currentAntaram.endIso)}`
   );
-  if (includeDashaTimeline) {
-    L.push('', 'Mahadasha timeline:');
-    d.mahadashas.slice(0, 10).forEach((m) => L.push(`  ${m.lordEn}: ${fmtDate(m.startIso)} → ${fmtDate(m.endIso)}`));
+  if (sec.dashaTimeline) {
+    L.push('- Mahadashas: ' + d.mahadashas.slice(0, 10).map((m) => `${m.lordEn} ${fmtDate(m.startIso).slice(0, 7)}→${fmtDate(m.endIso).slice(0, 7)}`).join('; '));
     const sub = d.currentMahadasha.subPeriods ?? [];
-    if (sub.length) {
-      L.push('', `Bhuktis inside the current ${d.currentMahadasha.lordEn} Mahadasha:`);
-      sub.forEach((b) => L.push(`  ${b.lordEn}: ${fmtDate(b.startIso)} → ${fmtDate(b.endIso)}`));
-    }
+    if (sub.length) L.push(`- Bhuktis in ${d.currentMahadasha.lordEn} Mahadasha: ` + sub.map((b) => `${b.lordEn} ${fmtDate(b.startIso).slice(0, 7)}→${fmtDate(b.endIso).slice(0, 7)}`).join('; '));
   }
 
-  // ---------- Transit-ish ----------
-  h('CURRENT INDICATORS (today)');
-  L.push(
-    `- Tarabala today: ${chart.tarabalaToday.nameEn} — ${chart.tarabalaToday.natureEn}`,
-    `- Saturn phase: ${chart.shaniPhase.titleEn} (Saturn is in house ${chart.shaniPhase.houseFromMoon} from the natal Moon). ${chart.shaniPhase.noteEn}`
-  );
-
-
-  // ---------- Birth panchangam ----------
-  if (sec.birthPanchangam) {
-    try {
-      const dateStr = inp.date;
-      const pn = computePanchangam(dateStr, inp.lat, inp.lng, inp.timezone);
-      const ex = getTamilCalendarExtras(dateStr, inp.lat, inp.lng, inp.timezone);
-      h('BIRTH PANCHANGAM (day of birth, at sunrise)');
-      L.push(
-        `- Vara (weekday): ${pn.vara.en} (lord ${pn.vara.lord})`,
-        `- Tithi: ${pn.tithi.en} (${pn.tithi.pakshaEn})`,
-        `- Nakshatra at sunrise: ${pn.nakshatra.en}`,
-        `- Yoga: ${pn.yoga.en} · Karana: ${pn.karana.en}`,
-        `- Tamil date: ${ex.tamilMonthEn} ${ex.tamilDay}, ${ex.tamilYearEn} year · Ritu ${ex.rituEn} · ${ex.ayanaEn}`,
-        `- Sunrise ${pn.sunrise}, sunset ${pn.sunset} (local)`
-      );
-      L.push('Note: tithi/yoga/karana are sampled at sunrise; the exact values at the birth minute may differ.');
-    } catch {
-      /* skip if ephemeris unavailable */
-    }
+  // ---------- Yogas ----------
+  const present = chart.yogas.filter((y) => y.present).slice(0, 8);
+  if (present.length) {
+    h('YOGAS & DOSHAS DETECTED BY THE APP');
+    present.forEach((y) => L.push(`- ${y.nameEn} [${y.category}${y.severity && y.severity !== 'none' ? `, ${y.severity}` : ''}] — ${y.planets.join(', ')}`));
   }
 
-  // ---------- House lords ----------
-  if (sec.houseLords) {
-    h('HOUSE LORDS (where each house lord sits)');
-    L.push('House | Sign | Lord | Lord placed in house | Lord dignity');
-    L.push('--- | --- | --- | --- | ---');
-    for (let i = 1; i <= 12; i++) {
-      const si = (chart.ascendant.index + i - 1) % 12;
-      const lordId = RASIS[si].lord;
-      const lp = planets.find((p) => p.id === lordId);
-      L.push(`${i} | ${sign(si)} | ${lordId} | ${lp ? `${lp.house} (${lp.signEn})` : '—'} | ${lp ? lp.dignity : '—'}`);
-    }
-  }
-
-  // ---------- Karakas ----------
+  // ---------- Optional / topic-required extras ----------
   if (sec.karakas) {
     const seven = planets.filter((p) => ['Su', 'Mo', 'Ma', 'Me', 'Ju', 'Ve', 'Sa'].includes(p.id));
     const sorted = [...seven].sort((a, b) => b.degInSign - a.degInSign);
-    const names = ['Atmakaraka (soul)', 'Amatyakaraka (career)', 'Bhratrikaraka (siblings)', 'Matrikaraka (mother)', 'Putrakaraka (children)', 'Gnatikaraka (rivals)', 'Darakaraka (spouse)'];
-    h('JAIMINI CHARA KARAKAS (by degree within sign, 7-planet scheme)');
-    sorted.forEach((p, i) => L.push(`- ${names[i]}: ${p.en} at ${degStr(p.degInSign)} ${p.signEn}`));
+    const names = ['Atmakaraka', 'Amatyakaraka', 'Bhratrikaraka', 'Matrikaraka', 'Putrakaraka', 'Gnatikaraka', 'Darakaraka'];
+    h('JAIMINI KARAKAS');
+    L.push(sorted.map((p, i) => `${names[i]} ${p.en}`).join(', '));
   }
 
-  // ---------- Doshas ----------
   if (sec.doshas) {
-    h('DOSHA CHECKS (Tamil tradition)');
+    h('DOSHA CHECKS');
     try {
-      const sv = evaluateSevvaiDosha(chart);
-      L.push(`- Sevvai / Kuja dosham: ${sv.noteEn}`);
+      L.push(`- Sevvai dosham: ${evaluateSevvaiDosha(chart).noteEn}`);
     } catch {
       /* ignore */
     }
-    L.push(`- Sade Sati / Saturn phase: ${chart.shaniPhase.active ? chart.shaniPhase.titleEn : 'Not active'}`);
+    L.push(`- Saturn phase: ${chart.shaniPhase.titleEn} (Saturn in house ${chart.shaniPhase.houseFromMoon} from Moon)`);
     const kaal = chart.yogas.find((y) => /kala|kaal/i.test(y.id) || /sarpa|kaal/i.test(y.nameEn));
     if (kaal) L.push(`- ${kaal.nameEn}: ${kaal.present ? 'present' : 'not present'}`);
-    if (inp.unknownTime) L.push('- WARNING: birth time unknown, so Lagna-based doshas are unreliable.');
   }
 
-  // ---------- Transits ----------
   if (sec.transits) {
     try {
       const tr = computeLiveTransits(chart.moonSign.index, chart.ascendant.index, today, inp.ayanamsa || 'lahiri');
       h(`GOCHARA — TRANSITS ON ${today.toISOString().slice(0, 10)}`);
-      L.push('Planet | Sign | Nakshatra | From natal Moon | From Lagna | Retro | Gochara verdict');
-      L.push('--- | --- | --- | --- | --- | --- | ---');
-      tr.forEach((x) =>
-        L.push(`${x.en} | ${x.signEn} ${x.degFormatted} | ${x.nakshatraEn} | ${x.houseFromMoon} | ${x.houseFromLagna} | ${x.retrograde ? 'R' : '—'} | ${x.status}`)
-      );
-      L.push('Slow planets (Saturn, Jupiter, Rahu/Ketu) matter most for year-level timing.');
+      L.push('Planet | Sign | From natal Moon | From Lagna | Retro');
+      L.push('--- | --- | --- | --- | ---');
+      tr.forEach((x) => L.push(`${x.en} | ${x.signEn} | ${x.houseFromMoon} | ${x.houseFromLagna} | ${x.retrograde ? 'R' : '—'}`));
     } catch {
       /* ignore */
     }
   }
 
-  // ---------- Today ----------
+  if (sec.birthPanchangam) {
+    try {
+      const pn = computePanchangam(inp.date, inp.lat, inp.lng, inp.timezone);
+      const ex = getTamilCalendarExtras(inp.date, inp.lat, inp.lng, inp.timezone);
+      h('BIRTH PANCHANGAM (at sunrise)');
+      L.push(`${pn.vara.en} · Tithi ${pn.tithi.en} (${pn.tithi.pakshaEn}) · Yoga ${pn.yoga.en} · Karana ${pn.karana.en} · ${ex.tamilMonthEn} ${ex.tamilDay}, ${ex.tamilYearEn}`);
+    } catch {
+      /* skip */
+    }
+  }
+
   if (sec.today) {
     try {
       const here = opts.here ?? { lat: inp.lat, lng: inp.lng, timezone: inp.timezone };
       const ds = today.toISOString().slice(0, 10);
       const pn = computePanchangam(ds, here.lat, here.lng, here.timezone);
-      h(`TODAY'S PANCHANGAM (${ds}${here.label ? `, ${here.label}` : ''})`);
-      L.push(
-        `- ${pn.vara.en} · Tithi ${pn.tithi.en} (${pn.tithi.pakshaEn}) · Nakshatra ${pn.nakshatra.en} · Yoga ${pn.yoga.en} · Karana ${pn.karana.en}`,
-        `- Rahu Kalam ${pn.rahuKalam.start}–${pn.rahuKalam.end} · Yamagandam ${pn.yamagandam.start}–${pn.yamagandam.end} · Kuligai ${pn.kuligai.start}–${pn.kuligai.end} · Abhijit ${pn.abhijit.start}–${pn.abhijit.end}`
-      );
+      h(`TODAY'S PANCHANGAM (${ds})`);
+      L.push(`${pn.vara.en} · Tithi ${pn.tithi.en} · Nakshatra ${pn.nakshatra.en} · Rahu Kalam ${pn.rahuKalam.start}–${pn.rahuKalam.end} · Yamagandam ${pn.yamagandam.start}–${pn.yamagandam.end}`);
     } catch {
       /* ignore */
     }
   }
 
-  // ---------- Remedies ----------
   if (sec.remedies) {
     const temples = getRecommendedTemples(chart);
     if (temples.length) {
-      h('REMEDIAL TEMPLES SUGGESTED BY THE APP (Navagraha parihara)');
-      temples.forEach((x) => L.push(`- ${x.planet}: ${x.templeEn} (${x.locationEn}) — ${x.reasonEn}. ${x.simpleRemedyEn}`));
-      L.push('Ask the AI to suggest only simple, non-commercial remedies and to avoid fear-based claims.');
+      h('REMEDIAL TEMPLES (app suggestions)');
+      temples.forEach((x) => L.push(`- ${x.planet}: ${x.templeEn} (${x.locationEn})`));
     }
   }
 
-  // ---------- Partner ----------
   if (opts.partner) {
     const pc = opts.partner;
-    h('MARRIAGE PARTNER (for compatibility reading)');
+    h('MARRIAGE PARTNER');
     L.push(
-      `- Partner: ${pc.input.name}, born ${pc.input.date} ${pc.input.time}`,
-      `- Lagna ${pc.ascendant.en}; Moon ${pc.moonSign.en}; nakshatra ${pc.nakshatra.en} pada ${pc.nakshatra.pada}`,
-      `- Current Mahadasha/Bhukti: ${pc.dasha.currentMahadasha.lordEn}/${pc.dasha.currentBhukti.lordEn}`,
-      'Ask for: 10-porutham (Tamil) view, Rajju & Vedhai (mandatory), Sevvai dosham balance, 7th-house/Navamsa synergy and Dasha compatibility.'
+      `- ${pc.input.name}, born ${pc.input.date} ${pc.input.time}; Lagna ${pc.ascendant.en}, Moon ${pc.moonSign.en}, nakshatra ${pc.nakshatra.en} pada ${pc.nakshatra.pada}; dasha ${pc.dasha.currentMahadasha.lordEn}/${pc.dasha.currentBhukti.lordEn}`,
+      'Also give: the 10 porutham view (Rajju and Vedhai are mandatory), Sevvai dosham balance, 7th house / Navamsa synergy, dasha compatibility.'
     );
   }
 
-  // ---------- Divisional ----------
-  h('DIVISIONAL CHARTS (sign placement of each planet)');
-  const vargas = includeVargas ? chart.shodasavarga : chart.shodasavarga.filter((v) => ['D1', 'D9', 'D10'].includes(v.meta.code) || needs.has(v.meta.code));
+  // ---------- Divisional charts (only those the topic uses, unless "all" is on) ----------
+  const vargas = sec.vargas ? chart.shodasavarga : chart.shodasavarga.filter((v) => needs.has(v.meta.code));
+  h(sec.vargas ? 'DIVISIONAL CHARTS (all)' : 'DIVISIONAL CHARTS USED');
   vargas.forEach((v) => {
     const pos = Object.entries(v.positions)
       .filter(([id]) => id !== 'La')
       .map(([id, s]) => `${id} ${sign(s as number)}`)
       .join(', ');
-    L.push(`${v.meta.code} ${v.meta.en} (${v.meta.domainEn}): Lagna ${sign(v.lagnaSign)}; ${pos}`);
+    L.push(`${v.meta.code} (${v.meta.domainEn}): Lagna ${sign(v.lagnaSign)}; ${pos}`);
   });
 
-  // ---------- Ashtakavarga ----------
   if (sec.ashtakavarga) {
-    h('SARVASHTAKAVARGA (bindus per sign, total 337)');
+    h('SARVASHTAKAVARGA (bindus per sign)');
     L.push(chart.ashtakavarga.sav.map((b, i) => `${sign(i)} ${b}`).join(', '));
-    L.push(`Strongest sign: ${chart.ashtakavarga.strongestSign.en} (${chart.ashtakavarga.strongestSign.bindus}); weakest: ${chart.ashtakavarga.weakestSign.en} (${chart.ashtakavarga.weakestSign.bindus}).`);
   }
 
-  L.push('', '---', 'End of chart data. Please answer the TASK above.');
   return L.join('\n');
 }

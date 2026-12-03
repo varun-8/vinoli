@@ -317,7 +317,12 @@ export default function PoruthamScreen() {
 
   const bride = brideName.trim() || t('மணமகள்', 'Bride');
   const groom = groomName.trim() || t('மணமகன்', 'Groom');
-  const heroColors: [string, string] = [theme.brideTone[0], theme.tiles.violet[1]];
+  const heroColors = theme.gradientHero;
+  const counts = {
+    match: result?.items.filter((i) => i.status === 'match').length ?? 0,
+    partial: result?.items.filter((i) => i.status === 'partial').length ?? 0,
+    mismatch: result?.items.filter((i) => i.status === 'mismatch').length ?? 0,
+  };
 
   const person = (who: Who) =>
     who === 'bride'
@@ -339,16 +344,16 @@ export default function PoruthamScreen() {
         onPress={() => setActive(who)}
         accessibilityRole="tab"
         accessibilityState={{ selected: isActive }}
-        style={[styles.tab, { backgroundColor: isActive ? '#FFFFFF' : 'rgba(255,255,255,0.16)' }]}
+        style={[styles.tab, { backgroundColor: isActive ? theme.bgSurface : 'rgba(255,255,255,0.16)', shadowOpacity: isActive ? 0.18 : 0 }]}
       >
         <LinearGradient colors={tn} style={styles.tabAvatar}>
           <Text style={styles.tabGlyph}>{who === 'bride' ? '♀' : '♂'}</Text>
         </LinearGradient>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: isActive ? '#2A2340' : '#FFF', fontSize: 14, fontWeight: '800' }} numberOfLines={1}>
+          <Text style={{ color: isActive ? theme.textPrimary : '#FFF', fontSize: 14, fontWeight: '800' }} numberOfLines={1}>
             {who === 'bride' ? bride : groom}
           </Text>
-          <Text style={{ color: isActive ? '#6A6585' : 'rgba(255,255,255,0.8)', fontSize: 11 }} numberOfLines={1}>
+          <Text style={{ color: isActive ? theme.textMuted : 'rgba(255,255,255,0.8)', fontSize: 11 }} numberOfLines={1}>
             {ready ? p.place!.label.split(',')[0] : t('ஊர் தேவை', 'Place needed')}
           </Text>
         </View>
@@ -372,6 +377,7 @@ export default function PoruthamScreen() {
       >
         {/* Hero */}
         <LinearGradient colors={heroColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 14 }]}>
+          <Heart pointerEvents="none" size={170} color="rgba(255,255,255,0.08)" fill="rgba(255,255,255,0.08)" style={styles.heroMark} />
           <View style={styles.heroTop}>
             <View style={styles.heroIcon}>
               <Heart size={22} color="#FFF" fill="#FFF" />
@@ -461,7 +467,7 @@ export default function PoruthamScreen() {
 
               {errorMsg ? <StateView kind="error" compact message={errorMsg} /> : null}
 
-              <PressScale onPress={runMatch} scaleTo={0.98}>
+              <PressScale onPress={runMatch} scaleTo={0.98} style={bothReady ? { borderRadius: 18, shadowColor: theme.accentBlue, shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 5 } : undefined}>
                 <LinearGradient
                   colors={bothReady ? theme.gradientPrimary : [theme.border, theme.border]}
                   start={{ x: 0, y: 0 }}
@@ -536,6 +542,14 @@ export default function PoruthamScreen() {
                       </Pop>
                     ))}
                   </View>
+                  <View style={styles.legendRow}>
+                    {([['match', t('உண்டு', 'Match')], ['partial', t('மத்திமம்', 'Partial')], ['mismatch', t('இல்லை', 'Avoid')]] as const).map(([k, label]) => (
+                      <View key={k} style={styles.legendPill}>
+                        <Text style={styles.legendNum}>{counts[k]}</Text>
+                        <Text style={styles.legendTxt}>{label}</Text>
+                      </View>
+                    ))}
+                  </View>
                 </LinearGradient>
               </Reveal>
 
@@ -585,8 +599,11 @@ export default function PoruthamScreen() {
                             { backgroundColor: theme.bgSurface, borderColor: sel ? statusColor(it.status) : theme.border, borderWidth: sel ? 2 : 1 },
                           ]}
                         >
-                          <View style={[styles.gridIcon, { backgroundColor: statusSoft(it.status) }]}>
-                            {statusIcon(it.status)}
+                          <View style={styles.gridTop}>
+                            <View style={[styles.gridIcon, { backgroundColor: statusSoft(it.status) }]}>
+                              {statusIcon(it.status)}
+                            </View>
+                            <View style={[styles.gridPip, { backgroundColor: statusColor(it.status) }]} />
                           </View>
                           <Text style={[styles.gridName, { color: theme.textPrimary }]} numberOfLines={2}>
                             {splitName(lang === 'ta' ? it.nameTa : it.nameEn).main}
@@ -689,13 +706,20 @@ export default function PoruthamScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  hero: { paddingHorizontal: 16, paddingBottom: 18, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, gap: 16 },
+  hero: { overflow: 'hidden', paddingHorizontal: 16, paddingBottom: 18, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, gap: 16 },
+  heroMark: { position: 'absolute', right: -14, top: -10 },
+  legendRow: { flexDirection: 'row', gap: 8, justifyContent: 'center' },
+  legendPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6 },
+  legendNum: { color: '#FFF', fontSize: 13, fontWeight: '800' },
+  legendTxt: { color: 'rgba(255,255,255,0.85)', fontSize: 11.5, fontWeight: '700' },
+  gridTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  gridPip: { width: 8, height: 8, borderRadius: 4 },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   heroIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   heroTitle: { color: '#FFF', fontSize: 22, fontWeight: '800' },
   heroSub: { color: 'rgba(255,255,255,0.88)', fontSize: 12.5, marginTop: 2 },
   tabRow: { flexDirection: 'row', gap: 10 },
-  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 18, padding: 10, minHeight: 58 },
+  tab: { shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowRadius: 8, flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 18, padding: 10, minHeight: 58 },
   tabAvatar: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   tabGlyph: { color: '#FFF', fontSize: 17, fontWeight: '800' },
   body: { padding: 16, gap: 14 },
