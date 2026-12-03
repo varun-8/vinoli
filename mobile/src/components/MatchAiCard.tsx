@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Share, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Clipboard from 'expo-clipboard';
-import { Check, ChevronDown, Copy, Send, Sparkles } from 'lucide-react-native';
+import { Baby, CalendarClock, Check, ChevronDown, Coins, Copy, Heart, HeartPulse, Send, Sparkles } from 'lucide-react-native';
 import { Text } from './AppText';
 import { useVinnoli } from '../context/AppContext';
 import { PressScale } from './ui';
@@ -52,10 +52,28 @@ export function MatchAiCard({ prompt, title }: { prompt: string; title: string }
       </View>
       <Text style={styles.body}>
         {t(
-          'இந்த ப்ராம்ப்டை உங்கள் AI உதவியாளரில் ஒட்டினால், இந்தத் திருமணம் பொருந்துமா என்பதை எளிய மொழியில் சொல்லும்.',
-          'Paste this prompt into your AI assistant and it will tell you, in plain words, whether this marriage is likely to work.'
+          'இருவரின் ஜாதகத்தின் அடிப்படையில் தயாரான ப்ராம்ப்ட். உங்கள் AI உதவியாளரில் ஒட்டினால், திருமணத்திற்குப் பின் வாழ்க்கை எப்படிச் செல்லும் என்பதை எளிய மொழியில் சொல்லும்.',
+          'Built from both birth charts. Paste it into your AI assistant and it will describe, in plain words, how married life is likely to go.'
         )}
       </Text>
+
+      <View style={styles.topics}>
+        {[
+          [t('புரிதல்', 'Understanding'), Heart],
+          [t('குழந்தை', 'Children'), Baby],
+          [t('பொருளாதாரம்', 'Money'), Coins],
+          [t('ஆரோக்கியம்', 'Health'), HeartPulse],
+          [t('சிறந்த ஆண்டுகள்', 'Best years'), CalendarClock],
+        ].map(([label, Icon]) => {
+          const I = Icon as React.ComponentType<{ size?: number; color?: string }>;
+          return (
+            <View key={label as string} style={styles.topic}>
+              <I size={12} color="#FFE9A8" />
+              <Text style={styles.topicText}>{label as string}</Text>
+            </View>
+          );
+        })}
+      </View>
 
       <View style={styles.actions}>
         <PressScale onPress={copy} scaleTo={0.96} style={{ flex: 1 }}>
@@ -93,6 +111,9 @@ const styles = StyleSheet.create({
   kicker: { color: '#FFE9A8', fontSize: 10.5, fontWeight: '800', letterSpacing: 1 },
   title: { color: '#FFF', fontSize: 17, fontWeight: '800', marginTop: 1 },
   body: { color: 'rgba(255,255,255,0.82)', fontSize: 13, lineHeight: 19 },
+  topics: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  topic: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5 },
+  topicText: { color: 'rgba(255,255,255,0.92)', fontSize: 11.5, fontWeight: '700' },
   actions: { flexDirection: 'row', gap: 10 },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, minHeight: 48 },
   btnGhost: { backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },

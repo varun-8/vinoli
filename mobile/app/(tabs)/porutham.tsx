@@ -958,7 +958,7 @@ export default function PoruthamScreen() {
               ) : null}
 
               <Reveal delay={200} distance={12}>
-                <MatchAiCard title={t('இந்தத் திருமணம் பொருந்துமா?', 'Will this marriage work?')} prompt={promptFor(result, bride, groom)} />
+                <MatchAiCard title={t('உங்கள் எதிர்கால வாழ்க்கை எப்படி இருக்கும்?', 'How will your life together unfold?')} prompt={promptFor(result, bride, groom)} />
               </Reveal>
 
               <Card style={styles.doshaCard}>
