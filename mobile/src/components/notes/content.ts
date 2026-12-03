@@ -430,6 +430,36 @@ export const TERMS: Term[] = [
     bodyEn: 'Short daily windows of about 90 minutes. People avoid starting auspicious work in Rahu Kalam and Yamagandam; in Gulikai, whatever is done tends to repeat, so only good things are started. Times change daily (see the Almanac).',
   },
   {
+    ta: 'கோசாரம் (பெயர்ச்சி)',
+    en: 'Gochara (transit)',
+    bodyTa: 'ஜாதகம் பிறந்த நேரத்து வான நிலை. கோசாரம் என்பது இப்போது கிரகங்கள் வானில் சஞ்சரிக்கும் நிலை. கோசாரத்தை உங்கள் ராசியிலிருந்து எண்ணிப் பார்ப்பர். தசா-புக்தி நீண்டகாலப் போக்கையும், கோசாரம் அந்த நேரத்து நிலையையும் காட்டும்; இரண்டையும் சேர்த்துப் பார்ப்பதே சரி.',
+    bodyEn: 'Your birth chart is the sky at birth; gochara is where the planets are moving now, counted from your Moon sign. Dasha-bhukti shows the long trend and gochara the current mood — read both together.',
+  },
+  {
+    ta: 'கிரகப் பெயர்ச்சி எவ்வளவு காலம்?',
+    en: 'How long each planet stays in a sign',
+    bodyTa: 'சனி சுமார் 2½ ஆண்டு (முழுச் சுற்று ~29½ ஆண்டு), குரு சுமார் 1 ஆண்டு, ராகு-கேது சுமார் 1½ ஆண்டு (எப்போதும் பின்னோக்கி), செவ்வாய் சுமார் 1½ மாதம், சூரியன் 1 மாதம், சந்திரன் சுமார் 2¼ நாள். புதன், சுக்கிரன் சூரியனுக்கு அருகிலேயே இருப்பதால் தோராயமாக ஒரு மாதம் முதல் ஒரு வருடம் வரை மாறுபடும்.',
+    bodyEn: 'Saturn about 2½ years (a full cycle ~29½ years), Jupiter about 1 year, Rahu and Ketu about 1½ years (always backward), Mars about 1½ months, Sun 1 month, Moon about 2¼ days. Mercury and Venus stay near the Sun, so their stays vary.',
+  },
+  {
+    ta: 'பாவம் (வீடு)',
+    en: 'Bhava (house)',
+    bodyTa: 'ஜாதகம் 12 பாவங்களாகப் பிரிக்கப்படும். 1-ம் பாவம் உடல்; 2 குடும்பம்/பணம்; 3 முயற்சி; 4 தாய்/வீடு; 5 குழந்தை/கல்வி; 6 கடன்/நோய்; 7 திருமணம்; 8 திடீர் மாற்றம்; 9 பாக்கியம்; 10 தொழில்; 11 லாபம்; 12 செலவு/தூக்கம். ஒரு கிரகம் எந்தப் பாவத்தில் உள்ளதோ, அந்தத் துறையில் அதன் பலன் காணப்படும்.',
+    bodyEn: 'The chart has 12 houses: 1 body, 2 family/money, 3 effort, 4 mother/home, 5 children/learning, 6 debts/illness, 7 marriage, 8 sudden change, 9 fortune, 10 career, 11 gains, 12 expenses/sleep. A planet shows its results in the area of the house it sits in.',
+  },
+  {
+    ta: 'திருக்கணிதம் & வாக்கியம்',
+    en: 'Thirukanitha vs Vakya',
+    bodyTa: 'திருக்கணிதம் கிரகங்களின் உண்மையான வானியல் நிலையைக் கணக்கிடும் முறை. வாக்கியம் பழைய நூல் வாக்கியங்களை அடிப்படையாகக் கொண்டது; இதனால் பெயர்ச்சி தேதிகள், திதி-நட்சத்திர நேரங்கள் சற்று மாறுபடலாம். இந்த ஆப் திருக்கணித முறையில் கணக்கிடுகிறது.',
+    bodyEn: 'Thirukanitha computes the true astronomical positions; Vakya follows older textual formulas, so transit dates and tithi/star timings can differ slightly. This app uses Thirukanitha.',
+  },
+  {
+    ta: 'ரத்தினம் அணிவது',
+    en: 'Wearing gemstones',
+    bodyTa: 'ரத்தினம் அணிவது கட்டாயம் அல்ல. அது தவறான கிரகத்துக்கு அணிந்தால் பலன் மாறக்கூடும் என்பதால் அனுபவமுள்ள ஜோதிடரின் முழு ஜாதக ஆலோசனை இன்றி வாங்க வேண்டாம். வழிபாடு, தானம், ஒழுக்கம் ஆகியவையே பாதுகாப்பான முதல் படி.',
+    bodyEn: 'Gemstones are never compulsory, and a wrong stone can work against you — do not buy one without a full-chart opinion from an experienced astrologer. Prayer, charity and discipline are the safe first steps.',
+  },
+  {
     ta: 'பரிகாரம்',
     en: 'Parihara (remedies)',
     bodyTa: 'ஜோதிடத்தில் பரிகாரம் என்பது கடினமான காலத்தில் மனபலமும் நல்ல பழக்கமும் தரும் வழிபாடு, தானம், ஒழுக்கம் ஆகியவை. அது பயமுறுத்தும் சடங்கு அல்ல. எளிய வழிபாடு, உதவி செய்தல், ஒழுங்கான வாழ்க்கை — இவையே சிறந்த பரிகாரம். விலை உயர்ந்த கல் அல்லது பணம் கேட்கும் எவரையும் எச்சரிக்கையுடன் அணுகுங்கள்.',

@@ -4,51 +4,16 @@ import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { Check, ChevronDown, ChevronLeft, Hourglass, ShieldCheck, TriangleAlert, X } from 'lucide-react-native';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Hourglass, ShieldCheck, TriangleAlert, X } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
 import { Card, Reveal, Segmented } from '../src/components/ui';
-import { GRAHAS, PlanetId } from '../src/vedic/constants';
-import { GRAHA_NOTES, HOUSE_AREA, Pair, SADE_SATI_RULES, TERMS } from '../src/components/notes/content';
+import { GRAHAS, NAKSHATRAS, PlanetId, RASIS } from '../src/vedic/constants';
+import { GRAHA_NOTES, HOUSE_AREA, Pair, TERMS } from '../src/components/notes/content';
+import { Bullets, Fact, Glyph } from '../src/components/notes/parts';
+import { SaturnTab } from '../src/components/notes/SaturnTab';
 
-type Tab = 'me' | 'planets' | 'learn';
+type Tab = 'me' | 'saturn' | 'planets' | 'learn';
 const ORDER: PlanetId[] = ['Su', 'Mo', 'Ma', 'Me', 'Ju', 'Ve', 'Sa', 'Ra', 'Ke'];
-
-function Glyph({ id, size = 40 }: { id: PlanetId; size?: number }) {
-  const g = GRAHAS[id];
-  return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: g.color, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: '#FFF', fontSize: size * 0.4, fontWeight: '800' }}>{g.taShort}</Text>
-    </View>
-  );
-}
-
-function Bullets({ items, kind, tamil, color }: { items: Pair[]; kind: 'do' | 'dont' | 'dot'; tamil: boolean; color: string }) {
-  const { theme } = useVinnoli();
-  return (
-    <View style={{ gap: 10 }}>
-      {items.map((it, i) => (
-        <View key={i} style={styles.bullet}>
-          <View style={[styles.bulletIcon, { backgroundColor: color + '22' }]}>
-            {kind === 'do' ? <Check size={13} color={color} strokeWidth={3} /> : kind === 'dont' ? <X size={13} color={color} strokeWidth={3} /> : <View style={[styles.dotMark, { backgroundColor: color }]} />}
-          </View>
-          <Text style={[styles.bulletTxt, { color: theme.textPrimary }]}>{tamil ? it[0] : it[1]}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function Fact({ cap, value }: { cap: string; value: string }) {
-  const { theme } = useVinnoli();
-  return (
-    <View style={[styles.fact, { backgroundColor: theme.bgSubtle }]}>
-      <Text style={[styles.factCap, { color: theme.textMuted }]}>{cap}</Text>
-      <Text style={[styles.factVal, { color: theme.textPrimary }]} numberOfLines={2}>
-        {value}
-      </Text>
-    </View>
-  );
-}
 
 export default function NotesScreen() {
   const { theme, t, lang, chart } = useVinnoli();
@@ -122,6 +87,7 @@ export default function NotesScreen() {
   };
 
   const selected = GRAHA_NOTES[pick];
+  const isClassic = pick !== 'Ra' && pick !== 'Ke';
   const selPlace = chart.placements.find((x) => x.id === pick);
 
   return (
@@ -141,6 +107,7 @@ export default function NotesScreen() {
           onChange={setTab}
           options={[
             { id: 'me', label: t('எனக்காக', 'For you') },
+            { id: 'saturn', label: t('சனி', 'Saturn') },
             { id: 'planets', label: t('கிரகங்கள்', 'Planets') },
             { id: 'learn', label: t('அறிக', 'Learn') },
           ]}
@@ -245,25 +212,45 @@ export default function NotesScreen() {
             </Reveal>
 
             <Reveal delay={180}>
-              <Card style={[styles.card, sh.active && { borderColor: theme.amber, borderWidth: 1.2 }]}>
-                <View style={styles.cardHead}>
-                  <View style={[styles.headIcon, { backgroundColor: (sh.active ? theme.amber : theme.green) + '22' }]}>
-                    <TriangleAlert size={16} color={sh.active ? theme.amber : theme.green} />
+              <Pressable onPress={() => setTab('saturn')} accessibilityRole="button">
+                <Card style={[styles.card, sh.active && { borderColor: theme.amber, borderWidth: 1.2 }]}>
+                  <View style={styles.cardHead}>
+                    <View style={[styles.headIcon, { backgroundColor: (sh.active ? theme.amber : theme.green) + '22' }]}>
+                      <TriangleAlert size={16} color={sh.active ? theme.amber : theme.green} />
+                    </View>
+                    <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>{t('சனிப் பெயர்ச்சி நிலை', 'Saturn transit')}</Text>
+                    <ChevronRight size={18} color={theme.textMuted} />
                   </View>
-                  <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>{t('சனிப் பெயர்ச்சி நிலை', 'Saturn transit')}</Text>
+                  <Text style={[styles.para, { color: theme.textPrimary, fontWeight: '800' }]}>{L(sh.titleTa, sh.titleEn)}</Text>
+                  <Text style={[styles.paraMuted, { color: theme.textMuted }]}>{t('மீதமுள்ள காலம், செய்ய வேண்டியவை, 12 ராசி பலன் — முழு விவரம் காண தட்டவும்.', 'Time left, what to do and all 12 signs — tap for the full view.')}</Text>
+                </Card>
+              </Pressable>
+            </Reveal>
+
+            <Reveal delay={195}>
+              <Card style={styles.card}>
+                <Text style={[styles.cap, { color: theme.textMuted }]}>{t('உங்கள் தசை வரிசை', 'YOUR DASHA TIMELINE')}</Text>
+                <View style={{ gap: 8 }}>
+                  {chart.dasha.mahadashas.map((m) => {
+                    const cur = m.lord === dm.lord && m.startIso === dm.startIso;
+                    const past = Date.parse(m.endIso) < nowMs;
+                    return (
+                      <View key={m.startIso} style={[styles.dRow, { backgroundColor: cur ? theme.accentBlueSoft : theme.bgSubtle, opacity: past ? 0.55 : 1 }]}>
+                        <Glyph id={m.lord} size={30} />
+                        <Text style={[styles.dName, { color: cur ? theme.accentBlue : theme.textPrimary }]}>{L(m.lordTa, m.lordEn)}</Text>
+                        <View style={{ flex: 1 }} />
+                        <Text style={[styles.dYears, { color: theme.textMuted }]}>
+                          {new Date(m.startIso).getFullYear()} – {new Date(m.endIso).getFullYear()}
+                        </Text>
+                        {cur ? (
+                          <View style={[styles.dNow, { backgroundColor: theme.accentBlue }]}>
+                            <Text style={styles.dNowTxt}>{t('இப்போது', 'NOW')}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    );
+                  })}
                 </View>
-                {sh.active ? (
-                  <>
-                    <Text style={[styles.para, { color: theme.textPrimary, fontWeight: '800' }]}>{L(sh.titleTa, sh.titleEn)}</Text>
-                    <Text style={[styles.paraMuted, { color: theme.textMuted }]}>{L(sh.noteTa, sh.noteEn)}</Text>
-                    <Bullets items={SADE_SATI_RULES.dos} kind="do" tamil={tamil} color={theme.green} />
-                    <Bullets items={SADE_SATI_RULES.donts} kind="dont" tamil={tamil} color={theme.rose} />
-                  </>
-                ) : (
-                  <Text style={[styles.paraMuted, { color: theme.textMuted }]}>
-                    {t('தற்போது ஏழரைச் சனி, அஷ்டமச் சனி அல்லது அர்த்தாஷ்டமச் சனி உங்கள் ராசியில் நடக்கவில்லை. இது நிம்மதியான நிலை.', 'No Sade Sati, Ashtama or Ardhashtama Saturn is running on your Moon sign now. A comfortable position.')}
-                  </Text>
-                )}
               </Card>
             </Reveal>
 
@@ -301,6 +288,8 @@ export default function NotesScreen() {
             </Text>
           </>
         ) : null}
+
+        {tab === 'saturn' ? <SaturnTab /> : null}
 
         {tab === 'planets' ? (
           <>
@@ -352,6 +341,25 @@ export default function NotesScreen() {
                   <Fact cap={t('தெய்வம்', 'DEITY')} value={P(selected.deity)} />
                   <Fact cap={t('ரத்தினம்', 'GEM')} value={P(selected.gem)} />
                 </View>
+                {isClassic ? (
+                  <>
+                    <View style={styles.facts}>
+                      <Fact cap={t('உச்ச ராசி', 'EXALTED IN')} value={RASIS[GRAHAS[pick].exaltSign ?? 0].ta + (tamil ? '' : ` / ${RASIS[GRAHAS[pick].exaltSign ?? 0].en}`)} />
+                      <Fact cap={t('நீச ராசி', 'DEBILITATED IN')} value={RASIS[GRAHAS[pick].debilSign ?? 0].ta + (tamil ? '' : ` / ${RASIS[GRAHAS[pick].debilSign ?? 0].en}`)} />
+                    </View>
+                    <View style={styles.facts}>
+                      <Fact cap={t('ஆட்சி ராசி', 'OWN SIGNS')} value={GRAHAS[pick].ownSigns.map((i) => L(RASIS[i].ta, RASIS[i].en)).join(', ')} />
+                    </View>
+                    <View style={styles.facts}>
+                      <Fact cap={t('நட்பு', 'FRIENDS')} value={GRAHAS[pick].friends.map((i) => L(GRAHAS[i].ta, GRAHAS[i].en)).join(', ') || '—'} />
+                      <Fact cap={t('பகை', 'ENEMIES')} value={GRAHAS[pick].enemies.map((i) => L(GRAHAS[i].ta, GRAHAS[i].en)).join(', ') || '—'} />
+                    </View>
+                  </>
+                ) : (
+                  <Text style={[styles.paraMuted, { color: theme.textMuted }]}>
+                    {t('ராகு-கேதுவின் உச்ச/நீச/நட்பு நிலைகள் நூல்களுக்கு நூல் வேறுபடும்; அதனால் இங்கு குறிப்பிடவில்லை.', 'Exaltation, debilitation and friendships of Rahu/Ketu differ between texts, so they are not listed here.')}
+                  </Text>
+                )}
               </Card>
             </Reveal>
 
@@ -401,6 +409,71 @@ export default function NotesScreen() {
               <Text style={[styles.intro, { color: theme.textMuted }]}>
                 {t('ஜோதிடம் தெரியாதவர்களுக்கான எளிய விளக்கம். தட்டி விரித்துப் படிக்கவும்.', 'A plain-words guide for beginners. Tap to expand.')}
               </Text>
+            </Reveal>
+            <Reveal delay={80}>
+              <Card style={styles.card}>
+                <Text style={[styles.cap, { color: theme.textMuted }]}>{t('தசை வரிசை & ஆண்டுகள் (மொத்தம் 120)', 'DASHA ORDER & YEARS (TOTAL 120)')}</Text>
+                <View style={styles.chipsWrap}>
+                  {(['Ke', 'Ve', 'Su', 'Mo', 'Ma', 'Ra', 'Ju', 'Sa', 'Me'] as PlanetId[]).map((id) => (
+                    <View key={id} style={[styles.orderChip, { backgroundColor: theme.bgSubtle }]}>
+                      <Glyph id={id} size={24} />
+                      <Text style={[styles.orderTxt, { color: theme.textPrimary }]}>
+                        {L(GRAHAS[id].ta, GRAHAS[id].en)} · {GRAHA_NOTES[id].years}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+                <Text style={[styles.paraMuted, { color: theme.textMuted }]}>
+                  {t('இந்த வரிசையிலேயே தசைகள் நடக்கும்; உங்கள் ஜென்ம நட்சத்திர அதிபதியின் தசையில் தொடங்கி, பிறப்பின் போது மீதமிருந்த ஆண்டுகள் கணக்கிடப்படும்.', 'Dashas always follow this order, starting from the dasha of your birth-star lord with only the balance left at birth.')}
+                </Text>
+              </Card>
+            </Reveal>
+
+            <Reveal delay={100}>
+              <Card style={styles.card}>
+                <Text style={[styles.cap, { color: theme.textMuted }]}>{t('12 ராசிகளும் அதிபதிகளும்', 'THE 12 SIGNS & THEIR LORDS')}</Text>
+                <View style={{ gap: 8 }}>
+                  {RASIS.map((r) => {
+                    const mine = r.index === chart.moonSign.index;
+                    return (
+                      <View key={r.index} style={[styles.rasiRow, { backgroundColor: mine ? theme.accentBlueSoft : theme.bgSubtle }]}>
+                        <Text style={[styles.rasiSym, { color: mine ? theme.accentBlue : theme.textPrimary }]}>{r.symbol}</Text>
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.rasiName, { color: theme.textPrimary }]}>
+                            {L(r.ta, r.en)}
+                            {mine ? <Text style={{ color: theme.accentBlue }}> · {t('உங்கள் ராசி', 'You')}</Text> : null}
+                          </Text>
+                          <Text style={[styles.rasiSub, { color: theme.textMuted }]}>
+                            {t('அதிபதி', 'Lord')}: {L(GRAHAS[r.lord].ta, GRAHAS[r.lord].en)} · {L(r.elementTa, r.element)} · {r.quality === 'Movable' ? t('சர ராசி', 'Movable') : r.quality === 'Fixed' ? t('ஸ்திர ராசி', 'Fixed') : t('உபய ராசி', 'Dual')}
+                          </Text>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              </Card>
+            </Reveal>
+
+            <Reveal delay={120}>
+              <Card style={styles.card}>
+                <Text style={[styles.cap, { color: theme.textMuted }]}>{t('27 நட்சத்திரங்களும் தசை அதிபதிகளும்', 'THE 27 STARS & THEIR DASHA LORDS')}</Text>
+                <View style={styles.chipsWrap}>
+                  {NAKSHATRAS.map((n) => {
+                    const mine = n.index === chart.nakshatra.index;
+                    return (
+                      <View key={n.index} style={[styles.starChip, { backgroundColor: mine ? theme.accentBlue : theme.bgSubtle }]}>
+                        <Text style={[styles.starTxt, { color: mine ? '#FFF' : theme.textPrimary }]}>
+                          {n.index + 1}. {L(n.ta, n.en)}
+                        </Text>
+                        <Text style={[styles.starLord, { color: mine ? 'rgba(255,255,255,0.8)' : theme.textMuted }]}>{L(GRAHAS[n.lord].ta, GRAHAS[n.lord].en)}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+                <Text style={[styles.paraMuted, { color: theme.textMuted }]}>
+                  {t('நீல நிறத்தில் இருப்பது உங்கள் ஜென்ம நட்சத்திரம்.', 'Your birth star is highlighted in blue.')}
+                </Text>
+              </Card>
             </Reveal>
             {TERMS.map((term, i) => {
               const open = openTerm === i;
@@ -456,14 +529,8 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   headIcon: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   cardTitle: { fontSize: 16, fontWeight: '800', flex: 1 },
-  bullet: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  bulletIcon: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  dotMark: { width: 7, height: 7, borderRadius: 4 },
-  bulletTxt: { flex: 1, fontSize: 14, fontWeight: '500', lineHeight: 21 },
   facts: { flexDirection: 'row', gap: 10 },
   fact: { flex: 1, borderRadius: 16, padding: 12, gap: 3 },
-  factCap: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
-  factVal: { fontSize: 13.5, fontWeight: '700', lineHeight: 18 },
   cap: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.9 },
   bhRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   bhTitle: { fontSize: 18, fontWeight: '800' },
@@ -483,6 +550,21 @@ const styles = StyleSheet.create({
   mine: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9 },
   mineTxt: { fontSize: 12.5, fontWeight: '700', lineHeight: 18 },
   intro: { fontSize: 13, fontWeight: '500', lineHeight: 19, paddingHorizontal: 4 },
+  dRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10 },
+  dName: { fontSize: 14.5, fontWeight: '800' },
+  dYears: { fontSize: 12, fontWeight: '700' },
+  dNow: { borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 },
+  dNowTxt: { color: '#FFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  orderChip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 99, paddingVertical: 6, paddingLeft: 6, paddingRight: 12 },
+  orderTxt: { fontSize: 13, fontWeight: '800' },
+  rasiRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, padding: 10 },
+  rasiSym: { fontSize: 24, fontWeight: '700', width: 34, textAlign: 'center' },
+  rasiName: { fontSize: 14.5, fontWeight: '800' },
+  rasiSub: { fontSize: 12, fontWeight: '600', marginTop: 1 },
+  starChip: { borderRadius: 12, paddingVertical: 6, paddingHorizontal: 10 },
+  starTxt: { fontSize: 12.5, fontWeight: '800' },
+  starLord: { fontSize: 10.5, fontWeight: '700' },
   termCard: { padding: 0, overflow: 'hidden' },
   termHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
   termNum: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
