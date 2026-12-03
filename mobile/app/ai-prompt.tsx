@@ -31,7 +31,7 @@ import {
 } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
 import { castBirthChart, FullChartResult } from '../src/vedic/chart';
-import { AiFocus, AiReplyLang, AiSections, buildChartText, DEFAULT_AI_SECTIONS } from '../src/vedic/exportText';
+import { AiFocus, AiReplyLang, AiSections, buildChartText, DEFAULT_AI_SECTIONS, requiredSections } from '../src/vedic/exportText';
 import { Card, Reveal } from '../src/components/ui';
 
 type TileKey = keyof ReturnType<typeof useVinnoli>['theme']['tiles'];
@@ -97,7 +97,14 @@ export default function AiPromptScreen() {
     setFocus((cur) => (cur.includes(id) ? (cur.length > 1 ? cur.filter((x) => x !== id) : cur) : [...cur, id]));
   const [question, setQuestion] = useState('');
   const [reply, setReply] = useState<AiReplyLang>('ta');
-  const [sections, setSections] = useState<AiSections>(DEFAULT_AI_SECTIONS);
+  const [picked, setSections] = useState<AiSections>(DEFAULT_AI_SECTIONS);
+  // Sections the chosen topics need are switched on (and locked) automatically.
+  const required = useMemo(() => requiredSections(focus), [focus]);
+  const sections = useMemo<AiSections>(() => {
+    const out = { ...picked };
+    required.forEach((k) => (out[k] = true));
+    return out;
+  }, [picked, required]);
   const [partnerId, setPartnerId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -342,8 +349,8 @@ export default function AiPromptScreen() {
                 </View>
                 <Text style={[styles.hint, { color: theme.textMuted }]}>
                   {t(
-                    'தேர்ந்த தலைப்புகளுக்குத் தேவையான பகுதிகள் (பாவாதிபதிகள், காரகர்கள், தோஷம், வர்க்கங்கள்) தானாகச் சேரும்.',
-                    'Sections your chosen topics need (house lords, karakas, doshas, divisional charts) are added automatically.'
+                    'தேர்ந்த தலைப்புக்குத் தேவையான பகுதிகள் தானாக இயக்கப்படும் (பூட்டப்பட்டவை). மற்றவை விருப்பம் மட்டும்.',
+                    'Sections your chosen topics need are switched on automatically (locked). The rest are optional.'
                   )}
                 </Text>
                 {SECTION_ROWS.map((r, i) => (
@@ -351,9 +358,9 @@ export default function AiPromptScreen() {
                     <View style={{ flex: 1 }}>
                       <View style={styles.rowHead}>
                         <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{lang === 'ta' ? r.ta : r.en}</Text>
-                        {r.hot ? (
-                          <View style={[styles.newTag, { backgroundColor: theme.amberSoft }]}>
-                            <Text style={{ color: theme.amber, fontSize: 9.5, fontWeight: '800' }}>{t('புதிது', 'NEW')}</Text>
+                        {required.has(r.key) ? (
+                          <View style={[styles.newTag, { backgroundColor: theme.greenSoft }]}>
+                            <Text style={{ color: theme.green, fontSize: 9.5, fontWeight: '800' }}>{t('தானாக', 'AUTO')}</Text>
                           </View>
                         ) : null}
                       </View>
@@ -361,6 +368,7 @@ export default function AiPromptScreen() {
                     </View>
                     <Switch
                       value={sections[r.key]}
+                      disabled={required.has(r.key)}
                       onValueChange={(v) => toggle(r.key, v)}
                       trackColor={{ true: accent, false: theme.border }}
                       accessibilityLabel={lang === 'ta' ? r.ta : r.en}

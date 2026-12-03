@@ -1,5 +1,5 @@
 import { computeLiveTransits, FullChartResult } from './chart';
-import { NAKSHATRAS, RASIS } from './constants';
+import { RASIS } from './constants';
 import { computePanchangam, getTamilCalendarExtras } from './panchangam';
 import { evaluateSevvaiDosha } from './porutham';
 import { getRecommendedTemples } from './remedies';
@@ -42,10 +42,11 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Lagna lord', 'Moon', 'Atmakaraka', 'current Mahadasha lord'],
     vargas: ['D1', 'D9'],
     ask: [
-      'What are my 3 biggest strengths and 3 biggest weaknesses in life?',
-      'What flaws and recurring problems will I face in life? State them plainly.',
-      'What will this present phase of my life bring, good and bad, and until which year does it last?',
-      'Which years or decades of my life will be the best and which the hardest?',
+      'My nature: my 3 real strengths and 3 real weaknesses or flaws.',
+      'How my life will go overall (rising, steady or struggling) and which areas of life will be best and which hardest.',
+      'The best and the hardest phases (years or ages) of my life, and what happens in each.',
+      'The phase I am in now: what it brings, good and bad, and until which year.',
+      'What I should do to get the best out of life and what I should avoid.',
     ],
     verdict: 'Strong / Mixed / Difficult',
   },
@@ -55,10 +56,10 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['10th lord', 'Sun', 'Saturn', 'Amatyakaraka'],
     vargas: ['D1', 'D10'],
     ask: [
-      'Which fields suit this chart and which should be avoided?',
-      'Is the career stable or marked by sudden changes, setbacks, job loss, or obstruction from superiors? When?',
-      'Will the native reach a position of authority, or stay in a supporting role?',
-      'In which years of the next 5 will my career grow, and in which will it stall or suffer loss?',
+      'Which kinds of work or fields suit me and which I should avoid; whether a job or my own work suits me better.',
+      'How my career will go: growth, stability, the position I can reach, and any risk of job loss, setbacks or trouble with bosses.',
+      'The years in the next 5 to 10 when my career will grow and the years when it will stall or suffer.',
+      'Cautious steps: what to do now and what to avoid to protect my career.',
     ],
     verdict: 'Rising / Steady / Struggling / Unstable',
   },
@@ -68,10 +69,10 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Mercury', 'Saturn', 'Rahu', '7th lord', '10th lord'],
     vargas: ['D1', 'D10'],
     ask: [
-      'Is self-employment or partnership supported, or is a salaried job safer for this chart? Answer directly.',
-      'What is the realistic risk of loss, cheating by partners, or failure? Which periods are dangerous to invest or start?',
-      'Which business types suit the chart and which do not?',
-      'When is the best window to start or expand, and when must the native avoid it?',
+      'Whether business or a salaried job is better for me. Answer directly.',
+      'Which kinds of business suit me and which do not; the risk of loss, cheating by partners or failure.',
+      'The best years to start or expand, and the years when I must avoid investing or starting.',
+      'Cautious steps before and during business.',
     ],
     verdict: 'Business favoured / Job favoured / Neither strongly',
   },
@@ -81,10 +82,10 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['2nd lord', '11th lord', 'Jupiter', 'Venus', 'Saturn'],
     vargas: ['D1', 'D9'],
     ask: [
-      'Will the native be wealthy, comfortable, or financially strained over life? Give the honest level.',
-      'What are my real chances of building wealth, and what holds them back?',
-      'Is there a tendency to debt, sudden loss, fraud, or overspending? In which years?',
-      'Which periods favour saving or investing and which must be avoided?',
+      'How my money life will be: wealthy, comfortable, average or strained, and whether my income will be steady.',
+      'How I will earn and save; any tendency to debt, sudden loss, fraud or overspending, and in which years.',
+      'My best and worst years for money; when to save or invest and when to avoid it.',
+      'Cautious steps to protect my finances.',
     ],
     verdict: 'Wealthy / Comfortable / Average / Strained',
   },
@@ -94,10 +95,11 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['7th lord', 'Venus', 'Jupiter (for a female native)', 'Mars (Sevvai dosham)', 'Darakaraka'],
     vargas: ['D1', 'D9'],
     ask: [
-      'Is marriage easy, delayed, or obstructed? Give the likely age or year window for marriage and say whether a late marriage is likely.',
-      'Is there any serious obstacle to marriage (Sevvai dosham or similar)? How serious is it and does it have relief? Explain only the effect on my married life.',
-      'What is the spouse like (nature, background, direction)? Only state what the chart supports.',
-      'Is there a real risk of separation, a second marriage, or a troubled married life? Say so frankly, with the periods.',
+      'Whether my marriage will be easy, delayed or obstructed; the likely age or year window for marriage and whether it may be late.',
+      'Any serious obstacle to marriage, how serious it is, and whether it has relief. Explain only the effect on my married life.',
+      'What my spouse is likely to be like (nature, background, direction), only where the chart supports it.',
+      'How my married life will be: harmony, strain, and any real risk of separation or a second marriage, with the years of strain.',
+      'Cautious steps before and after marriage.',
     ],
     verdict: 'Harmonious / Mixed / Delayed / Troubled',
   },
@@ -107,10 +109,11 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['5th lord', 'Jupiter', 'Putrakaraka'],
     vargas: ['D1', 'D7'],
     ask: [
-      'Is the chart supportive of children, or are delay, difficulty, or denial indicated? Say which, plainly.',
-      'Which years are the most favourable for having a child?',
-      'How serious are the obstacles to having children, and what is the relief?',
-      'Any indication about the number or nature of children? Only if the chart supports it.',
+      'Whether the chart supports children easily, with delay, with difficulty, or shows a tendency to denial. Say which, plainly.',
+      'The years most favourable for having a child, and the years to be careful.',
+      'How serious any obstacle to children is, and what relief exists. Advise seeing a doctor for medical concerns.',
+      'Anything about the number or nature of children, only where the chart supports it.',
+      'Cautious steps.',
     ],
     verdict: 'Supportive / Delayed / Difficult / Denied-tendency',
   },
@@ -120,10 +123,10 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Sun (father)', 'Moon (mother)', '4th lord', '9th lord', 'Mars (siblings)'],
     vargas: ['D1', 'D12'],
     ask: [
-      'How is the relationship with father and mother? Any separation, illness, loss or strain, and in which periods?',
-      'How are siblings indicated (support, rivalry, distance)?',
-      'Is there inheritance, family property, or family dispute indicated?',
-      'What periods bring tension or loss in the family?',
+      'How my relationship with my father and mother will be, including strain, separation or health worries, and in which years.',
+      'How my siblings will be: support, rivalry or distance.',
+      'Whether family property, inheritance or family disputes are indicated.',
+      'The years of tension or loss in my family, and what I should do.',
     ],
     verdict: 'Supportive / Mixed / Strained',
   },
@@ -133,10 +136,11 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Lagna lord', 'Moon', 'Sun', 'Saturn', 'Mars', 'any combust or debilitated planet'],
     vargas: ['D1', 'D30'],
     ask: [
-      'Which body systems or conditions does the chart make vulnerable? Name the planets/houses responsible.',
-      'Is the constitution strong or weak overall? Are chronic or recurring problems indicated?',
-      'Which years are the riskiest for health or accidents?',
-      'What practical preventive steps follow from the chart? (Not a diagnosis; add a medical disclaimer and tell the native to see a doctor for symptoms.)',
+      'How my health will be overall (robust, average or delicate) and how strong my constitution is.',
+      'The health risks I may face: the body areas or kinds of problems most likely, and how serious they are (not a diagnosis).',
+      'The years or ages when I must focus on my health, and the risk of accidents or chronic or recurring problems in those years.',
+      'Cautious steps: food, habits, regular check-ups and things to avoid. Add a short medical disclaimer and tell me to see a doctor for any symptoms.',
+      'One or two simple remedies.',
     ],
     verdict: 'Robust / Average / Delicate / High-risk periods',
   },
@@ -146,10 +150,11 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Mercury', 'Jupiter', '5th lord', '4th lord'],
     vargas: ['D1', 'D24'],
     ask: [
-      'Which subjects or streams suit this chart?',
-      'Are there breaks, failures, or obstacles in studies, and when?',
-      'Is higher education or a professional degree supported?',
-      'Which periods are good or bad for exams?',
+      'Which subjects or streams suit me.',
+      'Any breaks, failures or obstacles in my studies, and in which years.',
+      'Whether higher education or a professional degree is supported.',
+      'Which years are good or bad for important exams.',
+      'Cautious steps and study habits.',
     ],
     verdict: 'Excellent / Good / Average / Obstructed',
   },
@@ -159,10 +164,10 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['4th lord', 'Mars', 'Saturn', 'Venus (vehicles)'],
     vargas: ['D1', 'D4'],
     ask: [
-      'Will the native own a house, land or vehicle? Be direct about delays or denial.',
-      'Is there a risk of property disputes, loss, or cheating?',
-      'Which years favour buying, building or selling?',
-      'Is the native likely to live in the birthplace or move away from it?',
+      'Whether I will own a house, land or a vehicle, and any delay or denial.',
+      'The risk of property disputes, loss or cheating.',
+      'The best years to buy, build or sell.',
+      'Whether I will live in my birthplace or move away; cautious steps.',
     ],
     verdict: 'Property well supported / Mixed / Difficult',
   },
@@ -172,10 +177,10 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Rahu', '12th lord', '9th lord', 'Saturn'],
     vargas: ['D1', 'D9'],
     ask: [
-      'Is foreign travel, work or permanent settlement indicated? Say which, if any.',
-      'In which years, and in which broad direction?',
-      'Will it bring gain, or loss and loneliness?',
-      'Is the native better off staying in India according to the chart?',
+      'Whether foreign travel, work or permanent settlement is indicated, and which of these.',
+      'In which years, and in which broad direction.',
+      'Whether it will bring gain or loss and loneliness.',
+      'Whether I am better off staying in India; cautious steps.',
     ],
     verdict: 'Settlement likely / Travel only / Not indicated',
   },
@@ -185,10 +190,10 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['6th lord', 'Mars', 'Saturn', 'Rahu', 'Ketu'],
     vargas: ['D1', 'D30'],
     ask: [
-      'Is the native prone to litigation, cheating, betrayal, hidden enemies, or accidents? Be specific about the type.',
-      'Would the native win or lose in a dispute, according to the chart?',
-      'Which periods are dangerous (disputes, arrests, theft, accidents, fire, vehicles)?',
-      'What protective steps follow from the chart?',
+      'Whether I am prone to court cases, cheating, betrayal, hidden enemies or accidents, and which kinds.',
+      'Whether I would win or lose in a dispute.',
+      'The dangerous years (arrests, theft, accidents, fire, vehicles).',
+      'Protective steps.',
     ],
     verdict: 'Protected / Moderate risk / High risk',
   },
@@ -198,10 +203,10 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Jupiter', 'Ketu', 'Atmakaraka', 'Moon'],
     vargas: ['D1', 'D9', 'D20'],
     ask: [
-      'What is the spiritual temperament and the likely path (bhakti, gnana, service)?',
-      'Which deity or kind of worship suits the chart in the Tamil tradition?',
-      'Which periods favour inner growth, pilgrimage or withdrawal?',
-      'What karmic lessons does the chart point to?',
+      'My spiritual temperament and the likely path (devotion, knowledge or service).',
+      'Which deity or kind of worship suits me in the Tamil tradition.',
+      'The years that favour inner growth, pilgrimage or withdrawal.',
+      'The life lessons I am here to learn, and practices to follow.',
     ],
     verdict: 'Strong inclination / Moderate / Worldly emphasis',
   },
@@ -211,10 +216,10 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Mahadasha lord', 'Bhukti lord', 'Saturn', 'Jupiter', 'Rahu', 'Ketu'],
     vargas: ['D1', 'D9'],
     ask: [
-      'Year by year for the next 5 years: what are the main events and themes in my life?',
-      'Name the best and the worst months or periods, with reasons.',
-      'List the major turning points and the date ranges when they fall.',
-      'What should the native do and avoid in each year?',
+      'Year by year for the next 5 years: the main events and themes in my life.',
+      'My best and worst months or periods, with the reason in plain life terms.',
+      'The major turning points and the year ranges in which they fall.',
+      'What to do and what to avoid in each year.',
     ],
     verdict: 'Per year: Good / Mixed / Hard',
   },
@@ -222,15 +227,28 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
 
 /** Optional sections that a topic cannot be answered without (they are switched on automatically). */
 export const TOPIC_NEEDS: Partial<Record<AiFocus, (keyof AiSections)[]>> = {
-  general: ['karakas'],
+  general: ['karakas', 'dashaTimeline'],
   career: ['karakas', 'dashaTimeline'],
-  marriage: ['karakas', 'doshas', 'dashaTimeline'],
-  children: ['karakas', 'dashaTimeline'],
-  health: ['doshas'],
-  legal: ['doshas'],
-  spiritual: ['karakas'],
+  business: ['dashaTimeline'],
+  finance: ['karakas', 'dashaTimeline'],
+  marriage: ['karakas', 'doshas', 'dashaTimeline', 'remedies'],
+  children: ['karakas', 'doshas', 'dashaTimeline', 'remedies'],
+  family: ['dashaTimeline'],
+  health: ['doshas', 'dashaTimeline', 'remedies'],
+  education: ['dashaTimeline'],
+  property: ['dashaTimeline'],
+  foreign: ['dashaTimeline'],
+  legal: ['doshas', 'dashaTimeline', 'remedies'],
+  spiritual: ['karakas', 'remedies'],
   timing: ['transits', 'doshas', 'dashaTimeline'],
 };
+
+/** Optional sections that the chosen topics need; the screen ticks and locks these automatically. */
+export function requiredSections(focus: AiFocus[]): Set<keyof AiSections> {
+  const out = new Set<keyof AiSections>();
+  focus.forEach((f) => (TOPIC_NEEDS[f] ?? []).forEach((k) => out.add(k)));
+  return out;
+}
 
 /** Single-paragraph form of each topic's prompt (kept for callers that want one string per topic). */
 export function topicPrompt(id: AiFocus): string {
@@ -250,13 +268,6 @@ export const AI_FOCUS_QUESTIONS: Record<AiFocus, string> = Object.fromEntries(
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const sign = (i: number) => RASIS[i].en;
-
-function degStr(deg: number): string {
-  const d = Math.floor(deg);
-  const m = Math.floor((deg - d) * 60);
-  const s = Math.floor(((deg - d) * 60 - m) * 60);
-  return `${pad2(d)}°${pad2(m)}'${pad2(s)}"`;
-}
 
 function fmtDate(iso: string): string {
   return iso.slice(0, 10);
@@ -342,7 +353,6 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
     L.push('', `## ${title}`);
   };
 
-  const lagna = chart.lagna;
   const planets = chart.placements.filter((p) => p.id !== 'La');
   const byHouse: Record<number, string[]> = {};
   for (let i = 1; i <= 12; i++) byHouse[i] = [];
@@ -395,7 +405,7 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
     '- Write in plain, simple language about the life of the person asking: what to expect, what to be careful about, and when (give years or ages, not astrological periods).',
     '- Be truthful and frank. No flattery, filler or false comfort; state hardships plainly with how serious they are. Do not invent good or bad news that the chart does not show. If the chart does not give a clear answer to something, say "not clear" instead of guessing.',
     '- Use likely / possible / unlikely rather than certainty.',
-    '- Format: first line a one-line verdict for this topic with a confidence level (high / medium / low); then short sections: What to expect, What to be careful about, Good periods, Difficult periods, What to do (1 to 3 practical steps, and one simple remedy if it is serious). Keep it short.',
+    '- Format: first line a one-line verdict for the topic with a confidence level (high / medium / low). Then answer the numbered points below in order, each as a short headed section in plain language. Cover only what is asked; keep it short and practical.',
     ...(inp.unknownTime ? ['- Birth time is UNKNOWN (06:00 assumed): Lagna and house-based claims are unreliable; say so.'] : []),
     reply === 'ta'
       ? '- Answer fully in simple, natural Tamil (தமிழ்).'
@@ -405,7 +415,7 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   );
 
   // ---------- Task ----------
-  h('ANSWER THESE (in plain language)');
+  h('POINTS TO COVER IN YOUR ANSWER');
   focuses.forEach((f, i) => {
     const s = TOPIC_SPECS[f];
     if (focuses.length > 1) L.push(`### ${i + 1}. ${s.title}`);
@@ -418,14 +428,14 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   h('NATIVE');
   L.push(
     `- ${inp.name}, ${inp.gender ?? 'gender not specified'}, born ${inp.date} ${inp.unknownTime ? '(time unknown)' : inp.time} (${inp.timezone}), ${inp.place}`,
-    `- Lagna ${chart.ascendant.en} ${degStr(lagna.degInSign)} · Moon sign ${chart.moonSign.en} · Nakshatra ${chart.nakshatra.en} pada ${chart.nakshatra.pada} (lord ${chart.nakshatra.lord})`,
+    `- Lagna ${chart.ascendant.en} · Moon sign ${chart.moonSign.en}`,
     `- Today: ${today.toISOString().slice(0, 10)}`
   );
 
   // ---------- Planets ----------
   h('RELEVANT PLANETS (D1 / Rasi)');
-  L.push('Planet | Sign | Degree | Nakshatra (pada) | House | Dignity | Flags | Aspects houses');
-  L.push('--- | --- | --- | --- | --- | --- | --- | ---');
+  L.push('Planet | Sign | House | Dignity | Flags | Aspects houses');
+  L.push('--- | --- | --- | --- | --- | ---');
   for (const p of chart.placements.filter((x) => x.id === 'La' || rel.has(x.id))) {
     const flags: string[] = [];
     if (p.retrograde && p.id !== 'Ra' && p.id !== 'Ke') flags.push('Retrograde');
@@ -434,8 +444,6 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
       [
         p.en,
         p.signEn,
-        degStr(p.degInSign),
-        `${NAKSHATRAS[p.nakshatraIndex].en} (${p.pada})`,
         p.id === 'La' ? '1' : String(p.house),
         p.id === 'La' ? '—' : p.dignity,
         flags.join(', ') || '—',
@@ -485,14 +493,17 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
 
   if (sec.doshas) {
     h('DOSHA CHECKS');
-    try {
-      L.push(`- Sevvai dosham: ${evaluateSevvaiDosha(chart).noteEn}`);
-    } catch {
-      /* ignore */
+    const marriageLike = focuses.includes('marriage') || focuses.includes('children');
+    if (focuses.includes('marriage')) {
+      try {
+        L.push(`- Sevvai dosham: ${evaluateSevvaiDosha(chart).noteEn}`);
+      } catch {
+        /* ignore */
+      }
     }
     L.push(`- Saturn phase: ${chart.shaniPhase.titleEn} (Saturn in house ${chart.shaniPhase.houseFromMoon} from Moon)`);
     const kaal = chart.yogas.find((y) => /kala|kaal/i.test(y.id) || /sarpa|kaal/i.test(y.nameEn));
-    if (kaal) L.push(`- ${kaal.nameEn}: ${kaal.present ? 'present' : 'not present'}`);
+    if (kaal && marriageLike) L.push(`- ${kaal.nameEn}: ${kaal.present ? 'present' : 'not present'}`);
   }
 
   if (sec.transits) {
@@ -531,7 +542,7 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   }
 
   if (sec.remedies) {
-    const temples = getRecommendedTemples(chart);
+    const temples = getRecommendedTemples(chart).filter((x) => rel.has(x.planet as string));
     if (temples.length) {
       h('REMEDIAL TEMPLES (app suggestions)');
       temples.forEach((x) => L.push(`- ${x.planet}: ${x.templeEn} (${x.locationEn})`));

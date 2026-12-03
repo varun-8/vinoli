@@ -13,7 +13,7 @@ for (const f of Object.keys(TOPIC_SPECS) as AiFocus[]) {
     if (/Putrakaraka|Darakaraka|Amatyakaraka|Atmakaraka/.test(spec.planets.join(' '))&&!/JAIMINI KARAKAS/.test(txt)) fails.push('karakas');
     if (/Sevvai|DOSHA CHECKS|Saturn phase/.test(spec.ask.join(' '))&&!/DOSHA CHECKS/.test(txt)) fails.push('doshas');
     if (/GOCHARA/.test(spec.ask.join(' '))&&!/GOCHARA/.test(txt)) fails.push('gochara');
-    for (const need of ['HOW TO ANSWER','not clear','Verdict scale','ANSWER THESE']) if (!txt.includes(need)) fails.push('missing '+need);
+    for (const need of ['HOW TO ANSWER','not clear','Verdict scale','POINTS TO COVER']) if (!txt.includes(need)) fails.push('missing '+need);
     if (fails.length) { bad++; console.log('FAIL', f, mode, fails.join(', ')); }
   }
 }
