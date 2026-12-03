@@ -14,13 +14,16 @@ import {
   Flame,
   Heart,
   HeartPulse,
+  History,
   Hourglass,
   Link2,
   Minus,
   Moon,
   Pencil,
   ScrollText,
+  Sparkles,
   ShieldCheck,
+  Trash2,
   Users,
   X as XIcon,
 } from 'lucide-react-native';
@@ -28,7 +31,11 @@ import { useVinnoli } from '../../src/context/AppContext';
 import { CheckStatus, computeFullMarriageMatch, DoshamPerson, PoruthamResult } from '../../src/vedic/porutham';
 import { DatePickerField, TimePickerField } from '../../src/components/DateTimePickerField';
 import { PlaceAutocomplete, PlaceOption } from '../../src/components/PlaceAutocomplete';
-import { Card, PressScale, Reveal, StateView } from '../../src/components/ui';
+import { Card, PressScale, Reveal, Segmented, StateView } from '../../src/components/ui';
+import { MatchAiCard } from '../../src/components/MatchAiCard';
+import { buildMatchPrompt } from '../../src/vedic/poruthamPrompt';
+import { deleteMatch, loadMatchHistory, MatchRecord, saveMatch } from '../../src/services/poruthamHistory';
+import type { BirthInput } from '../../src/vedic/chart';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
@@ -290,6 +297,16 @@ export default function PoruthamScreen() {
   const [runId, setRunId] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const [tab, setTab] = useState<'porutham' | 'dosham' | 'sandhi'>('porutham');
+  const [mainView, setMainView] = useState<'match' | 'history'>('match');
+  const [history, setHistory] = useState<MatchRecord[]>([]);
+  const [histOpen, setHistOpen] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadMatchHistory().then((h) => alive && setHistory(h));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -342,10 +359,17 @@ export default function PoruthamScreen() {
       return;
     }
     setErrorMsg('');
-    const res = computeFullMarriageMatch(
-      { name: bride, gender: 'female', date: brideDate, time: brideTime, place: bridePlace.label, lat: bridePlace.lat, lng: bridePlace.lng, timezone: bridePlace.timezone, ayanamsa: 'lahiri' },
-      { name: groom, gender: 'male', date: groomDate, time: groomTime, place: groomPlace.label, lat: groomPlace.lat, lng: groomPlace.lng, timezone: groomPlace.timezone, ayanamsa: 'lahiri' }
-    );
+    const bIn: BirthInput = { name: bride, gender: 'female', date: brideDate, time: brideTime, place: bridePlace.label, lat: bridePlace.lat, lng: bridePlace.lng, timezone: bridePlace.timezone, ayanamsa: 'lahiri' };
+    const gIn: BirthInput = { name: groom, gender: 'male', date: groomDate, time: groomTime, place: groomPlace.label, lat: groomPlace.lat, lng: groomPlace.lng, timezone: groomPlace.timezone, ayanamsa: 'lahiri' };
+    const res = computeFullMarriageMatch(bIn, gIn);
+    saveMatch({
+      bride: bIn,
+      groom: gIn,
+      totalScore: res.totalScore,
+      verdictEn: res.verdictEn,
+      verdictTa: res.verdictTa,
+      isMatched: res.isMatched,
+    }).then(setHistory);
     setResult(res);
     setOpenId(res.items.find((i) => !i.critical && i.status === 'mismatch')?.id ?? null);
     setTab('porutham');
@@ -357,6 +381,36 @@ export default function PoruthamScreen() {
       setPhase('result');
       toTop();
     }, 3300);
+  };
+
+  /** Re-open a saved match: refill both forms and show its result straight away. */
+  const openRecord = (rec: MatchRecord) => {
+    const res = computeFullMarriageMatch(rec.bride, rec.groom);
+    const pl = (p: BirthInput): PlaceOption => ({ label: p.place, lat: p.lat, lng: p.lng, timezone: p.timezone });
+    setBrideName(rec.bride.name);
+    setBrideDate(rec.bride.date);
+    setBrideTime(rec.bride.time);
+    setBridePlace(pl(rec.bride));
+    setGroomName(rec.groom.name);
+    setGroomDate(rec.groom.date);
+    setGroomTime(rec.groom.time);
+    setGroomPlace(pl(rec.groom));
+    setResult(res);
+    setOpenId(null);
+    setTab('porutham');
+    setRunId((n) => n + 1);
+    setPhase('result');
+    setMainView('match');
+    toTop();
+  };
+  const removeRecord = (id: string) => {
+    deleteMatch(id).then(setHistory);
+    setHistOpen((o) => (o === id ? null : o));
+  };
+  const promptFor = (r: PoruthamResult, b: string, g: string) => buildMatchPrompt(r, lang, b, g);
+  const fmtWhen = (ms: number) => {
+    const d = new Date(ms);
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
   };
 
   const editDetails = () => {
@@ -474,7 +528,75 @@ export default function PoruthamScreen() {
         </LinearGradient>
 
         <View style={styles.body}>
-          {phase === 'form' ? (
+          <Segmented<'match' | 'history'>
+            value={mainView}
+            onChange={setMainView}
+            options={[
+              { id: 'match', label: t('பொருத்தம்', 'Match') },
+              { id: 'history', label: `${t('வரலாறு', 'History')}${history.length ? ` · ${history.length}` : ''}` },
+            ]}
+          />
+
+          {mainView === 'history' ? (
+            <Reveal key="hist" distance={10} duration={280} style={{ gap: 12 }}>
+              {history.length === 0 ? (
+                <Card style={styles.emptyHist}>
+                  <View style={[styles.emptyIcon, { backgroundColor: theme.accentBlueSoft }]}>
+                    <History size={26} color={theme.accentBlue} />
+                  </View>
+                  <Text style={[styles.formTitle, { color: theme.textPrimary }]}>{t('இன்னும் வரலாறு இல்லை', 'No matches yet')}</Text>
+                  <Text style={[styles.formHint, { color: theme.textMuted, textAlign: 'center' }]}>
+                    {t('பொருத்தம் பார்த்ததும் இங்கே தானாகச் சேமிக்கப்படும்.', 'Every match you check is saved here automatically.')}
+                  </Text>
+                </Card>
+              ) : (
+                history.map((rec) => {
+                  const open = histOpen === rec.id;
+                  const col = rec.isMatched ? theme.green : rec.totalScore >= 5 ? theme.amber : theme.rose;
+                  const soft = rec.isMatched ? theme.greenSoft : rec.totalScore >= 5 ? theme.amberSoft : theme.roseSoft;
+                  return (
+                    <Card key={rec.id} style={styles.histCard}>
+                      <Pressable onPress={() => openRecord(rec)} accessibilityRole="button" style={styles.histTop}>
+                        <View style={[styles.histScore, { backgroundColor: soft }]}>
+                          <Text style={{ color: col, fontSize: 20, fontWeight: '800' }}>{rec.totalScore}</Text>
+                          <Text style={{ color: col, fontSize: 10, fontWeight: '800' }}>/10</Text>
+                        </View>
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Text style={[styles.histNames, { color: theme.textPrimary }]} numberOfLines={1}>
+                            {rec.bride.name} ♥ {rec.groom.name}
+                          </Text>
+                          <Text style={[styles.formHint, { color: theme.textMuted }]} numberOfLines={1}>
+                            {fmtWhen(rec.savedAt)} · {t(rec.verdictTa, rec.verdictEn)}
+                          </Text>
+                        </View>
+                        <ArrowRight size={18} color={theme.textMuted} />
+                      </Pressable>
+                      <View style={[styles.histActions, { borderTopColor: theme.border }]}>
+                        <Pressable onPress={() => setHistOpen(open ? null : rec.id)} style={styles.histBtn} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+                          <Sparkles size={15} color={theme.accentBlue} />
+                          <Text style={{ color: theme.accentBlue, fontSize: 13, fontWeight: '800' }}>{t('AI பகுப்பாய்வு', 'AI analysis')}</Text>
+                        </Pressable>
+                        <Pressable onPress={() => removeRecord(rec.id)} style={styles.histBtn} accessibilityRole="button" accessibilityLabel={t('நீக்கு', 'Delete')}>
+                          <Trash2 size={15} color={theme.rose} />
+                          <Text style={{ color: theme.rose, fontSize: 13, fontWeight: '800' }}>{t('நீக்கு', 'Delete')}</Text>
+                        </Pressable>
+                      </View>
+                      {open ? (
+                        <Reveal distance={6} duration={240}>
+                          <MatchAiCard
+                            title={`${rec.bride.name} ♥ ${rec.groom.name}`}
+                            prompt={promptFor(computeFullMarriageMatch(rec.bride, rec.groom), rec.bride.name, rec.groom.name)}
+                          />
+                        </Reveal>
+                      ) : null}
+                    </Card>
+                  );
+                })
+              )}
+            </Reveal>
+          ) : null}
+
+          {mainView === 'match' && phase === 'form' ? (
             <>
               {savedProfiles.length > 0 ? (
                 <Reveal delay={30} style={{ gap: 8 }}>
@@ -556,13 +678,13 @@ export default function PoruthamScreen() {
             </>
           ) : null}
 
-          {phase === 'calculating' ? (
+          {mainView === 'match' && phase === 'calculating' ? (
             <Reveal distance={16}>
               <MatchingLoader names={loaderNames} bride={bride} groom={groom} />
             </Reveal>
           ) : null}
 
-          {phase === 'result' && result ? (
+          {mainView === 'match' && phase === 'result' && result ? (
             <View key={runId} style={{ gap: 16 }}>
               {/* Verdict */}
               <Reveal distance={18} duration={480}>
@@ -835,6 +957,10 @@ export default function PoruthamScreen() {
                 </Reveal>
               ) : null}
 
+              <Reveal delay={200} distance={12}>
+                <MatchAiCard title={t('இந்தத் திருமணம் பொருந்துமா?', 'Will this marriage work?')} prompt={promptFor(result, bride, groom)} />
+              </Reveal>
+
               <Card style={styles.doshaCard}>
                 <View style={styles.rowHead}>
                   <ScrollText size={16} color={theme.accentBlue} />
@@ -865,6 +991,14 @@ export default function PoruthamScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  emptyHist: { alignItems: 'center', gap: 8, padding: 26 },
+  emptyIcon: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
+  histCard: { padding: 0, overflow: 'hidden' },
+  histTop: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
+  histScore: { width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  histNames: { fontSize: 16, fontWeight: '800' },
+  histActions: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth },
+  histBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 12 },
   hero: { overflow: 'hidden', paddingHorizontal: 18, paddingBottom: 22, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, gap: 4 },
   heroMark: { position: 'absolute', right: -20, top: -14 },
   heroTitle: { color: '#FFF', fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },

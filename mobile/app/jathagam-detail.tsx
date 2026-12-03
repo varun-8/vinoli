@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Href, useRouter } from 'expo-router';
+import { Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { Activity, CalendarDays, ChevronLeft, ChevronRight, Clock, Crown, Globe2, Grid, Hourglass, LayoutDashboard, MapPin, Moon, Orbit, Pencil, ScrollText, Sparkles, Star, TrendingUp } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
 import { Card, PressScale, Reveal } from '../src/components/ui';
@@ -29,7 +29,8 @@ export default function JathagamDetail() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
-  const [tab, setTab] = useState<Tab>('overview');
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>((['overview', 'planets', 'dasha', 'strengths', 'charts'] as string[]).includes(params.tab ?? '') ? (params.tab as Tab) : 'overview');
   const [varga, setVarga] = useState('D1');
   const [nowMs] = useState(() => Date.now());
 

@@ -155,7 +155,6 @@ export default function TabLayout() {
       <Tabs.Screen name="calendar" />
       <Tabs.Screen name="panchangam" options={{ href: null }} />
       <Tabs.Screen name="porutham" />
-      <Tabs.Screen name="varga" options={{ href: null }} />
     </Tabs>
   );
 }

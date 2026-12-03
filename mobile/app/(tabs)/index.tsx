@@ -17,7 +17,6 @@ import {
   Settings,
   Sparkles,
   Sunrise,
-  Users,
 } from 'lucide-react-native';
 import { RELATION_LABELS, SavedProfile, TileKey, useVinnoli } from '../../src/context/AppContext';
 import { castBirthChart } from '../../src/vedic/chart';
@@ -34,17 +33,18 @@ interface Tile {
   tone: TileKey;
 }
 
-// Vivid tiles with a darker "raised" bottom edge
-const TILES: Tile[] = [
-  { ta: 'ஜாதகம்', en: 'Jathagam', icon: Sparkles, route: '/jathagam-detail', tone: 'blue' },
+const FEATURED: (Tile & { subTa: string; subEn: string })[] = [
+  { ta: 'ஜாதகம்', en: 'Jathagam', subTa: 'கட்டம், தசை, பலம்', subEn: 'Chart, dasha, strengths', icon: Sparkles, route: '/jathagam-detail', tone: 'blue' },
+  { ta: 'பொருத்தம்', en: 'Porutham', subTa: 'திருமணப் பொருத்தம்', subEn: 'Marriage matching', icon: HeartHandshake, route: '/(tabs)/porutham', tone: 'pink' },
+];
+
+const QUICK: Tile[] = [
   { ta: 'நாட்காட்டி', en: 'Calendar', icon: CalendarDays, route: '/(tabs)/calendar', tone: 'orange' },
   { ta: 'முகூர்த்தம்', en: 'Muhurtham', icon: CalendarCheck, route: '/muhurtham', tone: 'purple' },
   { ta: 'பஞ்சாங்கம்', en: 'Almanac', icon: Calendar, route: '/(tabs)/panchangam', tone: 'green' },
-  { ta: 'பொருத்தம்', en: 'Porutham', icon: HeartHandshake, route: '/(tabs)/porutham', tone: 'pink' },
-  { ta: 'பலகை', en: 'Canvas', icon: Compass, route: '/canvas', tone: 'sky' },
+  { ta: 'பலகை', en: 'Palagai', icon: Compass, route: '/canvas', tone: 'sky' },
   { ta: 'கோவில்கள்', en: 'Temples', icon: Landmark, route: '/temples', tone: 'red' },
-  { ta: 'ஜாதக நூலகம்', en: 'My Charts', icon: Users, route: '/(tabs)/jathagam', tone: 'cyan' },
-  { ta: 'ஆய்வு', en: 'Analysis', icon: BarChart3, route: '/(tabs)/varga', tone: 'violet' },
+  { ta: 'ஆய்வு', en: 'Analysis', icon: BarChart3, route: '/jathagam-detail?tab=strengths', tone: 'violet' },
 ];
 
 export default function HomeScreen() {
@@ -158,26 +158,53 @@ export default function HomeScreen() {
           </Reveal>
         ) : null}
 
-        {/* Tiles */}
-        <View style={[styles.grid, { columnGap: gap, rowGap: gap }]} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
-          {TILES.map((tile, i) => (
-            <Reveal key={tile.en} delay={40 + i * 40} distance={14} duration={320}>
-              <PressScale onPress={() => router.push(tile.route as Href)} scaleTo={0.94} accessibilityRole="button" accessibilityLabel={t(tile.ta, tile.en)}>
-                <View style={[styles.tileEdge, { width: tileW, height: tileW + 4, backgroundColor: theme.tiles[tile.tone][1] }]}>
-                  <View style={[styles.tile, { backgroundColor: theme.tiles[tile.tone][0] }]}>
-                    <View style={styles.tileIconBox}>
-                      <tile.icon size={Math.min(38, Math.round(tileW * 0.36))} color="#FFF" strokeWidth={2.2} />
-                    </View>
-                    <View style={styles.tileLabelBox}>
-                      <Text style={styles.tileLabel} numberOfLines={2}>
-                        {t(tile.ta, tile.en)}
-                      </Text>
-                    </View>
+        {/* Featured */}
+        <View style={styles.featRow}>
+          {FEATURED.map((f, i) => (
+            <Reveal key={f.en} delay={60 + i * 60} distance={14} duration={340} style={{ flex: 1 }}>
+              <PressScale onPress={() => router.push(f.route as Href)} scaleTo={0.96} accessibilityRole="button" accessibilityLabel={t(f.ta, f.en)}>
+                <LinearGradient colors={theme.tiles[f.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.feat}>
+                  <View pointerEvents="none" style={styles.featMark}>
+                    <f.icon size={96} color="rgba(255,255,255,0.14)" strokeWidth={1.6} />
                   </View>
-                </View>
+                  <View style={styles.featIcon}>
+                    <f.icon size={22} color="#FFF" strokeWidth={2.2} />
+                  </View>
+                  <View>
+                    <Text style={styles.featTitle} numberOfLines={1}>
+                      {t(f.ta, f.en)}
+                    </Text>
+                    <Text style={styles.featSub} numberOfLines={1}>
+                      {t(f.subTa, f.subEn)}
+                    </Text>
+                  </View>
+                </LinearGradient>
               </PressScale>
             </Reveal>
           ))}
+        </View>
+
+        {/* Quick tools */}
+        <View style={{ gap: 12 }}>
+          <Reveal delay={140}>
+            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>{t('கருவிகள்', 'Explore')}</Text>
+          </Reveal>
+          <View style={[styles.grid, { columnGap: gap, rowGap: gap }]} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
+            {QUICK.map((tile, i) => (
+              <Reveal key={tile.en} delay={180 + i * 45} distance={12} duration={320}>
+                <PressScale onPress={() => router.push(tile.route as Href)} scaleTo={0.94} accessibilityRole="button" accessibilityLabel={t(tile.ta, tile.en)}>
+                  <View style={[styles.quick, { width: tileW, backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+                    <LinearGradient colors={theme.tiles[tile.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.quickIcon}>
+                      <tile.icon size={22} color="#FFF" strokeWidth={2.2} />
+                    </LinearGradient>
+                    <Text style={[styles.quickLabel, { color: theme.textPrimary }]} numberOfLines={1}>
+                      {t(tile.ta, tile.en)}
+                    </Text>
+                  </View>
+                </PressScale>
+              </Reveal>
+            ))}
+          </View>
         </View>
 
         {/* Recent charts */}
@@ -289,12 +316,16 @@ const styles = StyleSheet.create({
   todayKey: { color: 'rgba(255,255,255,0.7)', fontSize: 10.5, fontWeight: '700' },
   todayVal: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
   circleBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  featRow: { flexDirection: 'row', gap: 12 },
+  feat: { borderRadius: 26, padding: 16, minHeight: 138, justifyContent: 'space-between', overflow: 'hidden' },
+  featMark: { position: 'absolute', right: -14, bottom: -14 },
+  featIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  featTitle: { color: '#FFF', fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
+  featSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '600', marginTop: 1 },
+  quick: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 6, gap: 9 },
+  quickIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  quickLabel: { fontSize: 12.5, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  tileEdge: { borderRadius: 24 },
-  tile: { flex: 1, borderRadius: 24, marginBottom: 5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, paddingTop: 6 },
-  tileIconBox: { height: 44, alignItems: 'center', justifyContent: 'center' },
-  tileLabelBox: { height: 36, alignItems: 'center', justifyContent: 'flex-start', marginTop: 4 },
-  tileLabel: { color: '#FFF', fontSize: 13, fontWeight: '700', textAlign: 'center', lineHeight: 17 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
   viewAll: { fontSize: 13, fontWeight: '700' },
