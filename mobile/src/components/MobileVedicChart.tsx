@@ -218,7 +218,7 @@ export function MobileVedicChart({
 const styles = StyleSheet.create({
   card: {
     borderRadius: 20,
-    borderWidth: 1,
+    borderWidth: 0.5,
     padding: 14,
   },
   headerRow: {

@@ -1,13 +1,12 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { BookmarkCheck, Users } from 'lucide-react-native';
-import { FamilyRelation, RELATION_LABELS, useVinnoli } from '../../src/context/AppContext';
-import { AyanamsaType } from '../../src/vedic/constants';
-import { DatePickerField, TimePickerField } from '../../src/components/DateTimePickerField';
-import { PlaceAutocomplete, PlaceOption } from '../../src/components/PlaceAutocomplete';
+import { BookmarkCheck, ChevronLeft } from 'lucide-react-native';
+import { FamilyRelation, RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
+import { AyanamsaType } from '../src/vedic/constants';
+import { DatePickerField, TimePickerField } from '../src/components/DateTimePickerField';
+import { PlaceAutocomplete, PlaceOption } from '../src/components/PlaceAutocomplete';
 
 export default function NewChartScreen() {
   const { lang, theme, t, addFamilyProfile } = useVinnoli();
@@ -21,6 +20,13 @@ export default function NewChartScreen() {
   const [ayanamsa, setAyanamsa] = useState<AyanamsaType>('lahiri');
   const [place, setPlace] = useState<PlaceOption | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  const scrollToPlace = () => {
+    setTimeout(() => {
+      scrollRef.current?.scrollTo({ y: 210, animated: true });
+    }, 180);
+  };
 
   const handleCast = () => {
     if (!place) {
@@ -43,20 +49,27 @@ export default function NewChartScreen() {
       relation,
       true
     );
-    router.push('/(tabs)');
+    router.replace('/(tabs)');
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <View style={styles.headRow}>
-          <Users size={22} color={theme.accentBlue} />
-          <Text style={[styles.heading, { color: theme.textPrimary }]}>
-            {t('புதிய ஜாதகம் சேமி', 'Cast & Save Jathagam')}
-          </Text>
-        </View>
+    <KeyboardAvoidingView
+      style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <View style={[styles.navHeader, { borderBottomColor: theme.border }]}>
+        <Pressable onPress={() => router.back()} style={styles.backBtn}>
+          <ChevronLeft size={22} color={theme.accentBlue} />
+          <Text style={[styles.backText, { color: theme.accentBlue }]}>{t('முகப்பு', 'Home')}</Text>
+        </Pressable>
+        <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
+          {t('புதிய ஜாதகம் சேமி', 'Save Jathagam')}
+        </Text>
+        <View style={{ width: 64 }} />
+      </View>
 
-        <LinearGradient colors={theme.gradientCard} style={[styles.card, { borderColor: theme.border }]}>
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <View style={[styles.card, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
           <Text style={[styles.label, { color: theme.textMuted }]}>{t('உறவு முறை', 'Relationship')}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.relStrip}>
             {(Object.keys(RELATION_LABELS) as FamilyRelation[]).map((rel) => {
@@ -100,6 +113,7 @@ export default function NewChartScreen() {
           <PlaceAutocomplete
             label={t('பிறந்த ஊர் (தட்டச்சு செய்யவும்)', 'Birth Place (Type to search)')}
             value={place}
+            onFocusInput={scrollToPlace}
             onSelect={(p) => {
               setPlace(p);
               if (p) setErrorMsg('');
@@ -135,38 +149,41 @@ export default function NewChartScreen() {
 
           {errorMsg ? <Text style={{ color: theme.rose, fontSize: 12, fontWeight: '600' }}>{errorMsg}</Text> : null}
 
-          <Pressable onPress={handleCast} style={{ marginTop: 8 }}>
-            <LinearGradient
-              colors={theme.gradientPrimary}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.submitBtn}
-            >
-              <BookmarkCheck size={17} color="#FFF" />
-              <Text style={styles.submitText}>{t('ஜாதகத்தைச் சேமி', 'Save Jathagam')}</Text>
-            </LinearGradient>
+          <Pressable onPress={handleCast} style={[styles.submitBtn, { backgroundColor: theme.accentBlue }]}>
+            <BookmarkCheck size={17} color="#FFF" />
+            <Text style={styles.submitText}>{t('ஜாதகத்தைச் சேமி', 'Save Jathagam')}</Text>
           </Pressable>
-        </LinearGradient>
+        </View>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  container: { padding: 16, gap: 14, paddingBottom: 32 },
-  headRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  heading: { fontSize: 20, fontWeight: '700' },
-  card: { borderRadius: 22, borderWidth: 1, padding: 16, gap: 12 },
+  navHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderBottomWidth: 0.5,
+  },
+  backBtn: { flexDirection: 'row', alignItems: 'center', width: 64 },
+  backText: { fontSize: 15, fontWeight: '600' },
+  headerTitle: { fontSize: 16, fontWeight: '700' },
+  container: { padding: 16, gap: 14, paddingBottom: 40 },
+  card: { borderRadius: 20, borderWidth: 0.5, padding: 16, gap: 12 },
   relStrip: { gap: 6 },
-  relChip: { borderWidth: 1, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7 },
+  relChip: { borderWidth: 0.5, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7 },
   field: { gap: 5 },
   label: { fontSize: 11, fontWeight: '700' },
-  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, fontWeight: '600' },
+  input: { borderWidth: 0.5, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, fontWeight: '600' },
   row2: { flexDirection: 'row', gap: 10 },
   ayanamsaRow: { flexDirection: 'row', gap: 8 },
-  ayanBtn: { flex: 1, borderWidth: 1, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
+  ayanBtn: { flex: 1, borderWidth: 0.5, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
   submitBtn: {
+    marginTop: 8,
     borderRadius: 14,
     paddingVertical: 14,
     flexDirection: 'row',

@@ -21,8 +21,21 @@ export function getDivisionalSign(longitude: number, division: number): number {
       return (sign + partIndex * 4) % 12;
     case 4: // Chaturthamsa (1, 4, 7, 10 from sign)
       return (sign + partIndex * 3) % 12;
+    case 5: { // Panchamsa (Odd: Ari, Aqu, Sag, Gem, Lib; Even: Tau, Vir, Pis, Cap, Sco)
+      const oddMap = [0, 10, 8, 2, 6];
+      const evenMap = [1, 5, 11, 9, 7];
+      return sign % 2 === 0 ? oddMap[partIndex] : evenMap[partIndex];
+    }
+    case 6: { // Shashthamsa (Odd: from Ari; Even: from Lib)
+      const start = sign % 2 === 0 ? 0 : 6;
+      return (start + partIndex) % 12;
+    }
     case 7: { // Saptamsa (odd: from same sign; even: from 7th sign)
       const start = sign % 2 === 0 ? sign : (sign + 6) % 12;
+      return (start + partIndex) % 12;
+    }
+    case 8: { // Ashtamsa (Odd: from Ari; Even: from Sag)
+      const start = sign % 2 === 0 ? 0 : 8;
       return (start + partIndex) % 12;
     }
     case 9: { // Navamsa (Fiery->Ari, Earthy->Cap, Airy->Lib, Watery->Can)
@@ -32,6 +45,10 @@ export function getDivisionalSign(longitude: number, division: number): number {
     }
     case 10: { // Dasamsa (odd: same sign; even: 9th from sign)
       const start = sign % 2 === 0 ? sign : (sign + 8) % 12;
+      return (start + partIndex) % 12;
+    }
+    case 11: { // Rudramsa / Ekadashamsa (Anti-zodiacal start from Aries + forward part)
+      const start = (12 - sign) % 12;
       return (start + partIndex) % 12;
     }
     case 12: // Dwadasamsa (from same sign)

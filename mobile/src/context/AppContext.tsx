@@ -4,6 +4,7 @@ import { BirthInput, castBirthChart, FullChartResult } from '../vedic/chart';
 import { Lang } from '../vedic/constants';
 
 export type FamilyRelation = 'self' | 'spouse' | 'father' | 'mother' | 'child' | 'other';
+export type ViewMode = 'user' | 'astrologer';
 
 export interface SavedProfile extends BirthInput {
   id: string;
@@ -101,6 +102,8 @@ export const DARK_THEME: ThemePalette = {
 interface AppContextValue {
   ready: boolean;
   onboarded: boolean;
+  viewMode: ViewMode;
+  setViewMode: (m: ViewMode) => void;
   lang: Lang;
   setLang: (l: Lang) => void;
   dark: boolean;
@@ -121,6 +124,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [onboarded, setOnboarded] = useState(false);
+  const [viewMode, setViewModeState] = useState<ViewMode>('user');
   const [lang, setLangState] = useState<Lang>('ta');
   const [dark, setDark] = useState(true);
   const [activeInput, setActiveInput] = useState<SavedProfile>(DEFAULT_BIRTH_INPUT);
@@ -132,6 +136,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       try {
         const ob = await AsyncStorage.getItem('vinnoli_onboarded');
         if (ob === '1') setOnboarded(true);
+        const vm = await AsyncStorage.getItem('vinnoli_view_mode');
+        if (vm === 'user' || vm === 'astrologer') setViewModeState(vm);
         const l = await AsyncStorage.getItem('vinnoli_lang');
         if (l === 'ta' || l === 'en') setLangState(l);
         const d = await AsyncStorage.getItem('vinnoli_dark');
@@ -151,6 +157,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     })();
   }, []);
+
+  const setViewMode = (m: ViewMode) => {
+    setViewModeState(m);
+    AsyncStorage.setItem('vinnoli_view_mode', m).catch(() => {});
+  };
 
   const setLang = (l: Lang) => {
     setLangState(l);
@@ -219,6 +230,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       value={{
         ready,
         onboarded,
+        viewMode,
+        setViewMode,
         lang,
         setLang,
         dark,

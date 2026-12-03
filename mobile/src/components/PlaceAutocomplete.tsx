@@ -16,9 +16,10 @@ interface Props {
   value: PlaceOption | null;
   onSelect: (place: PlaceOption | null) => void;
   placeholder?: string;
+  onFocusInput?: () => void;
 }
 
-export function PlaceAutocomplete({ label, value, onSelect, placeholder }: Props) {
+export function PlaceAutocomplete({ label, value, onSelect, placeholder, onFocusInput }: Props) {
   const { theme, t } = useVinnoli();
   const [query, setQuery] = useState(value?.label || '');
   const [results, setResults] = useState<PlaceOption[]>([]);
@@ -103,6 +104,7 @@ export function PlaceAutocomplete({ label, value, onSelect, placeholder }: Props
           value={query}
           onChangeText={handleType}
           onFocus={() => {
+            onFocusInput?.();
             if (query.trim().length >= 2 && results.length > 0) setOpen(true);
           }}
           placeholder={placeholder || t('நகரம் / ஊர் தட்டச்சு செய்யவும்...', 'Type city or town...')}

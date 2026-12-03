@@ -73,7 +73,6 @@ export default function TabLayout() {
           tabBarIcon: ({ color, size }) => <Layers color={color} size={size - 3} strokeWidth={2} />,
         }}
       />
-      <Tabs.Screen name="newchart" options={{ href: null }} />
     </Tabs>
   );
 }

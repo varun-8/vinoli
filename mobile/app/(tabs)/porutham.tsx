@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HeartHandshake, Sparkles } from 'lucide-react-native';
@@ -28,6 +28,13 @@ export default function PoruthamScreen() {
   const scaleAnim = useRef(new Animated.Value(0.85)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const spinAnim = useRef(new Animated.Value(0)).current;
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  const scrollToY = (y: number) => {
+    setTimeout(() => {
+      scrollRef.current?.scrollTo({ y, animated: true });
+    }, 180);
+  };
 
   const runMatch = () => {
     if (!bridePlace || !groomPlace) {
@@ -90,8 +97,11 @@ export default function PoruthamScreen() {
   });
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={[styles.heading, { color: theme.textPrimary }]}>
           {t('திருமண தசப் பொருத்தம் (10 Porutham)', 'Tamil Nadu 10-Porutham')}
         </Text>
@@ -141,6 +151,7 @@ export default function PoruthamScreen() {
           <PlaceAutocomplete
             label={t('பிறந்த ஊர்', 'Birth Place')}
             value={bridePlace}
+            onFocusInput={() => scrollToY(160)}
             onSelect={setBridePlace}
           />
         </LinearGradient>
@@ -162,6 +173,7 @@ export default function PoruthamScreen() {
           <PlaceAutocomplete
             label={t('பிறந்த ஊர்', 'Birth Place')}
             value={groomPlace}
+            onFocusInput={() => scrollToY(400)}
             onSelect={setGroomPlace}
           />
         </LinearGradient>
@@ -282,7 +294,7 @@ export default function PoruthamScreen() {
           </>
         )}
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

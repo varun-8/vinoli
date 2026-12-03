@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Image,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -30,6 +32,13 @@ export default function OnboardingScreen() {
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(18)).current;
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  const scrollToPlace = () => {
+    setTimeout(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }, 180);
+  };
 
   useEffect(() => {
     Animated.parallel([
@@ -63,8 +72,11 @@ export default function OnboardingScreen() {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.topRow}>
           <Pressable
             onPress={() => setLang(lang === 'ta' ? 'en' : 'ta')}
@@ -122,6 +134,7 @@ export default function OnboardingScreen() {
           <PlaceAutocomplete
             label={t('பிறந்த ஊர் (தட்டச்சு செய்யவும்)', 'Birth Place (Type to search)')}
             value={place}
+            onFocusInput={scrollToPlace}
             onSelect={(p) => {
               setPlace(p);
               if (p) setErrorMsg('');
@@ -143,7 +156,7 @@ export default function OnboardingScreen() {
           </Pressable>
         </LinearGradient>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
