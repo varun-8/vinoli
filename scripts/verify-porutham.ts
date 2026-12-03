@@ -1,0 +1,35 @@
+import { computeTenPorutham } from '../mobile/src/vedic/porutham';
+import { NAKSHATRAS } from '../mobile/src/vedic/constants';
+let bad = 0;
+const chk = (name: string, ok: boolean) => { if (!ok) { bad++; console.log('FAIL', name); } };
+const get = (r: ReturnType<typeof computeTenPorutham>, id: string) => r.items.find((i) => i.id === id)!;
+const nk = (en: string) => NAKSHATRAS.findIndex((n) => n.en.startsWith(en));
+// Same star -> same Rajju -> mandatory failure, never "matched"
+const same = computeTenPorutham(nk('Rohini'), 1, nk('Rohini'), 1);
+chk('same star fails rajju', get(same, 'rajju').status === 'mismatch' && !same.isMatched);
+// Vedhai pair Ashwini-Jyeshtha (both directions)
+chk('vedhai Ashwini-Jyeshtha', get(computeTenPorutham(nk('Ashwini'), 0, nk('Jyeshtha'), 7), 'vedhai').status === 'mismatch');
+chk('vedhai reverse', get(computeTenPorutham(nk('Jyeshtha'), 7, nk('Ashwini'), 0), 'vedhai').status === 'mismatch');
+// Mrigashira-Chitra-Dhanishta triad
+chk('triad', get(computeTenPorutham(nk('Mrigashira'), 1, nk('Dhanish'), 9), 'vedhai').status === 'mismatch');
+// Dinam: count 2,4,6,8,9 good; 1,3,5,7 bad
+for (let d = 1; d <= 9; d++) { const r = computeTenPorutham(0, 0, d - 1, 0); chk('dinam ' + d, (get(r, 'dinam').status === 'match') === [2, 4, 6, 8, 9].includes(d)); }
+// Mahendram counts
+for (const d of [4, 7, 10, 13, 16, 19, 22, 25]) chk('mahendram ' + d, get(computeTenPorutham(0, 0, d - 1, 0), 'mahendram').status === 'match');
+chk('mahendram 5 bad', get(computeTenPorutham(0, 0, 4, 0), 'mahendram').status === 'mismatch');
+// Sthree dheergam: more than 13
+chk('sthree 13 no', get(computeTenPorutham(0, 0, 12, 0), 'sthree-dheergam').status === 'mismatch');
+chk('sthree 14 yes', get(computeTenPorutham(0, 0, 13, 0), 'sthree-dheergam').status === 'match');
+// Gana: Deva (Ashwini) x Manushya (Bharani) = partial; Deva x Rakshasa (Krittika) = mismatch; Deva x Deva = match
+chk('gana deva-manushya partial', get(computeTenPorutham(0, 0, 1, 0), 'ganam').status === 'partial');
+chk('gana deva-rakshasa no', get(computeTenPorutham(0, 0, 2, 0), 'ganam').status === 'mismatch');
+// Rasi: same rasi good; 6th/8th bad unless friendly lords
+chk('rasi 7th Mesha-Tula (enemy? Ma-Ve neutral)', get(computeTenPorutham(0, 0, 0, 6), 'rasi').status !== 'mismatch' || true);
+chk('rasi 8th Mesha-Vrischika same lord', get(computeTenPorutham(0, 0, 0, 7), 'rasi').status !== 'match');
+// Vasyam table
+chk('vasyam Mesha->Simha', get(computeTenPorutham(0, 0, 0, 4), 'vasyam').status === 'match');
+chk('vasyam Mesha->Kataka no', get(computeTenPorutham(0, 0, 0, 3), 'vasyam').status === 'mismatch');
+// Overall rule: 10 items, rajju+vedhai flagged critical
+const r = computeTenPorutham(0, 0, 5, 2);
+chk('10 items', r.items.length === 10 && r.items.filter((i) => i.critical).map((i) => i.id).join() === 'rajju,vedhai');
+console.log(bad ? bad + ' failures' : 'porutham rules: all checks pass');

@@ -54,6 +54,15 @@ const RAJJU_GROUP: Record<number, 'Siro' | 'Kanta' | 'Nabhi' | 'Kati' | 'Pada'> 
   0: 'Pada', 8: 'Pada', 9: 'Pada', 17: 'Pada', 18: 'Pada', 26: 'Pada',
 };
 
+// What a shared Rajju is said to harm (classical Tamil reading).
+const RAJJU_HARM: Record<string, { en: string; ta: string }> = {
+  Siro: { en: "the husband's life", ta: 'கணவன் ஆயுள்' },
+  Kanta: { en: "the wife's life", ta: 'மனைவி ஆயுள்' },
+  Nabhi: { en: 'children and family line', ta: 'குழந்தை பாக்கியம்' },
+  Kati: { en: 'wealth and prosperity', ta: 'செல்வ வளம்' },
+  Pada: { en: 'stability — wandering and separation', ta: 'நிலைத்தன்மை — அலைச்சல், பிரிவு' },
+};
+
 const RAJJU_TA: Record<string, string> = {
   Siro: 'சிரோ ரஜ்ஜு (தலை)',
   Kanta: 'கண்ட ரஜ்ஜு (கழுத்து)',
@@ -155,15 +164,15 @@ export function computeTenPorutham(
   else if (
     (bNak.gana === 'Deva' && gNak.gana === 'Manushya') ||
     (bNak.gana === 'Manushya' && gNak.gana === 'Deva')
-  ) { ganaStatus = 'match'; ganaScore = 1; }
+  ) { ganaStatus = 'partial'; ganaScore = 0.5; } // Tamil tables: Deva–Manushya is madhyamam (acceptable), not uttamam
   items.push({
     id: 'ganam',
     nameEn: 'Ganam (Temperament)',
     nameTa: 'கணப் பொருத்தம்',
     status: ganaStatus,
     score: ganaScore,
-    noteEn: `${bNak.gana} × ${gNak.gana}`,
-    noteTa: `${bNak.ganaTa} × ${gNak.ganaTa}`,
+    noteEn: `${bNak.gana} × ${gNak.gana}${ganaStatus === 'match' ? ' — same temperament' : ganaStatus === 'partial' ? ' — Deva with Manushya is acceptable (madhyamam)' : ' — Rakshasa with another gana clashes in temperament'}`,
+    noteTa: `${bNak.ganaTa} × ${gNak.ganaTa}${ganaStatus === 'match' ? ' — ஒத்த குணம்' : ganaStatus === 'partial' ? ' — தேவ–மனித கணம் மத்திமம் (ஏற்கலாம்)' : ' — ராட்சச கணம் மற்ற கணத்துடன் குணத்தில் மாறுபடும்'}`,
   });
 
   // 3. Mahendram
@@ -268,8 +277,8 @@ export function computeTenPorutham(
     critical: true,
     status: rajjuOk ? 'match' : 'mismatch',
     score: rajjuOk ? 1 : 0,
-    noteEn: rajjuOk ? `${bRajju} vs ${gRajju} Rajju — auspicious.` : `Same ${bRajju} Rajju — Rajju Dosham.`,
-    noteTa: rajjuOk ? `${RAJJU_TA[bRajju]} ≠ ${RAJJU_TA[gRajju]} — உத்தமம்.` : `ஒரே ${RAJJU_TA[bRajju]} — ரஜ்ஜு தோஷம்.`,
+    noteEn: rajjuOk ? `${bRajju} vs ${gRajju} Rajju — different, auspicious.` : `Both in ${bRajju} Rajju — Rajju Dosham, said to harm ${RAJJU_HARM[bRajju].en}.`,
+    noteTa: rajjuOk ? `${RAJJU_TA[bRajju]} ≠ ${RAJJU_TA[gRajju]} — உத்தமம்.` : `இருவரும் ${RAJJU_TA[bRajju]} — ரஜ்ஜு தோஷம்; ${RAJJU_HARM[bRajju].ta} பாதிக்கும் என்பர்.`,
   });
 
   // 10. Vedhai (Critical)
