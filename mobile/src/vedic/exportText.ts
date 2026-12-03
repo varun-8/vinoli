@@ -42,10 +42,10 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Lagna lord', 'Moon', 'Atmakaraka', 'current Mahadasha lord'],
     vargas: ['D1', 'D9'],
     ask: [
-      'What are the 3 strongest and the 3 weakest features of this chart, with the exact placements behind each?',
-      'What character flaws and recurring life problems does the chart show? State them plainly.',
-      'What will the current Mahadasha and Bhukti actually bring, good and bad, and when does it change?',
-      'Which are the best and the hardest decades or Dasha periods of life?',
+      'What are my 3 biggest strengths and 3 biggest weaknesses in life?',
+      'What flaws and recurring problems will I face in life? State them plainly.',
+      'What will this present phase of my life bring, good and bad, and until which year does it last?',
+      'Which years or decades of my life will be the best and which the hardest?',
     ],
     verdict: 'Strong / Mixed / Difficult',
   },
@@ -58,7 +58,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
       'Which fields suit this chart and which should be avoided?',
       'Is the career stable or marked by sudden changes, setbacks, job loss, or obstruction from superiors? When?',
       'Will the native reach a position of authority, or stay in a supporting role?',
-      'Which Dasha/Bhukti periods bring growth and which bring stagnation or loss in the next 5 years?',
+      'In which years of the next 5 will my career grow, and in which will it stall or suffer loss?',
     ],
     verdict: 'Rising / Steady / Struggling / Unstable',
   },
@@ -82,8 +82,8 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     vargas: ['D1', 'D9'],
     ask: [
       'Will the native be wealthy, comfortable, or financially strained over life? Give the honest level.',
-      'Which Dhana yogas are present and which are weakened or cancelled?',
-      'Is there a tendency to debt, sudden loss, fraud, or overspending (6th/8th/12th)? In which periods?',
+      'What are my real chances of building wealth, and what holds them back?',
+      'Is there a tendency to debt, sudden loss, fraud, or overspending? In which years?',
       'Which periods favour saving or investing and which must be avoided?',
     ],
     verdict: 'Wealthy / Comfortable / Average / Strained',
@@ -94,8 +94,8 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['7th lord', 'Venus', 'Jupiter (for a female native)', 'Mars (Sevvai dosham)', 'Darakaraka'],
     vargas: ['D1', 'D9'],
     ask: [
-      'Is marriage easy, delayed, or obstructed? Give an age/Dasha window for marriage and say whether a late marriage is likely.',
-      'Is Sevvai dosham, Rahu/Ketu, or an afflicted 7th house present? How serious is it, and is it cancelled? Use the DOSHA CHECKS section.',
+      'Is marriage easy, delayed, or obstructed? Give the likely age or year window for marriage and say whether a late marriage is likely.',
+      'Is there any serious obstacle to marriage (Sevvai dosham or similar)? How serious is it and does it have relief? Explain only the effect on my married life.',
       'What is the spouse like (nature, background, direction)? Only state what the chart supports.',
       'Is there a real risk of separation, a second marriage, or a troubled married life? Say so frankly, with the periods.',
     ],
@@ -108,8 +108,8 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     vargas: ['D1', 'D7'],
     ask: [
       'Is the chart supportive of children, or are delay, difficulty, or denial indicated? Say which, plainly.',
-      'Which Dasha/Bhukti windows are the most favourable for conception and birth?',
-      'What are the afflictions to the 5th house and Jupiter, and how serious are they?',
+      'Which years are the most favourable for having a child?',
+      'How serious are the obstacles to having children, and what is the relief?',
       'Any indication about the number or nature of children? Only if the chart supports it.',
     ],
     verdict: 'Supportive / Delayed / Difficult / Denied-tendency',
@@ -135,7 +135,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     ask: [
       'Which body systems or conditions does the chart make vulnerable? Name the planets/houses responsible.',
       'Is the constitution strong or weak overall? Are chronic or recurring problems indicated?',
-      'Which Dasha/Bhukti or Saturn phases are the riskiest for health or accidents?',
+      'Which years are the riskiest for health or accidents?',
       'What practical preventive steps follow from the chart? (Not a diagnosis; add a medical disclaimer and tell the native to see a doctor for symptoms.)',
     ],
     verdict: 'Robust / Average / Delicate / High-risk periods',
@@ -161,7 +161,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     ask: [
       'Will the native own a house, land or vehicle? Be direct about delays or denial.',
       'Is there a risk of property disputes, loss, or cheating?',
-      'Which Dasha periods favour buying, building or selling?',
+      'Which years favour buying, building or selling?',
       'Is the native likely to live in the birthplace or move away from it?',
     ],
     verdict: 'Property well supported / Mixed / Difficult',
@@ -173,7 +173,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     vargas: ['D1', 'D9'],
     ask: [
       'Is foreign travel, work or permanent settlement indicated? Say which, if any.',
-      'In which Dasha/Bhukti periods and in which broad direction?',
+      'In which years, and in which broad direction?',
       'Will it bring gain, or loss and loneliness?',
       'Is the native better off staying in India according to the chart?',
     ],
@@ -211,7 +211,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Mahadasha lord', 'Bhukti lord', 'Saturn', 'Jupiter', 'Rahu', 'Ketu'],
     vargas: ['D1', 'D9'],
     ask: [
-      'Year by year for the next 5 years: what are the main events and themes, using the Dasha/Bhukti dates and the GOCHARA section?',
+      'Year by year for the next 5 years: what are the main events and themes in my life?',
       'Name the best and the worst months or periods, with reasons.',
       'List the major turning points and the date ranges when they fall.',
       'What should the native do and avoid in each year?',
@@ -386,25 +386,26 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   L.push(
     `# VEDIC CHART READING — ${titles.toUpperCase()}`,
     '',
-    'You are a Tamil-tradition Jyotish (Parashari) astrologer. The chart below was computed by an ephemeris: ' +
+    'You are an expert Tamil-tradition Jyotish (Parashari) astrologer speaking to an ordinary person. The chart below was computed by an ephemeris: ' +
       `sidereal, ${(inp.ayanamsa || 'lahiri').toUpperCase()} ayanamsa, whole-sign houses from Lagna, mean nodes, Vimshottari dasha. ` +
-      'Use only this data; do not recompute positions. Abbreviations: La Lagna, Su Sun, Mo Moon, Ma Mars, Me Mercury, Ju Jupiter, Ve Venus, Sa Saturn, Ra Rahu, Ke Ketu.',
+      'Use only this data; do not recompute positions. (For your reading only.) Abbreviations: La Lagna, Su Sun, Mo Moon, Ma Mars, Me Mercury, Ju Jupiter, Ve Venus, Sa Saturn, Ra Rahu, Ke Ketu.',
     '',
-    'RULES',
-    '- Be truthful and frank. No flattery, filler or false comfort; state hardships plainly with how serious and when. Do not invent positives to balance negatives, or negatives that are not shown.',
-    '- Support every claim with chart evidence (planet, house, sign, dignity, aspect, dasha). If you need data that is not given here, write "not provided" instead of guessing.',
-    '- Use likely / possible / unlikely, never certainty. Give timing as dasha-bhukti periods or years. If indicators conflict, say which one dominates and why.',
-    '- Structure: verdict + confidence (strong / moderate / weak) → biggest risks → strengths → timing → one or two simple remedies. Then list any prediction that rests on a single indicator.',
+    'HOW TO ANSWER',
+    '- Use the chart data below only as your private working. Do NOT mention planets, houses, signs, nakshatras, dashas, bhuktis, yogas, transits or any technical astrology term, and do NOT explain how or why you reached a prediction. The reader wants only what will happen in their life.',
+    '- Write in plain, simple language about the life of the person asking: what to expect, what to be careful about, and when (give years or ages, not astrological periods).',
+    '- Be truthful and frank. No flattery, filler or false comfort; state hardships plainly with how serious they are. Do not invent good or bad news that the chart does not show. If the chart does not give a clear answer to something, say "not clear" instead of guessing.',
+    '- Use likely / possible / unlikely rather than certainty.',
+    '- Format: first line a one-line verdict for this topic with a confidence level (high / medium / low); then short sections: What to expect, What to be careful about, Good periods, Difficult periods, What to do (1 to 3 practical steps, and one simple remedy if it is serious). Keep it short.',
     ...(inp.unknownTime ? ['- Birth time is UNKNOWN (06:00 assumed): Lagna and house-based claims are unreliable; say so.'] : []),
     reply === 'ta'
-      ? '- Answer fully in Tamil (தமிழ்) using standard terms (லக்னம், ராசி, தசா, புக்தி, கோசாரம், தோஷம், பரிகாரம்).'
+      ? '- Answer fully in simple, natural Tamil (தமிழ்).'
       : reply === 'both'
         ? '- Answer each point in Tamil (தமிழ்) first, then one short English line.'
-        : '- Answer in English, with Tamil astrological terms in brackets where helpful.'
+        : '- Answer in simple English.'
   );
 
   // ---------- Task ----------
-  h('QUESTIONS');
+  h('ANSWER THESE (in plain language)');
   focuses.forEach((f, i) => {
     const s = TOPIC_SPECS[f];
     if (focuses.length > 1) L.push(`### ${i + 1}. ${s.title}`);
