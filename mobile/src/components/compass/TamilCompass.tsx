@@ -176,11 +176,14 @@ export function TamilCompass({ size, heading, sun = null, moon = null, lock = nu
             </G>
           ) : null}
 
-          {/* locked bearing flag */}
+          {/* locked bearing pin */}
           {lock !== null ? (
             <G rotation={lock} origin={ox}>
-              <Path d={`M ${C} ${C - 121} L ${C - 8} ${C - 140} L ${C + 8} ${C - 140} Z`} fill="#4FD1C5" stroke="#E6FFFB" strokeWidth={1} strokeLinejoin="round" />
-              <Line x1={C} y1={C - 121} x2={C} y2={C - 70} stroke="rgba(79,209,197,0.55)" strokeWidth={1.2} strokeDasharray="3 4" />
+              <Line x1={C} y1={C - 112} x2={C} y2={C - 70} stroke="rgba(79,209,197,0.55)" strokeWidth={1.2} strokeDasharray="3 4" />
+              <Path d={`M ${C} ${C - 108} L ${C - 6} ${C - 119} L ${C + 6} ${C - 119} Z`} fill="#4FD1C5" />
+              <Circle cx={C} cy={C - 128} r={9} fill="#4FD1C5" stroke="#E6FFFB" strokeWidth={1.4} />
+              <Circle cx={C} cy={C - 129} r={2.6} fill="#0C1330" />
+              <Path d={`M ${C} ${C - 128} L ${C} ${C - 123}`} stroke="#0C1330" strokeWidth={1.8} strokeLinecap="round" />
             </G>
           ) : null}
 

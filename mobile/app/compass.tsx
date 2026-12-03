@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
-import { ChevronLeft, Home, Lock, MapPin, Moon, Navigation, Sun, Sunrise, Sunset, TriangleAlert, Unlock } from 'lucide-react-native';
+import { ChevronLeft, Home, LockKeyhole, LockKeyholeOpen, MapPin, Moon, Navigation, Sun, Sunrise, Sunset, TriangleAlert } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
 import { Card, PressScale, Reveal } from '../src/components/ui';
 import { TamilCompass } from '../src/components/compass/TamilCompass';
@@ -31,6 +31,8 @@ export default function CompassScreen() {
   const [status, setStatus] = useState<Status>('init');
   const [mode, setMode] = useState<Mode>('true');
   const [lock, setLock] = useState<number | null>(null);
+  const [showSun, setShowSun] = useState(true);
+  const [showMoon, setShowMoon] = useState(true);
   const [sun, setSun] = useState<SunBearings | null>(null);
 
   useEffect(() => {
@@ -131,7 +133,7 @@ export default function CompassScreen() {
             </View>
 
             <View style={styles.dialWrap}>
-              <TamilCompass size={size} heading={heading} sun={sunUp ? sun!.az : null} moon={moonUp ? { az: sun!.moonAz, waxing: sun!.moonWaxing } : null} lock={lock} tamil={tamil} />
+              <TamilCompass size={size} heading={heading} sun={showSun && sunUp ? sun!.az : null} moon={showMoon && moonUp ? { az: sun!.moonAz, waxing: sun!.moonWaxing } : null} lock={lock} tamil={tamil} />
             </View>
 
             <View style={styles.readout}>
@@ -139,26 +141,42 @@ export default function CompassScreen() {
               <Text style={styles.dirTxt}>{L(dir.ta, dir.en)}</Text>
             </View>
 
-            <View style={styles.legend}>
-              <View style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: '#FFD36E' }]} />
-                <Text style={styles.legendTxt}>{t('சூரியன்', 'Sun')}</Text>
-              </View>
-              <View style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: '#EAF1FF' }]} />
-                <Text style={styles.legendTxt}>{t('சந்திரன்', 'Moon')}</Text>
-              </View>
-              <View style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: '#4FD1C5' }]} />
-                <Text style={styles.legendTxt}>{t('பூட்டிய திசை', 'Locked')}</Text>
-              </View>
+            <View style={styles.bodyChips}>
+              {[
+                { key: 'sun', on: showSun, set: setShowSun, Icon: Sun, color: '#FFD36E', name: t('சூரியன்', 'Sun'), az: sun?.az ?? null, up: sunUp },
+                { key: 'moon', on: showMoon, set: setShowMoon, Icon: Moon, color: '#BBD0FF', name: t('சந்திரன்', 'Moon'), az: sun?.moonAz ?? null, up: moonUp },
+              ].map(({ key, on, set, Icon, color, name, az, up }) => (
+                <Pressable
+                  key={key}
+                  onPress={() => set(!on)}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={name}
+                  style={[styles.bodyChip, on && { borderColor: color, backgroundColor: 'rgba(255,255,255,0.1)' }]}
+                >
+                  <View style={[styles.bodyIcon, { backgroundColor: on ? color : 'rgba(255,255,255,0.12)' }]}>
+                    <Icon size={15} color={on ? '#0C1330' : 'rgba(255,255,255,0.6)'} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.bodyName, !on && { opacity: 0.55 }]}>{name}</Text>
+                    <Text style={[styles.bodyWhere, !on && { opacity: 0.55 }]} numberOfLines={1}>
+                      {az == null ? '—' : up ? `${dName(az)} · ${Math.round(az)}°` : t('அடிவானுக்குக் கீழ்', 'Below horizon')}
+                    </Text>
+                  </View>
+                  <View style={[styles.sw, on && { backgroundColor: color }]}>
+                    <View style={[styles.swKnob, on && { alignSelf: 'flex-end' }]} />
+                  </View>
+                </Pressable>
+              ))}
             </View>
 
             {lock === null ? (
               <PressScale onPress={() => setLock(Math.round(heading) % 360)} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={t('திசையைப் பூட்டு', 'Lock bearing')} style={styles.lockWrap}>
                 <LinearGradient colors={['#FFF1C2', '#F2B84B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.lockBtn}>
-                  <View style={styles.lockIcon}>
-                    <Lock size={17} color="#FFE9A8" />
+                  <View style={styles.lockIconRing}>
+                    <View style={styles.lockIcon}>
+                      <LockKeyholeOpen size={20} color="#FFE9A8" strokeWidth={2.2} />
+                    </View>
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.lockTitle}>{t('திசையைப் பூட்டு', 'Lock this bearing')}</Text>
@@ -169,14 +187,18 @@ export default function CompassScreen() {
             ) : (
               <View style={styles.lockedRow}>
                 <View style={styles.deltaBox}>
-                  <Text style={styles.deltaCap}>{t('பூட்டிய திசை', 'LOCKED')} · {lock}°</Text>
+                  <View style={styles.lockedHead}>
+                    <LockKeyhole size={13} color="#4FD1C5" strokeWidth={2.6} />
+                    <Text style={styles.deltaCap}>{t('பூட்டிய திசை', 'LOCKED')} · {lock}°</Text>
+                  </View>
                   <Text style={styles.deltaTxt}>
                     {Math.abs(delta) < 3 ? t('சரியான திசை ✓', 'On course ✓') : delta > 0 ? t(`வலப்புறம் ${Math.round(delta)}° திரும்புங்கள்`, `Turn right ${Math.round(delta)}°`) : t(`இடப்புறம் ${Math.round(-delta)}° திரும்புங்கள்`, `Turn left ${Math.round(-delta)}°`)}
                   </Text>
                 </View>
                 <PressScale onPress={() => setLock(null)} scaleTo={0.92} accessibilityRole="button" accessibilityLabel={t('பூட்டை நீக்கு', 'Clear lock')}>
                   <View style={styles.unlockBtn}>
-                    <Unlock size={18} color="#FFE9A8" />
+                    <LockKeyhole size={20} color="#4FD1C5" strokeWidth={2.2} />
+                    <Text style={styles.unlockTxt}>{t('நீக்கு', 'Clear')}</Text>
                   </View>
                 </PressScale>
               </View>
@@ -290,24 +312,30 @@ export default function CompassScreen() {
 }
 
 const styles = StyleSheet.create({
+  bodyChips: { alignSelf: 'stretch', gap: 8, marginTop: 6 },
+  bodyChip: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  bodyIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  bodyName: { color: 'rgba(255,255,255,0.65)', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 },
+  bodyWhere: { color: '#FFFFFF', fontSize: 15, fontWeight: '800', marginTop: 1 },
+  sw: { width: 40, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.18)', padding: 3, justifyContent: 'center' },
+  swKnob: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#FFFFFF', alignSelf: 'flex-start' },
+  lockIconRing: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(12,19,48,0.18)', alignItems: 'center', justifyContent: 'center' },
+  lockIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#0C1330', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,233,168,0.6)' },
+  lockedHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  unlockBtn: { width: 64, minHeight: 56, borderRadius: 22, backgroundColor: 'rgba(79,209,197,0.12)', borderWidth: 1, borderColor: 'rgba(79,209,197,0.5)', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  unlockTxt: { color: '#4FD1C5', fontSize: 10.5, fontWeight: '800' },
   toggle: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 99, padding: 3 },
   toggleBtn: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 99 },
   toggleOn: { backgroundColor: '#FFE9A8' },
   toggleTxt: { color: 'rgba(255,255,255,0.8)', fontSize: 11.5, fontWeight: '800' },
-  legend: { flexDirection: 'row', gap: 16, marginTop: 4 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendDot: { width: 8, height: 8, borderRadius: 4 },
-  legendTxt: { color: 'rgba(255,255,255,0.7)', fontSize: 11, fontWeight: '700' },
   lockWrap: { alignSelf: 'stretch', marginTop: 10 },
   lockBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 22, paddingVertical: 12, paddingHorizontal: 14 },
-  lockIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#0C1330', alignItems: 'center', justifyContent: 'center' },
   lockTitle: { color: '#1B1405', fontSize: 15, fontWeight: '800' },
   lockSub: { color: 'rgba(27,20,5,0.7)', fontSize: 11.5, fontWeight: '600', marginTop: 1 },
   lockedRow: { flexDirection: 'row', alignItems: 'stretch', gap: 10, alignSelf: 'stretch', marginTop: 10 },
   deltaBox: { flex: 1, backgroundColor: 'rgba(79,209,197,0.14)', borderRadius: 22, paddingVertical: 12, paddingHorizontal: 16, borderWidth: 1, borderColor: 'rgba(79,209,197,0.5)', gap: 2 },
   deltaCap: { color: '#4FD1C5', fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
   deltaTxt: { color: '#E6FFFB', fontSize: 15, fontWeight: '800' },
-  unlockBtn: { width: 56, flex: 1, minHeight: 56, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,233,168,0.4)', alignItems: 'center', justifyContent: 'center' },
   skyRow: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 20, padding: 14 },
   skyIcon: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   skyDir: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3, marginTop: 1 },
