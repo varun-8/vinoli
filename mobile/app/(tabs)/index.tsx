@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useRouter } from 'expo-router';
 import {
-  BarChart3,
   Calendar,
   CalendarCheck,
   CalendarDays,
@@ -14,6 +13,7 @@ import {
   Landmark,
   ChevronRight,
   MapPin,
+  Navigation,
   Settings,
   Sparkles,
   Sunrise,
@@ -44,7 +44,7 @@ const QUICK: Tile[] = [
   { ta: 'பஞ்சாங்கம்', en: 'Almanac', icon: Calendar, route: '/(tabs)/panchangam', tone: 'green' },
   { ta: 'பலகை', en: 'Palagai', icon: Compass, route: '/canvas', tone: 'sky' },
   { ta: 'கோவில்கள்', en: 'Temples', icon: Landmark, route: '/temples', tone: 'red' },
-  { ta: 'ஆய்வு', en: 'Analysis', icon: BarChart3, route: '/jathagam-detail?tab=strengths', tone: 'violet' },
+  { ta: 'திசைகாட்டி', en: 'Compass', icon: Navigation, route: '/compass', tone: 'violet' },
 ];
 
 export default function HomeScreen() {
