@@ -89,26 +89,34 @@ export default function CompassScreen() {
 
         <Reveal delay={80}>
           <Card style={styles.card}>
-            <View style={styles.dirTop}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.cap, { color: theme.textMuted }]}>{t('நீங்கள் நோக்கும் திசை', 'YOU ARE FACING')}</Text>
-                <Text style={[styles.dirName, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={[styles.cap, { color: theme.textMuted }]}>{t('நீங்கள் நோக்கும் திசை', 'YOU ARE FACING')}</Text>
+            <View style={styles.heroRow}>
+              <Text style={[styles.deg, { color: theme.textPrimary }]}>{Math.round(heading) % 360}°</Text>
+              <View style={styles.heroName}>
+                <Text style={[styles.dirName, { color: theme.accentBlue }]} numberOfLines={1} adjustsFontSizeToFit>
                   {L(dir.ta, dir.en)}
                 </Text>
-              </View>
-              <View style={[styles.godChip, { backgroundColor: theme.gold + '26' }]}>
-                <Navigation size={13} color={theme.gold} />
-                <Text style={[styles.godTxt, { color: theme.gold }]}>{L(dir.godTa, dir.godEn)}</Text>
+                <Text style={[styles.dirSub, { color: theme.textMuted }]}>{L(dir.en, dir.ta)}</Text>
               </View>
             </View>
-            <View style={[styles.sep, { backgroundColor: theme.border }]} />
-            <View style={styles.useRow}>
-              <View style={[styles.useIcon, { backgroundColor: theme.accentBlueSoft }]}>
-                <Home size={16} color={theme.accentBlue} />
+            <View style={styles.tiles}>
+              <View style={[styles.tile, { backgroundColor: theme.bgSubtle }]}>
+                <View style={[styles.tileIcon, { backgroundColor: theme.gold + '26' }]}>
+                  <Navigation size={15} color={theme.gold} />
+                </View>
+                <Text style={[styles.tileCap, { color: theme.textMuted }]}>{t('திசை அதிபதி', 'GUARDIAN')}</Text>
+                <Text style={[styles.tileVal, { color: theme.textPrimary }]} numberOfLines={1}>
+                  {L(dir.godTa, dir.godEn)}
+                </Text>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.cap, { color: theme.textMuted }]}>{t('வாஸ்து', 'VASTU')}</Text>
-                <Text style={[styles.useTxt, { color: theme.textPrimary }]}>{L(dir.useTa, dir.useEn)}</Text>
+              <View style={[styles.tile, { backgroundColor: theme.bgSubtle }]}>
+                <View style={[styles.tileIcon, { backgroundColor: theme.accentBlueSoft }]}>
+                  <Home size={15} color={theme.accentBlue} />
+                </View>
+                <Text style={[styles.tileCap, { color: theme.textMuted }]}>{t('வாஸ்து', 'VASTU')}</Text>
+                <Text style={[styles.tileVal, { color: theme.textPrimary }]} numberOfLines={2}>
+                  {L(dir.useTa, dir.useEn)}
+                </Text>
               </View>
             </View>
           </Card>
@@ -116,21 +124,19 @@ export default function CompassScreen() {
 
         <Reveal delay={140}>
           <Card style={[styles.card, facingShoolam && { borderColor: theme.rose, borderWidth: 1.5 }]}>
-            <View style={styles.useRow}>
-              <View style={[styles.useIcon, { backgroundColor: theme.rose + '24' }]}>
-                <TriangleAlert size={16} color={theme.rose} />
+            <View style={styles.soolHead}>
+              <View style={[styles.tileIcon, { backgroundColor: theme.rose + '24' }]}>
+                <TriangleAlert size={15} color={theme.rose} />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.cap, { color: theme.textMuted }]}>{t('இன்றைய திசை சூலம்', "TODAY'S THISAI SOOLAM")}</Text>
-                <Text style={[styles.useTxt, { color: theme.textPrimary }]}>
-                  {L(sh.ta, sh.en)} <Text style={{ color: theme.textMuted, fontWeight: '600' }}>· {L(sh.godTa, sh.godEn)}</Text>
-                </Text>
+              <Text style={[styles.cap, { color: theme.textMuted, flex: 1 }]}>{t('இன்றைய திசை சூலம்', "TODAY'S THISAI SOOLAM")}</Text>
+              <View style={[styles.godChip, { backgroundColor: theme.rose + '22' }]}>
+                <Text style={[styles.godTxt, { color: theme.rose }]}>{L(sh.ta, sh.en)}</Text>
               </View>
             </View>
             <Text style={[styles.note, { color: facingShoolam ? theme.rose : theme.textMuted }]}>
               {facingShoolam
                 ? t('இப்போது சூல திசையை நோக்குகிறீர்கள் — பயணம் தொடங்கும் முன் கவனம்.', 'You are facing the Soolam direction — avoid starting a journey this way.')
-                : t('இந்த திசையில் இன்று பயணம் தொடங்குவதைத் தவிர்க்கவும். டயலில் சிவப்பு குறி.', 'Avoid starting a journey in this direction today. Marked red on the dial.')}
+                : t('இன்று இந்த திசையில் பயணம் தொடங்குவதைத் தவிர்க்கவும். டயலில் சிவப்பு மணியாகக் குறிக்கப்பட்டுள்ளது.', 'Avoid starting a journey this way today. It is marked by the red gem on the dial.')}
             </Text>
           </Card>
         </Reveal>
@@ -146,20 +152,25 @@ const styles = StyleSheet.create({
   backText: { fontSize: 15, fontWeight: '600' },
   headerTitle: { fontSize: 17, fontWeight: '800' },
   container: { padding: 18, gap: 14 },
-  stage: { alignItems: 'center', justifyContent: 'center', paddingVertical: 14 },
+  stage: { alignItems: 'center', justifyContent: 'center', paddingVertical: 18 },
   glow: { position: 'absolute' },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   statusTxt: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
-  card: { padding: 16, gap: 12 },
-  dirTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  card: { padding: 18, gap: 14 },
   cap: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.9 },
-  dirName: { fontSize: 32, fontWeight: '800', letterSpacing: -0.5, marginTop: 2 },
-  godChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7 },
+  heroRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  deg: { fontSize: 50, fontWeight: '800', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
+  heroName: { flex: 1, alignItems: 'flex-end' },
+  dirName: { fontSize: 28, fontWeight: '800', letterSpacing: -0.4 },
+  dirSub: { fontSize: 12.5, fontWeight: '600', marginTop: 1 },
+  tiles: { flexDirection: 'row', gap: 10 },
+  tile: { flex: 1, borderRadius: 18, padding: 13, gap: 3 },
+  tileIcon: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  tileCap: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+  tileVal: { fontSize: 14.5, fontWeight: '700', lineHeight: 19 },
+  soolHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  godChip: { borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6 },
   godTxt: { fontSize: 13, fontWeight: '800' },
-  sep: { height: StyleSheet.hairlineWidth },
-  useRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  useIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  useTxt: { fontSize: 15.5, fontWeight: '700', marginTop: 2 },
   note: { fontSize: 12.5, fontWeight: '500', lineHeight: 18 },
 });

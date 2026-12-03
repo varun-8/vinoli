@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Clipboard from 'expo-clipboard';
-import { Baby, CalendarClock, Check, ChevronDown, Coins, Copy, Flower2, Heart, HeartPulse, RotateCcw, Send, Sparkles } from 'lucide-react-native';
+import { Baby, CalendarClock, Check, ChevronDown, Coins, Copy, Heart, HeartPulse, RotateCcw, Send, Sparkles } from 'lucide-react-native';
 import { Text, TextInput } from './AppText';
 import { useVinnoli } from '../context/AppContext';
 import { PressScale } from './ui';
@@ -11,7 +11,6 @@ type IconType = React.ComponentType<{ size?: number; color?: string }>;
 
 /** Quick doubts a couple often has; tapping one adds it to the question box. */
 const DOUBTS: { ta: string; en: string; qTa: string; qEn: string }[] = [
-  { ta: 'உடல் பொருத்தம்', en: 'Physical compatibility', qTa: 'எங்கள் உடல் பொருத்தம் உண்மையில் எப்படி இருக்கும்? சிறந்த நேரம் எது? ஒவ்வொருவருக்கும் என்ன பிடிக்கும்?', qEn: 'How will our physical compatibility really be, when is the best time, and what does each of us like?' },
   { ta: 'குழந்தை பாக்கியம்', en: 'Children', qTa: 'குழந்தை பாக்கியம் எப்போது, எந்தத் தடையும் உண்டா?', qEn: 'When are children likely, and are there any obstacles?' },
   { ta: 'திருமண நேரம்', en: 'Timing', qTa: 'திருமணம் இப்போது செய்யலாமா, காத்திருக்க வேண்டுமா?', qEn: 'Is now a good time to marry, or should we wait?' },
   { ta: 'ஆரோக்கியம்', en: 'Health', qTa: 'இருவரின் ஆரோக்கியத்தில் கவனிக்க வேண்டியவை என்ன?', qEn: 'What should each of us watch in our health?' },
@@ -20,7 +19,6 @@ const DOUBTS: { ta: string; en: string; qTa: string; qEn: string }[] = [
 
 const TOPICS: [string, string, IconType][] = [
   ['புரிதல்', 'Understanding', Heart],
-  ['உடல் பொருத்தம்', 'Physical', Flower2],
   ['குழந்தை', 'Children', Baby],
   ['பொருளாதாரம்', 'Money', Coins],
   ['ஆரோக்கியம்', 'Health', HeartPulse],
@@ -31,7 +29,7 @@ const TOPICS: [string, string, IconType][] = [
  * "Ask an AI" card for a finished match. `build(question)` returns the chart-based prompt with the couple's own
  * doubt folded in; the final text can also be edited by hand before it is copied or shared.
  */
-export function MatchAiCard({ build, title, physical = false }: { build: (question: string) => string; title: string; physical?: boolean }) {
+export function MatchAiCard({ build, title }: { build: (question: string) => string; title: string }) {
   const { theme, t, lang } = useVinnoli();
   const [question, setQuestion] = useState('');
   const [edited, setEdited] = useState<string | null>(null);
@@ -41,8 +39,8 @@ export function MatchAiCard({ build, title, physical = false }: { build: (questi
   const glow = useRef(new Animated.Value(0)).current;
 
   const generated = useMemo(() => build(question), [build, question]);
-  const doubts = physical ? DOUBTS : DOUBTS.filter((d) => d.en !== 'Physical compatibility');
-  const topics = physical ? TOPICS : TOPICS.filter(([, en]) => en !== 'Physical');
+  const doubts = DOUBTS;
+  const topics = TOPICS;
   const prompt = edited ?? generated;
 
   useEffect(() => {

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Constants from 'expo-constants';
 import { Href, useRouter } from 'expo-router';
-import { Calculator, Check, Flower2, ChevronLeft, ChevronRight, Info, Languages, MapPin, Moon, Plus, Star, Users } from 'lucide-react-native';
+import { Calculator, Check, ChevronLeft, ChevronRight, Info, Languages, MapPin, Moon, Plus, Star, Users } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
 import { Card, PressScale, Reveal, Segmented } from '../src/components/ui';
 import { AYANAMSA_OPTIONS } from '../src/services/ayanamsa';
@@ -56,7 +56,7 @@ const Divider = () => {
 
 /** App settings: appearance, language, location, charts and about. */
 export default function SettingsScreen() {
-  const { theme, t, lang, setLang, dark, toggleDark, location, openLocationPicker, activeInput, chart, savedProfiles, ayanamsa, setAyanamsa, physicalCompat, setPhysicalCompat } = useVinnoli();
+  const { theme, t, lang, setLang, dark, toggleDark, location, openLocationPicker, activeInput, chart, savedProfiles, ayanamsa, setAyanamsa } = useVinnoli();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const rel = RELATION_LABELS[activeInput.relation] || RELATION_LABELS.other;
@@ -199,22 +199,6 @@ export default function SettingsScreen() {
             <Divider />
             <Row icon={Calculator} color={theme.gold} title={t('பாவ முறை', 'House system')} sub={t('முழு ராசி பாவம்', 'Whole-sign houses')} right={<View />} />
           </Card>
-        </Reveal>
-
-        <Reveal delay={190} style={{ gap: 8 }}>
-          <Group label={t('AI ப்ராம்ப்ட்', 'AI PROMPTS')}>
-            <Row
-              icon={Flower2}
-              color={theme.rose}
-              title={t('உடல் பொருத்த பகுப்பாய்வு (18+)', 'Physical compatibility (18+)')}
-              sub={t(
-                'திருமணப் பொருத்த AI ப்ராம்ப்டில் வெளிப்படையான உடல் பொருத்த பகுதியைச் சேர்க்கும்: பொருத்தம், சிறந்த நேரம், விருப்பங்கள், செய்ய வேண்டியவை.',
-                'Adds a frank physical-compatibility section to the marriage AI prompt: how it will be, best timing, what each likes, what to do.'
-              )}
-              right={<Switch value={physicalCompat} onValueChange={setPhysicalCompat} trackColor={{ true: theme.accentBlue, false: theme.bgSubtle }} />}
-            />
-          </Group>
-          <Text style={[styles.note, { color: theme.textMuted }]}>{t('முதிர்ந்தவர்களுக்கு மட்டும். இயல்பாக அணைக்கப்பட்டிருக்கும்.', 'For adults only. Off by default.')}</Text>
         </Reveal>
 
         <Reveal delay={230}>

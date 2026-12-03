@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, G, Line, LinearGradient, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
-import { Text } from '../AppText';
+import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { DIRS } from './directions';
 
 const V = 320;
@@ -12,11 +11,6 @@ const pt = (r: number, deg: number) => {
   return { x: C + r * Math.cos(a), y: C + r * Math.sin(a) };
 };
 
-const kite = (tip: number, base: number, half: number) => ({
-  left: `M ${C} ${C - tip} L ${C - half} ${C - base} L ${C} ${C} Z`,
-  right: `M ${C} ${C - tip} L ${C + half} ${C - base} L ${C} ${C} Z`,
-});
-
 interface Props {
   size: number;
   heading: number;
@@ -25,7 +19,14 @@ interface Props {
   tamil: boolean;
 }
 
-/** A Tamil direction compass: the dial turns under a fixed gold pointer. */
+const needle = (tip: number, half: number) => ({
+  nl: `M ${C} ${C - tip} L ${C - half} ${C} L ${C} ${C} Z`,
+  nr: `M ${C} ${C - tip} L ${C + half} ${C} L ${C} ${C} Z`,
+  sl: `M ${C} ${C + tip} L ${C - half} ${C} L ${C} ${C} Z`,
+  sr: `M ${C} ${C + tip} L ${C + half} ${C} L ${C} ${C} Z`,
+});
+
+/** A realistic Tamil direction compass: machined steel body, glass dome and a turning dial with a 3D needle. */
 export function TamilCompass({ size, heading, shoolam, tamil }: Props) {
   const turn = useRef(new Animated.Value(0)).current;
   const acc = useRef(0);
@@ -34,43 +35,72 @@ export function TamilCompass({ size, heading, shoolam, tamil }: Props) {
     const delta = ((heading - last.current + 540) % 360) - 180;
     last.current = heading;
     acc.current += delta;
-    Animated.timing(turn, { toValue: acc.current, duration: 160, useNativeDriver: true }).start();
+    Animated.timing(turn, { toValue: acc.current, duration: 180, useNativeDriver: true }).start();
   }, [heading, turn]);
   const rotate = turn.interpolate({ inputRange: [-1e5, 1e5], outputRange: ['1e5deg', '-1e5deg'] });
 
   const ticks = Array.from({ length: 72 }, (_, i) => i * 5);
-  const major = kite(92, 16, 10);
-  const minor = kite(60, 14, 7);
+  const nd = needle(86, 12);
+  const ox = `${C}, ${C}`;
 
   return (
     <View style={{ width: size, height: size }}>
+      {/* cast shadow under the instrument */}
+      <View style={[styles.shadow, { width: size * 0.94, height: size * 0.94, borderRadius: size }]} />
+
       <Animated.View style={{ width: size, height: size, transform: [{ rotate }] }}>
         <Svg width={size} height={size} viewBox={`0 0 ${V} ${V}`}>
           <Defs>
+            <LinearGradient id="steel" x1="0.1" y1="0" x2="0.9" y2="1">
+              <Stop offset="0" stopColor="#F7F9FC" />
+              <Stop offset="0.3" stopColor="#AEB6C6" />
+              <Stop offset="0.55" stopColor="#E9EDF4" />
+              <Stop offset="0.8" stopColor="#7B8397" />
+              <Stop offset="1" stopColor="#3C4254" />
+            </LinearGradient>
+            <LinearGradient id="chamfer" x1="0.9" y1="1" x2="0.1" y2="0">
+              <Stop offset="0" stopColor="#E8ECF3" />
+              <Stop offset="0.5" stopColor="#7E869A" />
+              <Stop offset="1" stopColor="#2C3140" />
+            </LinearGradient>
+            <LinearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor="#FFEFB8" />
+              <Stop offset="0.5" stopColor="#C9972F" />
+              <Stop offset="1" stopColor="#7A5818" />
+            </LinearGradient>
             <RadialGradient id="face" cx="50%" cy="50%" r="50%">
-              <Stop offset="0" stopColor="#25346E" />
-              <Stop offset="0.7" stopColor="#121C47" />
+              <Stop offset="0" stopColor="#2B3B7A" />
+              <Stop offset="0.65" stopColor="#16214F" />
               <Stop offset="1" stopColor="#0A1130" />
             </RadialGradient>
-            <LinearGradient id="bezel" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor="#FFE9A8" />
-              <Stop offset="0.35" stopColor="#C9972F" />
-              <Stop offset="0.65" stopColor="#FFE9A8" />
-              <Stop offset="1" stopColor="#8A6420" />
+            <LinearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#FF8A80" />
+              <Stop offset="1" stopColor="#D32F2F" />
             </LinearGradient>
+            <RadialGradient id="cap" cx="35%" cy="30%" r="75%">
+              <Stop offset="0" stopColor="#FFF6D6" />
+              <Stop offset="0.45" stopColor="#D9A93A" />
+              <Stop offset="1" stopColor="#6E4E12" />
+            </RadialGradient>
           </Defs>
 
-          <Circle cx={C} cy={C} r={150} fill="none" stroke="url(#bezel)" strokeWidth={8} />
-          <Circle cx={C} cy={C} r={145} fill="url(#face)" />
-          <Circle cx={C} cy={C} r={145} fill="none" stroke="rgba(0,0,0,0.35)" strokeWidth={2} />
-          <Circle cx={C} cy={C} r={74} fill="none" stroke="rgba(255,233,168,0.18)" strokeWidth={1} strokeDasharray="2 5" />
+          {/* machined body */}
+          <Circle cx={C} cy={C} r={152} fill="url(#steel)" />
+          <Circle cx={C} cy={C} r={146} fill="url(#chamfer)" />
+          <Circle cx={C} cy={C} r={142} fill="#080C1E" />
+          <Circle cx={C} cy={C} r={140} fill="none" stroke="url(#gold)" strokeWidth={2.2} />
+          <Circle cx={C} cy={C} r={138} fill="url(#face)" />
+          {/* engraved degree band */}
+          <Circle cx={C} cy={C} r={127} fill="none" stroke="rgba(0,0,0,0.28)" strokeWidth={22} />
+          <Circle cx={C} cy={C} r={116} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth={1} />
+          <Circle cx={C} cy={C} r={74} fill="none" stroke="rgba(255,233,168,0.2)" strokeWidth={1} strokeDasharray="2 5" />
 
           {/* ticks */}
           {ticks.map((d) => {
             const big = d % 45 === 0;
             const mid = d % 15 === 0;
-            const a = pt(140, d);
-            const b = pt(140 - (big ? 13 : mid ? 8 : 4), d);
+            const a = pt(135, d);
+            const b = pt(135 - (big ? 14 : mid ? 9 : 5), d);
             return (
               <Line
                 key={d}
@@ -78,8 +108,8 @@ export function TamilCompass({ size, heading, shoolam, tamil }: Props) {
                 y1={a.y}
                 x2={b.x}
                 y2={b.y}
-                stroke={big ? '#FFE9A8' : mid ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.28)'}
-                strokeWidth={big ? 2.2 : 1}
+                stroke={big ? '#FFE9A8' : mid ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.32)'}
+                strokeWidth={big ? 2.4 : 1.1}
                 strokeLinecap="round"
               />
             );
@@ -87,72 +117,103 @@ export function TamilCompass({ size, heading, shoolam, tamil }: Props) {
 
           {/* degree numbers */}
           {[30, 60, 120, 150, 210, 240, 300, 330].map((d) => (
-            <G key={d} rotation={d} origin={`${C}, ${C}`}>
-              <SvgText x={C} y={C - 116} textAnchor="middle" fontSize={9.5} fontWeight="700" fill="rgba(255,255,255,0.42)">
+            <G key={d} rotation={d} origin={ox}>
+              <SvgText x={C} y={C - 112} textAnchor="middle" fontSize={9.5} fontWeight="700" fill="rgba(255,255,255,0.5)">
                 {d}
               </SvgText>
             </G>
           ))}
 
-          {/* today's Thisai Soolam */}
-          <G rotation={shoolam * 45} origin={`${C}, ${C}`}>
-            <Path d={`M ${C} ${C - 140} L ${C - 8} ${C - 122} L ${C + 8} ${C - 122} Z`} fill="#FF5A5F" />
-          </G>
+          {/* faint rose rays behind the needle */}
+          {DIRS.map((d, i) => {
+            const e = pt(i % 2 ? 70 : 84, i * 45);
+            return <Line key={`ray-${d.en}`} x1={C} y1={C} x2={e.x} y2={e.y} stroke="rgba(255,233,168,0.22)" strokeWidth={i % 2 ? 1 : 1.6} />;
+          })}
 
-          {/* rose: corners first, then cardinals */}
-          {[45, 135, 225, 315].map((d) => (
-            <G key={d} rotation={d} origin={`${C}, ${C}`}>
-              <Path d={minor.left} fill="#F5D78A" />
-              <Path d={minor.right} fill="#B8923A" />
-            </G>
-          ))}
-          {[0, 90, 180, 270].map((d) => (
-            <G key={d} rotation={d} origin={`${C}, ${C}`}>
-              <Path d={major.left} fill={d === 0 ? '#FF7A7A' : '#EEF1FF'} />
-              <Path d={major.right} fill={d === 0 ? '#C13B3B' : '#8E9AC9'} />
-            </G>
-          ))}
-
-          {/* labels */}
+          {/* engraved labels */}
           {DIRS.map((dir, i) => {
             const card = i % 2 === 0;
             const label = tamil ? (card ? dir.ta : dir.shortTa) : card ? dir.en : dir.shortEn;
+            const fs = card ? (tamil ? 16 : 18) : tamil ? 11 : 11;
+            const y = C - (card ? 92 : 94);
+            const fill = i === 0 ? '#FF8A80' : card ? '#FFFFFF' : '#FFE9A8';
             return (
-              <G key={dir.en} rotation={i * 45} origin={`${C}, ${C}`}>
-                <SvgText
-                  x={C}
-                  y={C - (card ? 100 : 98)}
-                  textAnchor="middle"
-                  fontSize={card ? (tamil ? 17 : 18) : tamil ? 11.5 : 11}
-                  fontWeight="800"
-                  fill={i === 0 ? '#FF8A8A' : card ? '#FFFFFF' : '#FFE9A8'}
-                >
+              <G key={dir.en} rotation={i * 45} origin={ox}>
+                <SvgText x={C + 0.8} y={y + 1} textAnchor="middle" fontSize={fs} fontWeight="800" fill="rgba(0,0,0,0.55)">
+                  {label}
+                </SvgText>
+                <SvgText x={C} y={y} textAnchor="middle" fontSize={fs} fontWeight="800" fill={fill}>
                   {label}
                 </SvgText>
               </G>
             );
           })}
+
+          {/* Thisai Soolam gem */}
+          <G rotation={shoolam * 45} origin={ox}>
+            <Circle cx={C} cy={C - 124} r={9} fill="#FF5A5F" fillOpacity={0.3} />
+            <Circle cx={C} cy={C - 124} r={5.2} fill="url(#red)" stroke="#FFD0CC" strokeWidth={0.8} />
+          </G>
+
+          {/* 3D needle: shadow, faceted halves, pivot cap */}
+          <G rotation={0} origin={ox}>
+            <G x={3} y={5} opacity={0.35}>
+              <Path d={nd.nl} fill="#000" />
+              <Path d={nd.nr} fill="#000" />
+              <Path d={nd.sl} fill="#000" />
+              <Path d={nd.sr} fill="#000" />
+            </G>
+            <Path d={nd.nl} fill="#FF8A80" />
+            <Path d={nd.nr} fill="#B71C1C" />
+            <Path d={nd.sl} fill="#FFFFFF" />
+            <Path d={nd.sr} fill="#9AA3BD" />
+            <Line x1={C} y1={C - 86} x2={C} y2={C + 86} stroke="rgba(0,0,0,0.25)" strokeWidth={0.8} />
+            <Circle cx={C} cy={C} r={11} fill="url(#cap)" stroke="#5E430F" strokeWidth={1} />
+            <Circle cx={C} cy={C} r={3.6} fill="#2A1D05" />
+            <Ellipse cx={C - 3} cy={C - 4} rx={3.4} ry={2.2} fill="rgba(255,255,255,0.7)" />
+          </G>
         </Svg>
       </Animated.View>
 
-      {/* fixed pointer + hub */}
-      <Svg width={size} height={size} viewBox={`0 0 ${V} ${V}`} style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Path d={`M ${C} 26 L ${C - 11} 2 L ${C + 11} 2 Z`} fill="#FFE9A8" stroke="#8A6420" strokeWidth={1.5} strokeLinejoin="round" />
+      {/* fixed overlays: glass dome, vignette, lubber pointer */}
+      <Svg width={size} height={size} viewBox={`0 0 ${V} ${V}`} style={styles.fill} pointerEvents="none">
+        <Defs>
+          <RadialGradient id="vig" cx="50%" cy="50%" r="50%">
+            <Stop offset="0.7" stopColor="#000" stopOpacity={0} />
+            <Stop offset="1" stopColor="#000" stopOpacity={0.35} />
+          </RadialGradient>
+          <LinearGradient id="glass" x1="0" y1="0" x2="0.6" y2="1">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.42} />
+            <Stop offset="0.6" stopColor="#FFFFFF" stopOpacity={0.05} />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+          </LinearGradient>
+          <LinearGradient id="pgold" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor="#FFEFB8" />
+            <Stop offset="1" stopColor="#B07F22" />
+          </LinearGradient>
+        </Defs>
+        <Circle cx={C} cy={C} r={138} fill="url(#vig)" />
+        <Ellipse cx={C - 38} cy={C - 78} rx={92} ry={52} fill="url(#glass)" transform={`rotate(-28 ${C - 38} ${C - 78})`} />
+        <Path d={`M ${C - 112} ${C + 40} A 120 120 0 0 0 ${C - 30} ${C + 114}`} stroke="rgba(255,255,255,0.18)" strokeWidth={2} fill="none" strokeLinecap="round" />
+        {/* pointer */}
+        <Path d={`M ${C} 30 L ${C - 11} 4 L ${C + 11} 4 Z`} fill="#4A3410" opacity={0.4} transform="translate(1.5 2.5)" />
+        <Path d={`M ${C} 30 L ${C - 11} 4 L ${C + 11} 4 Z`} fill="url(#pgold)" stroke="#7A5818" strokeWidth={1.2} strokeLinejoin="round" />
       </Svg>
-      <View style={styles.hubWrap} pointerEvents="none">
-        <View style={styles.hubOuter}>
-          <View style={styles.hub}>
-            <Text style={styles.hubDeg}>{Math.round(heading) % 360}°</Text>
-          </View>
-        </View>
-      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  hubWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  hubOuter: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#C9972F', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
-  hub: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#0B1230', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFE9A8' },
-  hubDeg: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', letterSpacing: -0.3 },
+  fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  shadow: {
+    position: 'absolute',
+    alignSelf: 'center',
+    top: 8,
+    backgroundColor: '#0B1020',
+    shadowColor: '#000',
+    shadowOpacity: 0.55,
+    shadowRadius: 26,
+    shadowOffset: { width: 0, height: 18 },
+    elevation: 22,
+  },
 });

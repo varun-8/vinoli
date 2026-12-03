@@ -161,9 +161,6 @@ interface AppContextValue {
   /** Calculation method (ayanamsa) used for every Jathagam and match. */
   ayanamsa: AyanamsaType;
   setAyanamsa: (a: AyanamsaType) => void;
-  /** Opt-in (18+): adds a frank physical-compatibility section to the marriage AI prompt. Off by default. */
-  physicalCompat: boolean;
-  setPhysicalCompat: (v: boolean) => void;
   theme: ThemePalette;
   t: (ta: string, en: string) => string;
   activeInput: SavedProfile;
@@ -195,7 +192,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [dark, setDark] = useState(true);
   const [activeInput, setActiveInput] = useState<SavedProfile>(DEFAULT_BIRTH_INPUT);
   const [ayanamsa, setAyanamsaState] = useState<AyanamsaType>(DEFAULT_AYANAMSA);
-  const [physicalCompat, setPhysicalCompatState] = useState(false);
   const chart = useMemo<FullChartResult>(() => castBirthChart({ ...activeInput, ayanamsa }), [activeInput, ayanamsa]);
   const [location, setLocationState] = useState<AppLocation>(DEFAULT_LOCATION);
   const [locationConfirmed, setLocationConfirmed] = useState(false);
@@ -213,7 +209,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (l === 'ta' || l === 'en') setLangState(l);
         const ay = await AsyncStorage.getItem('vinnoli_ayanamsa');
         if (AYANAMSA_OPTIONS.some((o) => o.id === ay)) setAyanamsaState(ay as AyanamsaType);
-        if ((await AsyncStorage.getItem('vinnoli_physical_compat')) === '1') setPhysicalCompatState(true);
         const d = await AsyncStorage.getItem('vinnoli_dark');
         if (d === '0') setDark(false);
         const p = await AsyncStorage.getItem('vinnoli_active_profile');
@@ -254,10 +249,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem('vinnoli_ayanamsa', a).catch(() => {});
   };
 
-  const setPhysicalCompat = (v: boolean) => {
-    setPhysicalCompatState(v);
-    AsyncStorage.setItem('vinnoli_physical_compat', v ? '1' : '0').catch(() => {});
-  };
 
   const toggleDark = () => {
     setDark((prev) => {
@@ -353,8 +344,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toggleDark,
         ayanamsa,
         setAyanamsa,
-        physicalCompat,
-        setPhysicalCompat,
         theme,
         t,
         activeInput,
