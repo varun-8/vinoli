@@ -277,7 +277,7 @@ function Pop({ delay, children }: { delay: number; children: React.ReactNode }) 
 type Who = 'bride' | 'groom';
 
 export default function PoruthamScreen() {
-  const { lang, theme, t, savedProfiles, ayanamsa } = useVinnoli();
+  const { lang, theme, t, savedProfiles, ayanamsa, physicalCompat } = useVinnoli();
   const insets = useSafeAreaInsets();
 
   const [brideName, setBrideName] = useState('');
@@ -407,7 +407,7 @@ export default function PoruthamScreen() {
     deleteMatch(id).then(setHistory);
     setHistOpen((o) => (o === id ? null : o));
   };
-  const promptFor = (r: PoruthamResult, b: string, g: string) => (q: string) => buildMatchPrompt(r, lang, b, g, q);
+  const promptFor = (r: PoruthamResult, b: string, g: string) => (q: string) => buildMatchPrompt(r, lang, b, g, { question: q, physical: physicalCompat });
   const fmtWhen = (ms: number) => {
     const d = new Date(ms);
     return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
@@ -586,6 +586,7 @@ export default function PoruthamScreen() {
                           <MatchAiCard
                             title={`${rec.bride.name} ♥ ${rec.groom.name}`}
                             build={promptFor(computeFullMarriageMatch(rec.bride, rec.groom), rec.bride.name, rec.groom.name)}
+                            physical={physicalCompat}
                           />
                         </Reveal>
                       ) : null}
@@ -958,7 +959,7 @@ export default function PoruthamScreen() {
               ) : null}
 
               <Reveal delay={200} distance={12}>
-                <MatchAiCard title={t('உங்கள் எதிர்கால வாழ்க்கை எப்படி இருக்கும்?', 'How will your life together unfold?')} build={promptFor(result, bride, groom)} />
+                <MatchAiCard title={t('உங்கள் எதிர்கால வாழ்க்கை எப்படி இருக்கும்?', 'How will your life together unfold?')} build={promptFor(result, bride, groom)} physical={physicalCompat} />
               </Reveal>
 
               <Card style={styles.doshaCard}>

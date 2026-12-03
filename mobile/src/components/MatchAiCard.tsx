@@ -11,7 +11,7 @@ type IconType = React.ComponentType<{ size?: number; color?: string }>;
 
 /** Quick doubts a couple often has; tapping one adds it to the question box. */
 const DOUBTS: { ta: string; en: string; qTa: string; qEn: string }[] = [
-  { ta: 'உடல் பொருத்தம்', en: 'Physical compatibility', qTa: 'எங்கள் உடல் ரீதியான பொருத்தம் எப்படி இருக்கும்? கவனிக்க வேண்டியவை என்ன?', qEn: 'How will our physical compatibility be, and what should we take care of?' },
+  { ta: 'உடல் பொருத்தம்', en: 'Physical compatibility', qTa: 'எங்கள் உடல் பொருத்தம் உண்மையில் எப்படி இருக்கும்? சிறந்த நேரம் எது? ஒவ்வொருவருக்கும் என்ன பிடிக்கும்?', qEn: 'How will our physical compatibility really be, when is the best time, and what does each of us like?' },
   { ta: 'குழந்தை பாக்கியம்', en: 'Children', qTa: 'குழந்தை பாக்கியம் எப்போது, எந்தத் தடையும் உண்டா?', qEn: 'When are children likely, and are there any obstacles?' },
   { ta: 'திருமண நேரம்', en: 'Timing', qTa: 'திருமணம் இப்போது செய்யலாமா, காத்திருக்க வேண்டுமா?', qEn: 'Is now a good time to marry, or should we wait?' },
   { ta: 'ஆரோக்கியம்', en: 'Health', qTa: 'இருவரின் ஆரோக்கியத்தில் கவனிக்க வேண்டியவை என்ன?', qEn: 'What should each of us watch in our health?' },
@@ -31,7 +31,7 @@ const TOPICS: [string, string, IconType][] = [
  * "Ask an AI" card for a finished match. `build(question)` returns the chart-based prompt with the couple's own
  * doubt folded in; the final text can also be edited by hand before it is copied or shared.
  */
-export function MatchAiCard({ build, title }: { build: (question: string) => string; title: string }) {
+export function MatchAiCard({ build, title, physical = false }: { build: (question: string) => string; title: string; physical?: boolean }) {
   const { theme, t, lang } = useVinnoli();
   const [question, setQuestion] = useState('');
   const [edited, setEdited] = useState<string | null>(null);
@@ -41,6 +41,8 @@ export function MatchAiCard({ build, title }: { build: (question: string) => str
   const glow = useRef(new Animated.Value(0)).current;
 
   const generated = useMemo(() => build(question), [build, question]);
+  const doubts = physical ? DOUBTS : DOUBTS.filter((d) => d.en !== 'Physical compatibility');
+  const topics = physical ? TOPICS : TOPICS.filter(([, en]) => en !== 'Physical');
   const prompt = edited ?? generated;
 
   useEffect(() => {
@@ -96,7 +98,7 @@ export function MatchAiCard({ build, title }: { build: (question: string) => str
       </Text>
 
       <View style={styles.topics}>
-        {TOPICS.map(([ta, en, I]) => (
+        {topics.map(([ta, en, I]) => (
           <View key={en} style={styles.topic}>
             <I size={12} color="#FFE9A8" />
             <Text style={styles.topicText}>{t(ta, en)}</Text>
@@ -107,7 +109,7 @@ export function MatchAiCard({ build, title }: { build: (question: string) => str
       <View style={styles.panel}>
         <Text style={styles.panelTitle}>{t('உங்கள் சந்தேகம் (விருப்பம்)', 'Your doubt (optional)')}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.doubtRow}>
-          {DOUBTS.map((d) => (
+          {doubts.map((d) => (
             <Pressable key={d.en} onPress={() => addDoubt(d)} style={styles.doubt} accessibilityRole="button">
               <Text style={styles.doubtText}>+ {t(d.ta, d.en)}</Text>
             </Pressable>
