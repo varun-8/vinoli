@@ -266,7 +266,6 @@ export const AI_FOCUS_QUESTIONS: Record<AiFocus, string> = Object.fromEntries(
   (Object.keys(TOPIC_SPECS) as AiFocus[]).map((k) => [k, topicPrompt(k)])
 ) as Record<AiFocus, string>;
 
-const pad2 = (n: number) => String(n).padStart(2, '0');
 const sign = (i: number) => RASIS[i].en;
 
 function fmtDate(iso: string): string {
