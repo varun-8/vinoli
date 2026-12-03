@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useRouter } from 'expo-router';
 import { Activity, CalendarDays, ChevronLeft, ChevronRight, Clock, Crown, Globe2, Grid, Hourglass, MapPin, Pencil, ScrollText, Star } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
-import { Card, Reveal, Segmented } from '../src/components/ui';
+import { Card, Reveal } from '../src/components/ui';
 import { PlanetsTab } from '../src/components/chart/PlanetsTab';
 import { DashaTab } from '../src/components/chart/DashaTab';
 import { StrengthsTab } from '../src/components/chart/StrengthsTab';
@@ -30,7 +30,7 @@ export default function JathagamDetail() {
   const router = useRouter();
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
   const [tab, setTab] = useState<Tab>('overview');
-  const [varga, setVarga] = useState<'D1' | 'D9'>('D1');
+  const [varga, setVarga] = useState('D1');
   const [nowMs] = useState(() => Date.now());
 
   const rel = RELATION_LABELS[activeInput.relation] || RELATION_LABELS.other;
@@ -100,18 +100,36 @@ export default function JathagamDetail() {
         {tab === 'charts' ? (
           <Reveal key="chart" distance={10}>
             <View style={{ gap: 16 }}>
-              <Segmented<'D1' | 'D9'> value={varga} onChange={setVarga} options={[{ id: 'D1', label: t('ராசி (D1)', 'Rasi (D1)') }, { id: 'D9', label: t('நவாம்சம் (D9)', 'Navamsa (D9)') }]} />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipStrip} style={{ marginHorizontal: -16 }}>
+                {chart.shodasavarga.map((v) => {
+                  const on = v.meta.code === varga;
+                  return (
+                    <Pressable
+                      key={v.meta.code}
+                      onPress={() => setVarga(v.meta.code)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      style={[styles.chip, { backgroundColor: on ? theme.accentBlue : theme.bgSurface, borderColor: on ? theme.accentBlue : theme.border }]}
+                    >
+                      <Text style={{ color: on ? '#FFF' : theme.textPrimary, fontSize: 13, fontWeight: '800' }}>{v.meta.code}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
               {vSel ? (
-                <MobileVedicChart
-                  key={varga}
-                  title={varga === 'D1' ? t('ராசி கட்டம் (D1)', 'Rasi Chart (D1)') : t('நவாம்ச கட்டம் (D9)', 'Navamsa Chart (D9)')}
-                  subtitle={`${t('லக்னம்', 'Lagna')}: ${L(chart.ascendant.ta, chart.ascendant.en)}`}
-                  centerTitle={varga}
-                  centerSub={L(chart.moonSign.ta, chart.moonSign.en)}
-                  lagnaSign={vSel.lagnaSign}
-                  positions={vSel.positions}
-                  placements={varga === 'D1' ? chart.placements : undefined}
-                />
+                <Reveal key={varga} distance={8} duration={260} style={{ gap: 12 }}>
+                  <MobileVedicChart
+                    title={`${vSel.meta.code} · ${L(vSel.meta.ta, vSel.meta.en)}`}
+                    subtitle={L(vSel.meta.domainTa, vSel.meta.domainEn)}
+                    centerTitle={activeInput.name}
+                    centerSub={`${L(chart.moonSign.ta, chart.moonSign.en)} · ${L(chart.nakshatra.ta, chart.nakshatra.en)}`}
+                    centerLines={[`${activeInput.date} · ${activeInput.time}`, activeInput.place]}
+                    lagnaDeg={varga === 'D1' ? chart.lagna.degFormatted : undefined}
+                    lagnaSign={vSel.lagnaSign}
+                    positions={vSel.positions}
+                    placements={varga === 'D1' ? chart.placements : undefined}
+                  />
+                </Reveal>
               ) : null}
               <Pressable onPress={() => router.push('/charts' as Href)} accessibilityRole="button" style={[styles.moreBtn, { backgroundColor: theme.accentBlueSoft }]}>
                 <Grid size={18} color={theme.accentBlue} />
@@ -228,6 +246,8 @@ const styles = StyleSheet.create({
   tabsScroll: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(128,128,128,0.25)' },
   tabs: { paddingHorizontal: 16, gap: 22 },
   tabBtn: { paddingTop: 10, gap: 8, alignItems: 'center' },
+  chipStrip: { gap: 8, paddingHorizontal: 16 },
+  chip: { borderWidth: 1, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 9, minWidth: 52, alignItems: 'center' },
   tabLine: { height: 3, borderRadius: 2, alignSelf: 'stretch' },
   moreBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, paddingHorizontal: 14, minHeight: 52 },
   container: { padding: 16, gap: 16 },

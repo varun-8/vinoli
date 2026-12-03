@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from './AppText';
 import Svg, { Circle, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
@@ -13,6 +13,10 @@ interface Props {
   subtitle?: string;
   centerTitle?: string;
   centerSub?: string;
+  /** Extra small lines shown inside the centre box (rasi · star, date, place). */
+  centerLines?: string[];
+  /** Lagna degree label shown in the lagna cell. */
+  lagnaDeg?: string;
   lagnaSign: number;
   positions: Record<string, number>;
   placements?: GrahaPlacement[];
@@ -60,6 +64,8 @@ interface BodyProps {
   theme: ThemePalette;
   centerTitle?: string;
   centerSub?: string;
+  centerLines?: string[];
+  lagnaDeg?: string;
   lagnaSign: number;
   styleMode: 'south' | 'north';
   bySign: Record<number, GrahaId[]>;
@@ -71,12 +77,14 @@ interface BodyProps {
 }
 
 /** The chart drawing itself, parameterised by a text scale so it can render small (card) or large (viewer). */
-function ChartBody({
+const ChartBody = memo(function ChartBody({
   scale: k,
   lang,
   theme,
   centerTitle,
   centerSub,
+  centerLines,
+  lagnaDeg,
   lagnaSign,
   styleMode,
   bySign,
@@ -132,10 +140,15 @@ function ChartBody({
                       </Text>
                     ) : null}
                     {centerSub ? (
-                      <Text numberOfLines={2} style={{ fontSize: 11.5 * k, textAlign: 'center', marginTop: 3, color: theme.textMuted }}>
+                      <Text numberOfLines={2} style={{ fontSize: 12 * k, fontWeight: '700', textAlign: 'center', marginTop: 3, color: theme.textPrimary }}>
                         {centerSub}
                       </Text>
                     ) : null}
+                    {centerLines?.map((ln, i) => (
+                      <Text key={i} numberOfLines={2} style={{ fontSize: 10.5 * k, textAlign: 'center', marginTop: 2, color: theme.textMuted }}>
+                        {ln}
+                      </Text>
+                    ))}
                   </View>
                 );
               }
@@ -164,7 +177,7 @@ function ChartBody({
                 {isLagna ? (
                   <Text style={[styles.lagnaTag, { color: '#FFF', fontSize: 7.5 * k }]}>ல</Text>
                 ) : null}
-                <Text style={{ fontSize: 10 * k, textAlign: 'right', fontWeight: '700', color: theme.textMuted }}>{house}</Text>
+                <Text style={{ fontSize: 10.5 * k, textAlign: 'right', fontWeight: '800', color: theme.textMuted }}>{house}</Text>
                 <View style={styles.grahaWrap}>
                   {grahas.map((gid) => {
                     const g = GRAHAS[gid];
@@ -181,18 +194,23 @@ function ChartBody({
                         hitSlop={4}
                         style={[styles.grahaBtn, sel && { backgroundColor: g.color + '26' }]}
                       >
-                        <Text style={{ fontSize: 13.5 * k, fontWeight: '800', color: g.color }}>
+                        <Text style={{ fontSize: 15 * k, fontWeight: '800', color: g.color }}>
                           {lang === 'ta' ? g.taShort : gid}
-                          {deg ? <Text style={{ fontSize: 9.5 * k, fontWeight: '500', color: theme.textMuted }}> {deg}</Text> : null}
+                          {deg ? <Text style={{ fontSize: 10 * k, fontWeight: '600', color: theme.textMuted }}> {deg}°</Text> : null}
                           {pl?.retrograde && gid !== 'Ra' && gid !== 'Ke' ? '℞' : ''}
                         </Text>
                       </Pressable>
                     );
                   })}
                 </View>
-                <Text style={{ fontSize: 8.5 * k, textAlign: 'right', fontWeight: '700', color: theme.textMuted }} numberOfLines={1}>
-                  {lang === 'ta' ? rasi.ta.slice(0, 4) : rasi.code}
-                </Text>
+                <View style={styles.cellFoot}>
+                  <Text style={{ fontSize: 10 * k, fontWeight: '800', color: theme.accentBlue }} numberOfLines={1}>
+                    {isLagna ? `ல${lagnaDeg ? ' ' + lagnaDeg : ''}` : ''}
+                  </Text>
+                  <Text style={{ fontSize: 8.5 * k, fontWeight: '700', color: theme.textMuted }} numberOfLines={1}>
+                    {lang === 'ta' ? rasi.ta.slice(0, 4) : rasi.code}
+                  </Text>
+                </View>
               </View>
             );
           })}
@@ -200,13 +218,15 @@ function ChartBody({
       ))}
     </View>
   );
-}
+});
 
 export function MobileVedicChart({
   title,
   subtitle,
   centerTitle,
   centerSub,
+  centerLines,
+  lagnaDeg,
   lagnaSign,
   positions,
   placements,
@@ -229,17 +249,23 @@ export function MobileVedicChart({
     if (gid !== 'La') setSelectedGraha(selectedGraha === gid ? null : gid);
   };
 
-  const placementMap = new Map<string, GrahaPlacement>();
-  placements?.forEach((p) => placementMap.set(p.id, p));
+  const placementMap = useMemo(() => {
+    const m = new Map<string, GrahaPlacement>();
+    placements?.forEach((p) => m.set(p.id, p));
+    return m;
+  }, [placements]);
 
   const selectedPlacement = selectedGraha ? placementMap.get(selectedGraha) : undefined;
-  const aspectedHouses = new Set<number>(selectedPlacement?.drishtiHouses || []);
+  const aspectedHouses = useMemo(() => new Set<number>(selectedPlacement?.drishtiHouses || []), [selectedPlacement]);
 
-  const bySign: Record<number, GrahaId[]> = {};
-  for (let i = 0; i < 12; i++) bySign[i] = [];
-  for (const [id, sign] of Object.entries(positions)) {
-    if (bySign[sign]) bySign[sign].push(id as GrahaId);
-  }
+  const bySign = useMemo(() => {
+    const out: Record<number, GrahaId[]> = {};
+    for (let i = 0; i < 12; i++) out[i] = [];
+    for (const [id, sign] of Object.entries(positions)) {
+      if (out[sign]) out[sign].push(id as GrahaId);
+    }
+    return out;
+  }, [positions]);
   const present = (Object.keys(positions) as GrahaId[]).filter((id) => GRAHAS[id]);
 
   const body = (scale: number, northSize: number) => (
@@ -249,6 +275,8 @@ export function MobileVedicChart({
       theme={theme}
       centerTitle={centerTitle}
       centerSub={centerSub}
+      centerLines={centerLines}
+      lagnaDeg={lagnaDeg}
       lagnaSign={lagnaSign}
       styleMode={styleMode}
       bySign={bySign}
@@ -299,6 +327,11 @@ export function MobileVedicChart({
 
         {body(1, 300)}
         {banner}
+        {placements ? (
+          <Text style={[styles.hintLine, { color: theme.textMuted }]}>
+            {t('கிரகத்தைத் தொட்டால் அதன் பார்வை ஒளிரும்', 'Tap a planet to see its drishti')}
+          </Text>
+        ) : null}
       </Pressable>
 
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)} statusBarTranslucent>
@@ -380,7 +413,9 @@ const styles = StyleSheet.create({
   centerBox: { position: 'absolute', left: '25%', top: 0, width: '50%', height: '200%', borderWidth: 0.5, justifyContent: 'center', alignItems: 'center', padding: 8, zIndex: 2 },
   lagnaCorner: { position: 'absolute', top: 0, left: 0, width: 0, height: 0, borderRightColor: 'transparent' },
   lagnaTag: { position: 'absolute', top: 0, left: 2, fontWeight: '800', zIndex: 3 },
-  grahaWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
+  grahaWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, flexShrink: 1 },
+  cellFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  hintLine: { fontSize: 11.5, fontWeight: '600', textAlign: 'center', marginTop: 10 },
   grahaBtn: { paddingHorizontal: 2, borderRadius: 6 },
   northWrap: { borderWidth: 1, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   drishtiBanner: { marginTop: 10, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },

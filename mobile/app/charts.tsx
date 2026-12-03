@@ -125,10 +125,12 @@ export default function DedicatedChartsScreen() {
         {/* Chart */}
         <Reveal key={`${selectedCode}-${styleMode}-${filterMode}`} distance={12} duration={320} style={{ gap: 14 }}>
           <MobileVedicChart
-            title={L(activeVarga.meta.ta, `${activeVarga.meta.en} (${activeVarga.meta.code})`)}
+            title={`${activeVarga.meta.code} · ${L(activeVarga.meta.ta, activeVarga.meta.en)}`}
             subtitle={L(activeVarga.meta.domainTa, activeVarga.meta.domainEn)}
-            centerTitle={activeVarga.meta.code}
-            centerSub={L(activeVarga.meta.ta, activeVarga.meta.en)}
+            centerTitle={chart.input.name}
+            centerSub={`${L(chart.moonSign.ta, chart.moonSign.en)} · ${L(chart.nakshatra.ta, chart.nakshatra.en)}`}
+            centerLines={[`${chart.input.date} · ${chart.input.time}`, chart.input.place]}
+            lagnaDeg={activeVarga.meta.code === 'D1' ? chart.lagna.degFormatted : undefined}
             lagnaSign={activeVarga.lagnaSign}
             positions={activeVarga.positions}
             placements={activeVarga.meta.code === 'D1' ? chart.placements : undefined}
