@@ -10,6 +10,7 @@ import { Reveal } from '../../src/components/ui';
 import { CalendarHeader } from '../../src/components/calendar/CalendarHeader';
 import { DayGrid } from '../../src/components/calendar/DayGrid';
 import { DaySummary } from '../../src/components/calendar/DaySummary';
+import { ShubhaMuhurtham } from '../../src/components/calendar/ShubhaMuhurtham';
 import { DaySheet } from '../../src/components/calendar/DaySheet';
 import { DayData, MonthCell, VRATAM_META, VratamType, localDateStr, pad } from '../../src/components/calendar/meta';
 
@@ -138,6 +139,10 @@ export default function TamilCalendarScreen() {
 
         <Reveal key={`sum-${selectedDate}`} distance={12} duration={320}>
           <DaySummary day={day} onPress={() => setSheetOpen(true)} />
+        </Reveal>
+
+        <Reveal key={`shubha-${year}-${month}`} delay={60} distance={10} duration={320}>
+          <ShubhaMuhurtham year={year} month={month} onOpenDay={openDay} />
         </Reveal>
       </ScrollView>
 

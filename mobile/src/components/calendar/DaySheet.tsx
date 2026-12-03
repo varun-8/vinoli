@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -19,6 +19,8 @@ import {
 import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
 import { DayData, VRATAM_EMOJI, VratamType } from './meta';
+import { SHUBHA_ACTIVITIES, useRatingMeta } from './ShubhaMuhurtham';
+import { findMuhurthamDays, MUHURTHAM_RULES } from '../../vedic/muhurtham';
 
 type IconType = React.ComponentType<{ size?: number; color?: string }>;
 
@@ -67,6 +69,20 @@ export function DaySheet({ visible, onClose, day }: { visible: boolean; onClose:
   const { lang, theme, t } = useVinnoli();
   const insets = useSafeAreaInsets();
   const { panchangam: p, extras, tara, chandraAlert, holidays, meta, dateStr, details: dt } = day;
+
+  const { location, chart } = useVinnoli();
+  const ratingMeta = useRatingMeta();
+  const shubha = useMemo(
+    () =>
+      visible
+        ? SHUBHA_ACTIVITIES.map(({ id, icon }) => ({
+            id,
+            icon,
+            res: findMuhurthamDays(id, dateStr, 1, location.lat, location.lng, location.timezone, chart.moonSign.index, chart.nakshatra.index)[0],
+          }))
+        : [],
+    [visible, dateStr, location.lat, location.lng, location.timezone, chart.moonSign.index, chart.nakshatra.index]
+  );
 
   const sheetY = useRef(new Animated.Value(900)).current;
   const closeRef = useRef(onClose);
@@ -136,6 +152,31 @@ export function DaySheet({ visible, onClose, day }: { visible: boolean; onClose:
             contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
             showsVerticalScrollIndicator={false}
           >
+            {shubha.length ? (
+              <SheetCard icon={Sparkles} iconColor={theme.green} title={t('சுப முகூர்த்தம்', 'Shubha Muhurtham')}>
+                <View style={{ gap: 12 }}>
+                  {shubha.map(({ id, icon: Icon, res }) => {
+                    const rm = ratingMeta(res.rating);
+                    const note = lang === 'ta' ? (res.rating === 'avoid' || res.rating === 'fair' ? res.cautionTa[0] : res.goodTa[0]) : res.rating === 'avoid' || res.rating === 'fair' ? res.cautionEn[0] : res.goodEn[0];
+                    return (
+                      <View key={id} style={styles.shubhaRow}>
+                        <View style={[styles.shubhaIcon, { backgroundColor: rm.soft }]}>
+                          <Icon size={17} color={rm.color} strokeWidth={2.3} />
+                        </View>
+                        <View style={{ flex: 1, gap: 1 }}>
+                          <Text style={[styles.kvValue, { color: theme.textPrimary }]}>{lang === 'ta' ? MUHURTHAM_RULES[id].nameTa : MUHURTHAM_RULES[id].nameEn}</Text>
+                          {note ? <Text style={[styles.sText, { color: theme.textMuted }]} numberOfLines={2}>{note}</Text> : null}
+                        </View>
+                        <View style={[styles.pill, { backgroundColor: rm.soft }]}>
+                          <Text style={{ fontSize: 12, fontWeight: '800', color: rm.color }}>{lang === 'ta' ? rm.ta : rm.en}</Text>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              </SheetCard>
+            ) : null}
+
             <SheetCard icon={Sparkles} iconColor={theme.accentBlue} title={t('பஞ்சாங்கம்', 'Panchangam')}>
               <View style={{ gap: 14 }}>
                 <KV label={t('வாரம்', 'Vaaram')} value={p.vara.ta} />
@@ -270,6 +311,8 @@ export function DaySheet({ visible, onClose, day }: { visible: boolean; onClose:
 }
 
 const styles = StyleSheet.create({
+  shubhaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  shubhaIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   sheet: { height: '92%', borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden' },
   grabArea: { alignItems: 'center', paddingTop: 10, paddingBottom: 6 },
