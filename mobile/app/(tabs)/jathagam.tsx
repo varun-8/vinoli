@@ -155,6 +155,9 @@ export default function JathagamScreen() {
                   >
                     {p.name.split(' ')[0]}
                   </Text>
+                  <Text style={[styles.switchRel, { color: theme.textMuted }]} numberOfLines={1}>
+                    {L((RELATION_LABELS[p.relation] || RELATION_LABELS.other).ta.split(' ')[0], (RELATION_LABELS[p.relation] || RELATION_LABELS.other).en)}
+                  </Text>
                 </Pressable>
               );
             })}
@@ -350,6 +353,7 @@ const styles = StyleSheet.create({
   switcher: { paddingHorizontal: 16, gap: 14 },
   switchItem: { alignItems: 'center', gap: 6, width: 62 },
   ring: { width: 62, height: 62, borderRadius: 31, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  switchRel: { fontSize: 10.5, fontWeight: '600', marginTop: -2 },
   switchAvatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   switchInitial: { fontSize: 20, fontWeight: '800' },
   switchName: { fontSize: 12, maxWidth: 62, textAlign: 'center' },

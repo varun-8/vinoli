@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useRouter } from 'expo-router';
 import {
   BarChart3,
@@ -11,14 +12,16 @@ import {
   Compass,
   HeartHandshake,
   Landmark,
+  ChevronRight,
   MapPin,
-  Moon,
+  Settings,
   Sparkles,
-  Sun,
+  Sunrise,
   Users,
 } from 'lucide-react-native';
 import { RELATION_LABELS, SavedProfile, TileKey, useVinnoli } from '../../src/context/AppContext';
 import { castBirthChart } from '../../src/vedic/chart';
+import { computePanchangam } from '../../src/vedic/panchangam';
 import { PressScale, Reveal } from '../../src/components/ui';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
@@ -33,7 +36,7 @@ interface Tile {
 
 // Vivid tiles with a darker "raised" bottom edge
 const TILES: Tile[] = [
-  { ta: 'ஜாதகம்', en: 'Jathagam', icon: Sparkles, route: '/charts', tone: 'blue' },
+  { ta: 'ஜாதகம்', en: 'Jathagam', icon: Sparkles, route: '/jathagam-detail', tone: 'blue' },
   { ta: 'நாட்காட்டி', en: 'Calendar', icon: CalendarDays, route: '/(tabs)/calendar', tone: 'orange' },
   { ta: 'முகூர்த்தம்', en: 'Muhurtham', icon: CalendarCheck, route: '/muhurtham', tone: 'purple' },
   { ta: 'பஞ்சாங்கம்', en: 'Almanac', icon: Calendar, route: '/(tabs)/panchangam', tone: 'green' },
@@ -45,8 +48,7 @@ const TILES: Tile[] = [
 ];
 
 export default function HomeScreen() {
-  const { lang, setLang, dark, toggleDark, theme, t, location, openLocationPicker, activeInput, savedProfiles, selectProfile } =
-    useVinnoli();
+  const { lang, theme, t, location, openLocationPicker, activeInput, savedProfiles, selectProfile } = useVinnoli();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -56,6 +58,21 @@ export default function HomeScreen() {
   // measure the real grid width so the 3 columns always fit exactly, whatever the screen
   const [gridW, setGridW] = useState(0);
   const tileW = Math.floor(((gridW || width - pad * 2) - gap * 2) / 3);
+
+  // Today's almanac highlights for the current location
+  const today = useMemo(() => {
+    const d = new Date();
+    const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    try {
+      return computePanchangam(ds, location.lat, location.lng, location.timezone);
+    } catch {
+      return null;
+    }
+  }, [location.lat, location.lng, location.timezone]);
+  const greeting = (() => {
+    const h = new Date().getHours();
+    return h < 12 ? t('காலை வணக்கம்', 'Good morning') : h < 17 ? t('மதிய வணக்கம்', 'Good afternoon') : t('மாலை வணக்கம்', 'Good evening');
+  })();
 
   // Moon / Lagna for the recent charts (computed once per list)
   const recent = useMemo(() => {
@@ -81,39 +98,65 @@ export default function HomeScreen() {
         {/* Header */}
         <Reveal>
           <View style={styles.topRow}>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[styles.greet, { color: theme.textMuted }]} numberOfLines={1}>
+                {greeting}, {activeInput.name.split(' ')[0]}
+              </Text>
               <Text style={[styles.brand, { color: theme.accentBlue }]}>{t('விண்ணொளி', 'Vinnoli')}</Text>
             </View>
-            <Pressable
-              onPress={openLocationPicker}
+            <PressScale
+              onPress={() => router.push('/settings' as Href)}
+              scaleTo={0.92}
+              accessibilityRole="button"
+              accessibilityLabel={t('அமைப்புகள்', 'Settings')}
               style={[styles.circleBtn, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}
-              hitSlop={4}
-              accessibilityRole="button"
-              accessibilityLabel={t('இடத்தை மாற்று', 'Change location')}
             >
-              <MapPin size={16} color={theme.accentBlue} />
-            </Pressable>
-            <Pressable
-              onPress={() => setLang(lang === 'ta' ? 'en' : 'ta')}
-              style={[styles.pillBtn, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}
-              accessibilityRole="button"
-              accessibilityLabel={t('மொழியை மாற்று', 'Switch language')}
-            >
-              <Text style={[styles.pillText, { color: theme.accentBlue }]}>{lang === 'ta' ? 'EN' : 'த'}</Text>
-            </Pressable>
-            <Pressable
-              onPress={toggleDark}
-              style={[styles.circleBtn, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}
-              accessibilityRole="button"
-              accessibilityLabel={dark ? t('ஒளி நிலை', 'Switch to light mode') : t('இருள் நிலை', 'Switch to dark mode')}
-            >
-              {dark ? <Sun size={16} color={theme.textPrimary} /> : <Moon size={16} color={theme.textPrimary} />}
-            </Pressable>
+              <Settings size={19} color={theme.textPrimary} strokeWidth={2.2} />
+            </PressScale>
           </View>
-          <Text style={[styles.locLine, { color: theme.textMuted }]} numberOfLines={1}>
-            {location.label}
-          </Text>
+          <Pressable
+            onPress={openLocationPicker}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={t('இடத்தை மாற்று', 'Change location')}
+            style={[styles.locChip, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}
+          >
+            <MapPin size={13} color={theme.accentBlue} />
+            <Text style={[styles.locLine, { color: theme.textPrimary }]} numberOfLines={1}>
+              {location.label}
+            </Text>
+            <ChevronRight size={13} color={theme.textMuted} />
+          </Pressable>
         </Reveal>
+
+        {/* Today */}
+        {today ? (
+          <Reveal delay={30}>
+            <PressScale onPress={() => router.push('/(tabs)/calendar' as Href)} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={t('இன்றைய பஞ்சாங்கம்', "Today's almanac")}>
+              <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.today}>
+                <View style={styles.todayHead}>
+                  <Sunrise size={16} color="rgba(255,255,255,0.85)" />
+                  <Text style={styles.todayCap}>{t('இன்று', 'TODAY')} · {lang === 'ta' ? today.vara.ta : today.vara.en}</Text>
+                  <View style={{ flex: 1 }} />
+                  <ChevronRight size={16} color="rgba(255,255,255,0.85)" />
+                </View>
+                <Text style={styles.todayMain} numberOfLines={1}>
+                  {lang === 'ta' ? today.tithi.ta : today.tithi.en} · {lang === 'ta' ? today.nakshatra.ta : today.nakshatra.en}
+                </Text>
+                <View style={styles.todayRow}>
+                  <View style={styles.todayPill}>
+                    <Text style={styles.todayKey}>{t('ராகு காலம்', 'Rahu Kalam')}</Text>
+                    <Text style={styles.todayVal}>{today.rahuKalam.start} – {today.rahuKalam.end}</Text>
+                  </View>
+                  <View style={styles.todayPill}>
+                    <Text style={styles.todayKey}>{t('அபிஜித்', 'Abhijit')}</Text>
+                    <Text style={styles.todayVal}>{today.abhijit.start} – {today.abhijit.end}</Text>
+                  </View>
+                </View>
+              </LinearGradient>
+            </PressScale>
+          </Reveal>
+        ) : null}
 
         {/* Tiles */}
         <View style={[styles.grid, { columnGap: gap, rowGap: gap }]} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
@@ -163,7 +206,10 @@ export default function HomeScreen() {
                 lagna={lagna}
                 active={active}
                 relLabel={lang === 'ta' ? rel.ta.split(' ')[0] : rel.en}
-                onPress={() => selectProfile(p)}
+                onPress={() => {
+                  selectProfile(p);
+                  router.push('/jathagam-detail' as Href);
+                }}
               />
             );
           })}
@@ -200,7 +246,7 @@ function ProfileCard({
         <View style={styles.pTop}>
           <View style={[styles.pBadge, { backgroundColor: active ? theme.accentBlueSoft : theme.bgSubtle }]}>
             <Text style={[styles.pBadgeText, { color: active ? theme.accentBlue : theme.textMuted }]}>
-              {active ? t('செயலில்', 'Active') : relLabel}
+              {active ? `${t('செயலில்', 'Active')} · ${relLabel}` : relLabel}
             </Text>
           </View>
         </View>
@@ -230,11 +276,19 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   container: { paddingTop: 12, gap: 20 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  greet: { fontSize: 13, fontWeight: '600' },
   brand: { fontSize: 32, fontWeight: '800', letterSpacing: -0.8 },
-  locLine: { fontSize: 12, fontWeight: '500', marginTop: 2 },
+  locChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7, marginTop: 10, maxWidth: '100%' },
+  locLine: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  today: { borderRadius: 26, padding: 16, gap: 10 },
+  todayHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  todayCap: { color: 'rgba(255,255,255,0.82)', fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
+  todayMain: { color: '#FFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
+  todayRow: { flexDirection: 'row', gap: 8 },
+  todayPill: { flex: 1, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 11, gap: 2 },
+  todayKey: { color: 'rgba(255,255,255,0.7)', fontSize: 10.5, fontWeight: '700' },
+  todayVal: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
   circleBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  pillBtn: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 14, height: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
-  pillText: { fontSize: 13, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   tileEdge: { borderRadius: 24 },
   tile: { flex: 1, borderRadius: 24, marginBottom: 5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, paddingTop: 6 },
