@@ -4,9 +4,9 @@ import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useRouter } from 'expo-router';
-import { Activity, CalendarDays, ChevronLeft, ChevronRight, Clock, Crown, Globe2, Grid, Hourglass, MapPin, Pencil, ScrollText, Star } from 'lucide-react-native';
+import { Activity, CalendarDays, ChevronLeft, ChevronRight, Clock, Crown, Globe2, Grid, Hourglass, LayoutDashboard, MapPin, Moon, Orbit, Pencil, ScrollText, Sparkles, Star, TrendingUp } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
-import { Card, Reveal } from '../src/components/ui';
+import { Card, PressScale, Reveal } from '../src/components/ui';
 import { PlanetsTab } from '../src/components/chart/PlanetsTab';
 import { DashaTab } from '../src/components/chart/DashaTab';
 import { StrengthsTab } from '../src/components/chart/StrengthsTab';
@@ -50,6 +50,25 @@ export default function JathagamDetail() {
     { icon: ScrollText, color: theme.indigo, label: t('யோகங்கள் / தோஷங்கள்', 'Yogas & doshas'), value: String(yogaCount), sub: t('கண்டறியப்பட்டவை', 'detected') },
   ];
 
+  const presentYogas = chart.yogas.filter((y) => y.present);
+  const big3: { icon: IconType; label: string; value: string }[] = [
+    { icon: Sparkles, label: t('லக்னம்', 'Lagna'), value: L(chart.ascendant.ta, chart.ascendant.en) },
+    { icon: Moon, label: t('ராசி', 'Rasi'), value: L(chart.moonSign.ta, chart.moonSign.en) },
+    { icon: Star, label: t('நட்சத்திரம்', 'Star'), value: L(chart.nakshatra.ta, chart.nakshatra.en) },
+  ];
+  const birthRows: { icon: IconType; color: string; label: string; value: string; sub?: string }[] = [
+    { icon: CalendarDays, color: theme.accentBlue, label: t('பிறந்த தேதி', 'Date of birth'), value: activeInput.date },
+    { icon: Clock, color: theme.gold, label: t('பிறந்த நேரம்', 'Time of birth'), value: activeInput.time },
+    {
+      icon: MapPin,
+      color: theme.rose,
+      label: t('பிறந்த ஊர்', 'Birth place'),
+      value: activeInput.place,
+      sub: `${activeInput.lat.toFixed(3)}°, ${activeInput.lng.toFixed(3)}° · ${activeInput.timezone}`,
+    },
+    { icon: Globe2, color: theme.indigo, label: t('அயனாம்சம்', 'Ayanamsa'), value: (activeInput.ayanamsa || 'lahiri').toUpperCase() },
+  ];
+
   const dm = chart.dasha.currentMahadasha;
   const dashaProgress = Math.min(1, Math.max(0, (nowMs - Date.parse(dm.startIso)) / (Date.parse(dm.endIso) - Date.parse(dm.startIso))));
 
@@ -80,18 +99,24 @@ export default function JathagamDetail() {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}>
         {([
-          ['overview', t('கண்ணோட்டம்', 'Overview')],
-          ['planets', t('கிரகங்கள்', 'Planets')],
-          ['dasha', t('தசை', 'Dasha')],
-          ['strengths', t('பலங்கள்', 'Strengths')],
-          ['charts', t('கட்டங்கள்', 'Charts')],
-        ] as [Tab, string][]).map(([id, label]) => {
+          ['overview', t('கண்ணோட்டம்', 'Overview'), LayoutDashboard],
+          ['planets', t('கிரகங்கள்', 'Planets'), Orbit],
+          ['dasha', t('தசை', 'Dasha'), Hourglass],
+          ['strengths', t('பலங்கள்', 'Strengths'), TrendingUp],
+          ['charts', t('கட்டங்கள்', 'Charts'), Grid],
+        ] as [Tab, string, IconType][]).map(([id, label, Icon]) => {
           const on = tab === id;
           return (
-            <Pressable key={id} onPress={() => setTab(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={styles.tabBtn}>
-              <Text style={{ color: on ? theme.accentBlue : theme.textMuted, fontSize: 14.5, fontWeight: on ? '800' : '600' }}>{label}</Text>
-              <View style={[styles.tabLine, { backgroundColor: on ? theme.accentBlue : 'transparent' }]} />
-            </Pressable>
+            <PressScale
+              key={id}
+              onPress={() => setTab(id)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              style={[styles.tabBtn, { backgroundColor: on ? theme.accentBlue : theme.bgSurface, borderColor: on ? theme.accentBlue : theme.border }]}
+            >
+              <Icon size={15} color={on ? '#FFF' : theme.textMuted} strokeWidth={2.4} />
+              <Text style={{ color: on ? '#FFF' : theme.textPrimary, fontSize: 13.5, fontWeight: '800' }}>{label}</Text>
+            </PressScale>
           );
         })}
       </ScrollView>
@@ -141,92 +166,118 @@ export default function JathagamDetail() {
         ) : null}
 
         {tab === 'overview' ? (
-          <Reveal key="overview" distance={10}>
-            <View style={{ gap: 16 }}>
-              <View style={styles.hlGrid}>
-                {highlights.map((h) => (
-                  <Card key={h.label} style={styles.hlCard}>
-                    <Badge icon={h.icon} color={h.color} />
-                    <Text style={[styles.hlLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                      {h.label}
+          <Reveal key="overview" distance={10} style={{ gap: 16 }}>
+            <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+              <View style={styles.heroTop}>
+                <View style={styles.heroAvatar}>
+                  <Text style={styles.heroInitial}>{(activeInput.name || '?').trim().charAt(0).toUpperCase()}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.heroName} numberOfLines={1}>
+                    {activeInput.name}
+                  </Text>
+                  <Text style={styles.heroRel} numberOfLines={1}>
+                    {L(rel.ta, rel.en)} · {activeInput.date} · {activeInput.time}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.big3}>
+                {big3.map((b3) => (
+                  <View key={b3.label} style={styles.big3Cell}>
+                    <b3.icon size={15} color="rgba(255,255,255,0.85)" />
+                    <Text style={styles.big3Label}>{b3.label}</Text>
+                    <Text style={styles.big3Value} numberOfLines={1} adjustsFontSizeToFit>
+                      {b3.value}
                     </Text>
-                    <Text style={[styles.hlValue, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
-                      {h.value}
-                    </Text>
-                    <Text style={[styles.hlSub, { color: theme.textMuted }]} numberOfLines={1}>
-                      {h.sub}
-                    </Text>
-                  </Card>
+                  </View>
                 ))}
               </View>
+            </LinearGradient>
 
-              <Text style={[styles.label, { color: theme.textMuted }]}>{t('நடப்பு தசை', 'CURRENT DASHA')}</Text>
-              <Card style={styles.dashaCard}>
-                <View style={styles.dashaTop}>
-                  <Badge icon={Hourglass} color={theme.green} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{t('மகா தசை', 'Mahadasha')}</Text>
-                    <Text style={[styles.dashaLord, { color: theme.textPrimary }]}>{L(dm.lordTa, dm.lordEn)}</Text>
-                  </View>
-                  <View style={[styles.pill, { backgroundColor: theme.accentBlueSoft }]}>
-                    <Text style={{ color: theme.accentBlue, fontSize: 12, fontWeight: '800' }}>
-                      {t('புக்தி', 'Bhukti')}: {L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn)}
-                    </Text>
-                  </View>
-                </View>
-                <View style={[styles.track, { backgroundColor: theme.bgSubtle }]}>
-                  <LinearGradient colors={theme.gradientSuccess} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fill, { width: `${Math.round(dashaProgress * 100)}%` }]} />
-                </View>
-                <View style={styles.dashaDates}>
-                  <Text style={[styles.coords, { color: theme.textMuted }]}>{dm.startIso.slice(0, 10)}</Text>
-                  <Text style={[styles.coords, { color: theme.textPrimary, fontWeight: '800' }]}>{Math.round(dashaProgress * 100)}%</Text>
-                  <Text style={[styles.coords, { color: theme.textMuted }]}>{dm.endIso.slice(0, 10)}</Text>
-                </View>
-              </Card>
+            <View style={styles.hlGrid}>
+              {highlights.map((h) => (
+                <Card key={h.label} style={styles.hlCard}>
+                  <Badge icon={h.icon} color={h.color} />
+                  <Text style={[styles.hlLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                    {h.label}
+                  </Text>
+                  <Text style={[styles.hlValue, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+                    {h.value}
+                  </Text>
+                  <Text style={[styles.hlSub, { color: theme.textMuted }]} numberOfLines={1}>
+                    {h.sub}
+                  </Text>
+                </Card>
+              ))}
             </View>
-          </Reveal>
-        ) : null}
 
-        {tab === 'overview' ? (
-          <Reveal key="birth" distance={10}>
-            <View style={{ gap: 10 }}>
-              <View style={styles.tileRow}>
-                <Card style={styles.tile}>
-                  <Badge icon={CalendarDays} color={theme.accentBlue} />
-                  <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{t('பிறந்த தேதி', 'Date of birth')}</Text>
-                  <Text style={[styles.tileValue, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
-                    {activeInput.date}
-                  </Text>
-                </Card>
-                <Card style={styles.tile}>
-                  <Badge icon={Clock} color={theme.gold} />
-                  <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{t('பிறந்த நேரம்', 'Time of birth')}</Text>
-                  <Text style={[styles.tileValue, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
-                    {activeInput.time}
-                  </Text>
-                </Card>
-              </View>
-              <Card style={styles.placeCard}>
-                <Badge icon={MapPin} color={theme.rose} />
+            <Text style={[styles.label, { color: theme.textMuted }]}>{t('நடப்பு தசை', 'CURRENT DASHA')}</Text>
+            <Card style={styles.dashaCard}>
+              <View style={styles.dashaTop}>
+                <Badge icon={Hourglass} color={theme.green} />
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{t('பிறந்த ஊர்', 'Birth place')}</Text>
-                  <Text style={[styles.detailValue, { color: theme.textPrimary }]} numberOfLines={2}>
-                    {activeInput.place}
-                  </Text>
-                  <Text style={[styles.coords, { color: theme.textMuted }]}>
-                    {activeInput.lat.toFixed(3)}°, {activeInput.lng.toFixed(3)}° · {activeInput.timezone}
-                  </Text>
+                  <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{t('மகா தசை', 'Mahadasha')}</Text>
+                  <Text style={[styles.dashaLord, { color: theme.textPrimary }]}>{L(dm.lordTa, dm.lordEn)}</Text>
                 </View>
-              </Card>
-              <View style={styles.footerRow}>
-                <View style={[styles.pill, { backgroundColor: theme.bgSubtle }]}>
-                  <Globe2 size={13} color={theme.textMuted} />
-                  <Text style={{ color: theme.textMuted, fontSize: 12, fontWeight: '700' }}>
-                    {t('அயனாம்சம்', 'Ayanamsa')}: {(activeInput.ayanamsa || 'lahiri').toUpperCase()}
+                <View style={[styles.pill, { backgroundColor: theme.accentBlueSoft }]}>
+                  <Text style={{ color: theme.accentBlue, fontSize: 12, fontWeight: '800' }}>
+                    {t('புக்தி', 'Bhukti')}: {L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn)}
                   </Text>
                 </View>
               </View>
-            </View>
+              <View style={[styles.track, { backgroundColor: theme.bgSubtle }]}>
+                <LinearGradient colors={theme.gradientSuccess} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fill, { width: `${Math.round(dashaProgress * 100)}%` }]} />
+              </View>
+              <View style={styles.dashaDates}>
+                <Text style={[styles.coords, { color: theme.textMuted }]}>{dm.startIso.slice(0, 10)}</Text>
+                <Text style={[styles.coords, { color: theme.textPrimary, fontWeight: '800' }]}>{Math.round(dashaProgress * 100)}%</Text>
+                <Text style={[styles.coords, { color: theme.textMuted }]}>{dm.endIso.slice(0, 10)}</Text>
+              </View>
+            </Card>
+
+            {presentYogas.length ? (
+              <>
+                <Text style={[styles.label, { color: theme.textMuted }]}>{t('யோகங்கள் & தோஷங்கள்', 'YOGAS & DOSHAS')}</Text>
+                <Card style={{ overflow: 'hidden' }}>
+                  {presentYogas.map((y, i) => {
+                    const bad = y.category === 'Dosha' || y.category === 'Combustion';
+                    const tone = bad ? theme.rose : theme.green;
+                    return (
+                      <View key={y.id} style={[styles.yogaRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
+                        <View style={[styles.yogaBar, { backgroundColor: tone }]} />
+                        <View style={{ flex: 1, gap: 3 }}>
+                          <View style={styles.yogaHead}>
+                            <Text style={[styles.yogaName, { color: theme.textPrimary }]} numberOfLines={1}>
+                              {L(y.nameTa, y.nameEn)}
+                            </Text>
+                            <View style={[styles.pill, { backgroundColor: bad ? theme.roseSoft : theme.greenSoft, paddingVertical: 3, paddingHorizontal: 9 }]}>
+                              <Text style={{ color: tone, fontSize: 10.5, fontWeight: '800' }}>{bad ? t('கவனம்', 'Watch') : t('நன்மை', 'Boon')}</Text>
+                            </View>
+                          </View>
+                          <Text style={[styles.yogaDesc, { color: theme.textMuted }]}>{L(y.descriptionTa, y.descriptionEn)}</Text>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </Card>
+              </>
+            ) : null}
+
+            <Text style={[styles.label, { color: theme.textMuted }]}>{t('பிறப்பு விவரங்கள்', 'BIRTH DETAILS')}</Text>
+            <Card style={{ overflow: 'hidden' }}>
+              {birthRows.map((r, i) => (
+                <View key={r.label} style={[styles.bRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
+                  <Badge icon={r.icon} color={r.color} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{r.label}</Text>
+                    <Text style={[styles.detailValue, { color: theme.textPrimary }]} numberOfLines={2}>
+                      {r.value}
+                    </Text>
+                    {r.sub ? <Text style={[styles.coords, { color: theme.textMuted }]}>{r.sub}</Text> : null}
+                  </View>
+                </View>
+              ))}
+            </Card>
           </Reveal>
         ) : null}
         {tab === 'planets' ? <PlanetsTab /> : null}
@@ -243,12 +294,27 @@ const styles = StyleSheet.create({
   barBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
   barTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
   barSub: { fontSize: 12, fontWeight: '600', marginTop: 1 },
-  tabsScroll: { flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(128,128,128,0.25)' },
-  tabs: { paddingHorizontal: 16, gap: 22 },
-  tabBtn: { paddingTop: 10, gap: 8, alignItems: 'center' },
+  tabsScroll: { flexGrow: 0 },
+  tabs: { paddingHorizontal: 16, paddingVertical: 8, gap: 8 },
+  tabBtn: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 99, paddingHorizontal: 15, paddingVertical: 9 },
   chipStrip: { gap: 8, paddingHorizontal: 16 },
   chip: { borderWidth: 1, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 9, minWidth: 52, alignItems: 'center' },
-  tabLine: { height: 3, borderRadius: 2, alignSelf: 'stretch' },
+  hero: { borderRadius: 28, padding: 18, gap: 16, overflow: 'hidden' },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  heroAvatar: { width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  heroInitial: { color: '#FFF', fontSize: 22, fontWeight: '800' },
+  heroName: { color: '#FFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
+  heroRel: { color: 'rgba(255,255,255,0.8)', fontSize: 12.5, fontWeight: '600', marginTop: 2 },
+  big3: { flexDirection: 'row', gap: 8 },
+  big3Cell: { flex: 1, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 11, gap: 3 },
+  big3Label: { color: 'rgba(255,255,255,0.72)', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.4 },
+  big3Value: { color: '#FFF', fontSize: 15, fontWeight: '800' },
+  yogaRow: { flexDirection: 'row', gap: 12, padding: 14 },
+  yogaBar: { width: 4, borderRadius: 2 },
+  yogaHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  yogaName: { fontSize: 14.5, fontWeight: '800', flex: 1 },
+  yogaDesc: { fontSize: 12.5, lineHeight: 19 },
+  bRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   moreBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, paddingHorizontal: 14, minHeight: 52 },
   container: { padding: 16, gap: 16 },
   label: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8 },
@@ -257,10 +323,6 @@ const styles = StyleSheet.create({
   hlLabel: { fontSize: 11.5, fontWeight: '700', marginTop: 6 },
   hlValue: { fontSize: 18, fontWeight: '800' },
   hlSub: { fontSize: 11.5, fontWeight: '500' },
-  tileRow: { flexDirection: 'row', gap: 10 },
-  tile: { flex: 1, padding: 14, gap: 6 },
-  tileValue: { fontSize: 17, fontWeight: '800' },
-  placeCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   badge: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   detailLabel: { fontSize: 11.5, fontWeight: '700' },
   detailValue: { fontSize: 14.5, fontWeight: '800', marginTop: 2 },
@@ -272,5 +334,4 @@ const styles = StyleSheet.create({
   track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4 },
   dashaDates: { flexDirection: 'row', justifyContent: 'space-between' },
-  footerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginTop: 6 },
 });

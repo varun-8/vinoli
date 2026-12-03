@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { LayoutAnimation, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../AppText';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronDown } from 'lucide-react-native';
@@ -70,7 +70,10 @@ export function DashaTab() {
           return (
             <View key={m.startIso} style={i > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border } : undefined}>
               <Pressable
-                onPress={() => setOpenM(openedM ? null : m.startIso)}
+                onPress={() => {
+                  LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                  setOpenM(openedM ? null : m.startIso);
+                }}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: openedM }}
                 style={[styles.row, now && { backgroundColor: theme.accentBlueSoft }]}
@@ -96,7 +99,10 @@ export function DashaTab() {
                     const bNow = isNow(b);
                     return (
                       <View key={b.startIso}>
-                        <Pressable onPress={() => setOpenB(openedB ? null : b.startIso)} accessibilityRole="button" style={[styles.row, styles.rowB, bNow && { backgroundColor: theme.accentBlueSoft }]}>
+                        <Pressable onPress={() => {
+                          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                          setOpenB(openedB ? null : b.startIso);
+                        }} accessibilityRole="button" style={[styles.row, styles.rowB, bNow && { backgroundColor: theme.accentBlueSoft }]}>
                           <View style={[styles.dotS, { backgroundColor: color(b) + '26' }]}>
                             <Text style={{ color: color(b), fontSize: 11, fontWeight: '800' }}>{GRAHAS[b.lord].taShort}</Text>
                           </View>

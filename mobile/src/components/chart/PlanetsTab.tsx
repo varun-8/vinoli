@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
 import { GRAHAS, NAKSHATRAS } from '../../vedic/constants';
+import { Reveal } from '../ui';
 import { dms } from './parts';
 
 /** Planet position cards: sign, exact degree, dignity, nakshatra pada and its lord. */
@@ -34,7 +35,7 @@ export function PlanetsTab() {
   ].filter((c) => c.n > 0);
 
   return (
-    <View style={{ gap: 14 }}>
+    <Reveal style={{ gap: 14 }}>
       <Text style={[styles.h, { color: theme.textPrimary }]}>{t('கிரக நிலைகள்', 'Planetary positions')}</Text>
       {chips.length ? (
         <View style={styles.chipRow}>
@@ -49,15 +50,18 @@ export function PlanetsTab() {
       ) : null}
 
       <View style={styles.grid}>
-        {rows.map((p) => {
+        {rows.map((p, idx) => {
           const nak = NAKSHATRAS[p.nakshatraIndex];
           const lord = GRAHAS[nak.lord];
           const tone = dignityTone(p.dignity);
           const isLagna = p.id === 'La';
           return (
-            <View key={p.id} style={[styles.card, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+            <Reveal key={p.id} delay={Math.min(idx, 8) * 35} distance={8} duration={300} style={[styles.card, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
               <View style={styles.top}>
-                <Text style={[styles.name, { color: p.color }]} numberOfLines={1}>
+                <View style={[styles.pBadge, { backgroundColor: p.color + '26' }]}>
+                  <Text style={{ color: p.color, fontSize: 12.5, fontWeight: '800' }}>{L(p.taShort, p.id)}</Text>
+                </View>
+                <Text style={[styles.name, { color: theme.textPrimary }]} numberOfLines={1}>
                   {L(p.ta, p.en)}
                 </Text>
                 {p.retrograde && !isLagna && p.id !== 'Ra' && p.id !== 'Ke' ? (
@@ -100,11 +104,11 @@ export function PlanetsTab() {
                   {L(lord.ta, lord.en)}
                 </Text>
               </View>
-            </View>
+            </Reveal>
           );
         })}
       </View>
-    </View>
+    </Reveal>
   );
 }
 
@@ -115,6 +119,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   card: { width: '48.5%', borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 4 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pBadge: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 15.5, fontWeight: '800', flexShrink: 1 },
   rTag: { borderWidth: 1.5, borderRadius: 99, paddingHorizontal: 6, paddingVertical: 1 },
   house: { minWidth: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
