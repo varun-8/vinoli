@@ -7,6 +7,7 @@ import { Briefcase, CheckCircle2, ChevronLeft, ChevronRight, Heart, Home, Plane,
 import { LinearGradient } from 'expo-linear-gradient';
 import { useVinnoli } from '../src/context/AppContext';
 import { Card, PressScale, Reveal, Segmented, StateView } from '../src/components/ui';
+import { ScoreStrip } from '../src/components/muhurtham/ScoreStrip';
 import { MuhurthamDetail } from '../src/components/MuhurthamDetail';
 import { findMuhurthamDays, MUHURTHAM_RULES, MuhurthamActivity, MuhurthamDay, MuhurthamRating } from '../src/vedic/muhurtham';
 
@@ -40,6 +41,7 @@ export default function MuhurthamScreen() {
   const [windowDays, setWindowDays] = useState<'30' | '60' | '90'>('60');
   const [showAll, setShowAll] = useState(false);
   const [openDay, setOpenDay] = useState<MuhurthamDay | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
 
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -83,6 +85,8 @@ export default function MuhurthamScreen() {
   };
 
   const Icon = act.icon;
+  const focus = days.find((d) => d.dateStr === picked) ?? best;
+  const focusRm = focus ? ratingMeta(focus.rating) : null;
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas }]}>
@@ -147,17 +151,17 @@ export default function MuhurthamScreen() {
                     <View
                       style={[
                         styles.actChip,
-                        { backgroundColor: theme.bgSurface, borderColor: active ? c1 : theme.border, borderWidth: active ? 2 : 1 },
+                        { backgroundColor: active ? c1 : theme.bgSurface, borderColor: active ? c1 : theme.border, borderWidth: 1 },
                       ]}
                     >
-                      <View style={[styles.actIcon, { backgroundColor: c1 + (active ? '33' : '1F') }]}>
-                        <AIcon size={20} color={c1} strokeWidth={2.2} />
+                      <View style={[styles.actIcon, { backgroundColor: active ? 'rgba(255,255,255,0.25)' : c1 + '1F' }]}>
+                        <AIcon size={20} color={active ? '#FFF' : c1} strokeWidth={2.2} />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={[styles.actText, { color: theme.textPrimary }]} numberOfLines={2}>
+                        <Text style={[styles.actText, { color: active ? '#FFF' : theme.textPrimary }]} numberOfLines={2}>
                           {t(MUHURTHAM_RULES[a.id].nameTa, MUHURTHAM_RULES[a.id].nameEn)}
                         </Text>
-                        <Text style={[styles.actSub, { color: theme.textMuted }]} numberOfLines={1}>
+                        <Text style={[styles.actSub, { color: active ? 'rgba(255,255,255,0.85)' : theme.textMuted }]} numberOfLines={1}>
                           {t(a.subTa, a.subEn)}
                         </Text>
                       </View>
@@ -179,6 +183,42 @@ export default function MuhurthamScreen() {
               value={windowDays}
               onChange={setWindowDays}
             />
+          </Reveal>
+
+          <Reveal key={`rhythm-${activity}-${windowDays}`} delay={120} distance={10}>
+            <Card style={styles.rhythm}>
+              <View style={styles.rhythmHead}>
+                <Text style={[styles.rhythmTitle, { color: theme.textPrimary }]}>{t('நாட்களின் தாளம்', 'Rhythm of the days')}</Text>
+                <View style={styles.legend}>
+                  {([['excellent', t('உத்தமம்', 'Best')], ['good', t('நன்று', 'Good')], ['fair', t('மத்திமம்', 'Fair')], ['avoid', t('தவிர்', 'Avoid')]] as [MuhurthamRating, string][]).map(([r, label]) => (
+                    <View key={r} style={styles.lg}>
+                      <View style={[styles.lgDot, { backgroundColor: ratingMeta(r).color }]} />
+                      <Text style={{ color: theme.textMuted, fontSize: 10.5, fontWeight: '700' }}>{label}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+              <ScoreStrip days={days} selected={focus?.dateStr ?? null} onSelect={(d) => setPicked(d.dateStr)} colorFor={(r) => ratingMeta(r).color} />
+              {focus && focusRm ? (
+                <PressScale onPress={() => setOpenDay(focus)} scaleTo={0.98} accessibilityRole="button">
+                  <View style={[styles.focus, { backgroundColor: focusRm.soft }]}>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={[styles.focusDate, { color: focusRm.color }]}>
+                        {fmtDate(focus.dateStr)} · {lang === 'ta' ? focus.weekdayTa : focus.weekdayEn}
+                      </Text>
+                      <Text style={{ color: theme.textPrimary, fontSize: 12.5, fontWeight: '600' }} numberOfLines={2}>
+                        {(lang === 'ta' ? focus.goodTa[0] ?? focus.cautionTa[0] : focus.goodEn[0] ?? focus.cautionEn[0]) ?? ''}
+                      </Text>
+                    </View>
+                    <View style={styles.focusScore}>
+                      <Text style={{ color: focusRm.color, fontSize: 22, fontWeight: '800' }}>{focus.score}</Text>
+                      <Text style={{ color: focusRm.color, fontSize: 10, fontWeight: '800' }}>{t(focusRm.ta, focusRm.en)}</Text>
+                    </View>
+                    <ChevronRight size={18} color={focusRm.color} />
+                  </View>
+                </PressScale>
+              ) : null}
+            </Card>
           </Reveal>
 
           <View style={styles.listHead}>
@@ -303,6 +343,15 @@ const styles = StyleSheet.create({
   actIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   actText: { fontSize: 13, fontWeight: '800' },
   actSub: { fontSize: 11, fontWeight: '500', marginTop: 1 },
+  rhythm: { padding: 14, gap: 12 },
+  rhythmHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
+  rhythmTitle: { fontSize: 15, fontWeight: '800' },
+  legend: { flexDirection: 'row', gap: 10 },
+  lg: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  lgDot: { width: 8, height: 8, borderRadius: 4 },
+  focus: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 12 },
+  focusDate: { fontSize: 15, fontWeight: '800' },
+  focusScore: { alignItems: 'center' },
   listHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 },
   listTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
   dayCard: { padding: 14, gap: 10 },
