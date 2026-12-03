@@ -123,7 +123,7 @@ export function Segmented<T extends string>({
             segStyles.thumb,
             {
               width: segW,
-              backgroundColor: dark ? '#2D3546' : theme.bgSurface,
+              backgroundColor: dark ? theme.border : theme.bgSurface,
               transform: [{ translateX: x }],
             },
           ]}

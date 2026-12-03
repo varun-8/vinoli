@@ -12,7 +12,7 @@ import {
 import { AppProvider, useVinnoli } from '../src/context/AppContext';
 
 function RootNavigator() {
-  const { ready, onboarded } = useVinnoli();
+  const { ready, onboarded, theme } = useVinnoli();
   const router = useRouter();
   const segments = useSegments();
 
@@ -26,7 +26,7 @@ function RootNavigator() {
 
   return (
     <>
-    <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', animationDuration: 260, gestureEnabled: true }}>
+    <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', animationDuration: 280, gestureEnabled: true, contentStyle: { backgroundColor: theme.bgCanvas } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="charts" options={{ headerShown: false }} />

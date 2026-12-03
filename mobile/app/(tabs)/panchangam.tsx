@@ -25,6 +25,7 @@ import {
 import { useVinnoli } from '../../src/context/AppContext';
 import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
 import { computeLiveTransits } from '../../src/vedic/chart';
+import { CalendarSwitch } from '../../src/components/calendar/CalendarSwitch';
 import { Card, Reveal, ScreenTitle, SectionLabel, Segmented } from '../../src/components/ui';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
@@ -48,7 +49,7 @@ function IconBadge({ icon: Icon, color, size = 36 }: { icon: IconType; color: st
 }
 
 export default function PanchangamScreen() {
-  const { lang, theme, t, chart, location, openLocationPicker, dark } = useVinnoli();
+  const { lang, theme, t, chart, location, openLocationPicker } = useVinnoli();
   const insets = useSafeAreaInsets();
   const [dayOffset, setDayOffset] = useState<0 | 1>(0);
   const [viewMode, setViewMode] = useState<'panchangam' | 'horai' | 'transits'>('panchangam');
@@ -112,6 +113,7 @@ export default function PanchangamScreen() {
         contentContainerStyle={[styles.container, { paddingBottom: bottomPad }]}
         showsVerticalScrollIndicator={false}
       >
+        <CalendarSwitch current="almanac" />
         <ScreenTitle
           title={t('தினசரி பஞ்சாங்கம்', 'Daily Almanac')}
           subtitle={t('ஐந்து உறுப்புகள், நேரங்கள் & கோசாரம்', 'Five limbs, timings & transits')}
@@ -141,7 +143,7 @@ export default function PanchangamScreen() {
         {/* Hero summary */}
         <Reveal key={`hero-${dayOffset}`} delay={80} distance={12}>
           <LinearGradient
-            colors={dark ? ['#4C86C9', '#4377B3', '#3A689E'] : ['#8CC6FA', '#74B3F2', '#639FE4']}
+            colors={theme.gradientHero}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.hero}
@@ -167,11 +169,11 @@ export default function PanchangamScreen() {
             </View>
             <View style={styles.heroChips}>
               <View style={styles.heroChip}>
-                <Sunrise size={14} color="#FFE2A8" />
+                <Sunrise size={14} color="#FFF" />
                 <Text style={styles.heroChipText}>{panchangam.sunrise}</Text>
               </View>
               <View style={styles.heroChip}>
-                <Sunset size={14} color="#FFC9B8" />
+                <Sunset size={14} color="#FFF" />
                 <Text style={styles.heroChipText}>{panchangam.sunset}</Text>
               </View>
             </View>

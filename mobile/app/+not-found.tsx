@@ -23,5 +23,5 @@ const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   title: { fontSize: 18, fontWeight: '700' },
   link: { marginTop: 15, paddingVertical: 10 },
-  linkText: { fontSize: 14, color: '#B83227' },
+  linkText: { fontSize: 14, fontWeight: '700' },
 });
