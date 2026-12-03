@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Briefcase, CheckCircle2, ChevronLeft, ChevronRight, Heart, Home, Plane, Star } from 'lucide-react-native';
+import { AlertTriangle, Briefcase, CalendarRange, CheckCircle2, ChevronLeft, ChevronRight, Heart, Home, Info, Plane, Sparkles, Star } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useVinnoli } from '../src/context/AppContext';
 import { Card, PressScale, Reveal, Segmented, StateView } from '../src/components/ui';
@@ -92,6 +92,9 @@ export default function MuhurthamScreen() {
     <View style={[styles.root, { backgroundColor: theme.bgCanvas }]}>
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Math.max(insets.bottom, 16) + 32 }]} showsVerticalScrollIndicator={false}>
         <LinearGradient colors={tone} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 8 }]}>
+          <View pointerEvents="none" style={styles.heroMark}>
+            <Icon size={170} color="rgba(255,255,255,0.1)" strokeWidth={1.4} />
+          </View>
           <View style={styles.heroNav}>
             <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
               <ChevronLeft size={22} color="#FFF" />
@@ -109,29 +112,40 @@ export default function MuhurthamScreen() {
           </Text>
           <View style={styles.statRow}>
             <View style={styles.stat}>
+              <View style={styles.statHead}>
+                <Sparkles size={13} color="#FFF" />
+                <Text style={styles.statLabel}>{t('நல்ல நாட்கள்', 'Favourable')}</Text>
+              </View>
               <Text style={styles.statNum}>{favourable.length}</Text>
-              <Text style={styles.statLabel}>{t('நல்ல நாட்கள்', 'Favourable days')}</Text>
             </View>
             <Pressable
-              style={[styles.stat, { flex: 1.5 }]}
+              style={[styles.stat, { flex: 1.4 }]}
               disabled={!best}
               onPress={() => best && setOpenDay(best)}
               accessibilityRole="button"
               accessibilityLabel={t('சிறந்த நாள் விவரம்', 'Best day details')}
             >
-              <View style={styles.bestLine}>
+              <View style={styles.statHead}>
                 <Star size={13} color="#FFF" fill="#FFF" />
                 <Text style={styles.statLabel}>{t('சிறந்த நாள்', 'Best day')}</Text>
               </View>
               <Text style={styles.statNum} numberOfLines={1}>
-                {best ? `${fmtDate(best.dateStr)} · ${best.score}` : '—'}
+                {best ? fmtDate(best.dateStr) : '—'}
               </Text>
             </Pressable>
+            <View style={styles.stat}>
+              <View style={styles.statHead}>
+                <CalendarRange size={13} color="#FFF" />
+                <Text style={styles.statLabel}>{t('காலம்', 'Range')}</Text>
+              </View>
+              <Text style={styles.statNum}>{windowDays}</Text>
+            </View>
           </View>
         </LinearGradient>
 
         <View style={styles.body}>
-          <Reveal delay={60}>
+          <Reveal delay={60} style={{ gap: 10 }}>
+            <Text style={[styles.cap, { color: theme.textMuted }]}>{t('எதற்காக?', 'WHAT FOR')}</Text>
             <View style={styles.actGrid}>
               {ACTIVITIES.map((a) => {
                 const active = a.id === activity;
@@ -173,7 +187,8 @@ export default function MuhurthamScreen() {
             </View>
           </Reveal>
 
-          <Reveal delay={100}>
+          <Reveal delay={100} style={{ gap: 10 }}>
+            <Text style={[styles.cap, { color: theme.textMuted }]}>{t('எவ்வளவு நாட்கள்?', 'HOW FAR AHEAD')}</Text>
             <Segmented
               options={[
                 { id: '30', label: t('30 நாள்', '30 days') },
@@ -221,15 +236,16 @@ export default function MuhurthamScreen() {
             </Card>
           </Reveal>
 
-          <View style={styles.listHead}>
-            <Text style={[styles.listTitle, { color: theme.textMuted }]}>
-              {showAll ? t('அனைத்து நாட்கள்', 'ALL DAYS') : t(`${shown.length} நல்ல நாட்கள்`, `${shown.length} FAVOURABLE DAYS`)}
-            </Text>
-            <Pressable onPress={() => setShowAll((v) => !v)} hitSlop={12} style={{ minHeight: 32, justifyContent: 'center' }} accessibilityRole="button">
-              <Text style={{ color: theme.accentBlue, fontSize: 12, fontWeight: '700' }}>
-                {showAll ? t('நல்ல நாட்கள் மட்டும்', 'Show favourable only') : t('அனைத்தும் காட்டு', 'Show all days')}
-              </Text>
-            </Pressable>
+          <View style={{ gap: 10 }}>
+            <Text style={[styles.cap, { color: theme.textMuted }]}>{t('நாட்கள்', 'DAYS')}</Text>
+            <Segmented<'fav' | 'all'>
+              value={showAll ? 'all' : 'fav'}
+              onChange={(v) => setShowAll(v === 'all')}
+              options={[
+                { id: 'fav', label: t(`நல்ல நாட்கள் · ${favourable.length}`, `Favourable · ${favourable.length}`) },
+                { id: 'all', label: t(`அனைத்தும் · ${days.length}`, `All days · ${days.length}`) },
+              ]}
+            />
           </View>
 
           {shown.length === 0 ? (
@@ -247,7 +263,6 @@ export default function MuhurthamScreen() {
             const mo = Number(d.dateStr.slice(5, 7)) - 1;
             const goods = lang === 'ta' ? d.goodTa : d.goodEn;
             const cautions = lang === 'ta' ? d.cautionTa : d.cautionEn;
-            const extra = Math.max(0, goods.length - 2) + cautions.length;
             return (
               <Reveal key={`${activity}-${d.dateStr}`} delay={Math.min(i, 6) * 50} distance={10} duration={300}>
                 <PressScale
@@ -256,7 +271,7 @@ export default function MuhurthamScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`${fmtDate(d.dateStr)}, ${t(rm.ta, rm.en)}, ${d.score}`}
                 >
-                  <Card style={[styles.dayCard, { borderLeftColor: rm.color, borderLeftWidth: 4 }]}>
+                  <Card style={styles.dayCard}>
                     <View style={styles.dayTop}>
                       <View style={[styles.dateBox, { backgroundColor: rm.soft }]}>
                         <Text style={[styles.dateDay, { color: rm.color }]}>{Number(d.dateStr.slice(8))}</Text>
@@ -283,31 +298,39 @@ export default function MuhurthamScreen() {
                       <View style={[styles.scoreFill, { width: `${d.score}%`, backgroundColor: rm.color }]} />
                     </View>
 
-                    {goods.slice(0, 2).map((g) => (
-                      <View key={g} style={styles.reasonRow}>
-                        <CheckCircle2 size={14} color={theme.green} />
-                        <Text style={[styles.reasonText, { color: theme.textPrimary }]} numberOfLines={1}>
-                          {g}
-                        </Text>
-                      </View>
-                    ))}
-                    {extra > 0 ? (
-                      <Text style={[styles.more, { color: theme.accentBlue }]}>
-                        {t(`+${extra} மேலும் · விவரம் காண தொடவும்`, `+${extra} more · tap for details`)}
-                      </Text>
-                    ) : null}
+                    <View style={styles.chipWrap}>
+                      {goods.slice(0, 2).map((g) => (
+                        <View key={g} style={[styles.reasonChip, { backgroundColor: theme.greenSoft }]}>
+                          <CheckCircle2 size={12} color={theme.green} />
+                          <Text style={{ color: theme.green, fontSize: 11.5, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
+                            {g}
+                          </Text>
+                        </View>
+                      ))}
+                      {cautions.length > 0 ? (
+                        <View style={[styles.reasonChip, { backgroundColor: theme.roseSoft }]}>
+                          <AlertTriangle size={12} color={theme.rose} />
+                          <Text style={{ color: theme.rose, fontSize: 11.5, fontWeight: '700' }} numberOfLines={1}>
+                            {t(`${cautions.length} கவனிக்க`, `${cautions.length} to watch`)}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
                   </Card>
                 </PressScale>
               </Reveal>
             );
           })}
 
-          <Text style={[styles.disclaimer, { color: theme.textMuted }]}>
-            {t(
-              'குறிப்பு: திதி, நட்சத்திரம் ஆகியவை சூரிய உதய நேரத்தை அடிப்படையாகக் கொண்டவை. முக்கிய காரியங்களுக்கு குடும்ப ஜோதிடரை அணுகி ராகு காலம், லக்ன சுத்தி ஆகியவற்றையும் சரிபார்க்கவும்.',
-              'Note: tithi and nakshatra are taken at sunrise. For important events, confirm Rahu Kalam and lagna shuddhi with your family astrologer.'
-            )}
-          </Text>
+          <View style={[styles.note, { backgroundColor: theme.accentBlueSoft }]}>
+            <Info size={15} color={theme.accentBlue} />
+            <Text style={[styles.noteText, { color: theme.textPrimary }]}>
+              {t(
+                'திதி, நட்சத்திரம் சூரிய உதய நேரத்தை அடிப்படையாகக் கொண்டவை. முக்கிய காரியங்களுக்கு குடும்ப ஜோதிடரை அணுகி ராகு காலம், லக்ன சுத்தி ஆகியவற்றையும் சரிபார்க்கவும்.',
+                'Tithi and nakshatra are taken at sunrise. For important events, confirm Rahu Kalam and lagna shuddhi with your family astrologer.'
+              )}
+            </Text>
+          </View>
         </View>
       </ScrollView>
 
@@ -331,9 +354,15 @@ const styles = StyleSheet.create({
   heroTitle: { flex: 1, color: '#FFF', fontSize: 19, fontWeight: '800', letterSpacing: -0.2 },
   heroIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   heroIntro: { color: 'rgba(255,255,255,0.92)', fontSize: 13.5, lineHeight: 20 },
-  statRow: { flexDirection: 'row', gap: 10 },
+  heroMark: { position: 'absolute', right: -20, top: 40 },
+  statRow: { flexDirection: 'row', gap: 8 },
+  statHead: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  cap: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8, paddingHorizontal: 4 },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  reasonChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5, maxWidth: '100%' },
+  note: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', borderRadius: 16, padding: 12 },
+  noteText: { flex: 1, fontSize: 12, lineHeight: 18 },
   stat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 18, padding: 12, gap: 2 },
-  bestLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   statNum: { color: '#FFF', fontSize: 20, fontWeight: '800' },
   statLabel: { color: 'rgba(255,255,255,0.88)', fontSize: 11.5, fontWeight: '700' },
   body: { padding: 16, gap: 14 },
@@ -352,8 +381,6 @@ const styles = StyleSheet.create({
   focus: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 12 },
   focusDate: { fontSize: 15, fontWeight: '800' },
   focusScore: { alignItems: 'center' },
-  listHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 },
-  listTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8 },
   dayCard: { padding: 14, gap: 10 },
   dayTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   dateBox: { width: 52, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
@@ -365,8 +392,4 @@ const styles = StyleSheet.create({
   ratePill: { borderRadius: 99, paddingHorizontal: 10, paddingVertical: 3 },
   scoreTrack: { height: 5, borderRadius: 3, overflow: 'hidden' },
   scoreFill: { height: 5, borderRadius: 3 },
-  reasonRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  reasonText: { fontSize: 12.5, lineHeight: 17, flex: 1 },
-  more: { fontSize: 12, fontWeight: '700' },
-  disclaimer: { fontSize: 11, lineHeight: 17, marginTop: 4, textAlign: 'center' },
 });
