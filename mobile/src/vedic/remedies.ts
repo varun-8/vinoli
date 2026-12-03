@@ -15,14 +15,14 @@ export interface PersonalDailyInsight {
 
 const MOON_HOUSE_PALAN: Record<number, { ta: string; en: string; descTa: string; descEn: string }> = {
   1: { ta: 'உற்சாகமான நாள்', en: 'Energetic Day', descTa: 'சந்திரன் ஜென்ம ராசியில் — புதிய எண்ணங்கள் மற்றும் சுறுசுறுப்பு அதிகரிக்கும்.', descEn: 'Moon in 1st from natal Moon — fresh energy and confidence.' },
-  2: { ta: 'தன வரவு & குடும்ப நலம்', en: 'Finances & Family', descTa: 'சந்திரன் 2-ம் இடத்தில் — பேச்சில் இனிமை மற்றும் பண வரவு கூடும்.', descEn: 'Moon in 2nd — supportive for family harmony and finances.' },
+  2: { ta: 'பேச்சு & செலவில் கவனம்', en: 'Mind Speech & Spending', descTa: 'சந்திரன் 2-ம் இடத்தில் — வீண் செலவு, வாக்குவாதம் வரலாம்; பேச்சை நிதானமாக வைத்துக்கொள்ளவும்.', descEn: 'Moon in 2nd — extra spending or sharp words are possible; keep speech measured.' },
   3: { ta: 'முயற்சிகளில் வெற்றி', en: 'Success in Efforts', descTa: 'சந்திரன் 3-ம் இடத்தில் — தைரியமும் புதிய முயற்சிகளில் வெற்றியும் கிட்டும்.', descEn: 'Moon in 3rd — courage, short trips, and steady progress.' },
-  4: { ta: 'மன அமைதி & சுகம்', en: 'Domestic Peace', descTa: 'சந்திரன் 4-ம் இடத்தில் — தாயார் நலம் மற்றும் வீட்டுச் சுகம் கூடும்.', descEn: 'Moon in 4th — focus on home comfort and rest.' },
-  5: { ta: 'சிந்தனை & படைப்பாற்றல்', en: 'Creativity & Wisdom', descTa: 'சந்திரன் 5-ம் இடத்தில் — பிள்ளைகள் நலம் மற்றும் ஆன்மீக நாட்டம் அதிகரிக்கும்.', descEn: 'Moon in 5th — good for learning, planning, and family.' },
+  4: { ta: 'மன அமைதி குறைவு', en: 'Restless Mind', descTa: 'சந்திரன் 4-ம் இடத்தில் — மனம் சற்று அமைதியின்றி இருக்கலாம்; வீடு, தாயார் நலனில் கவனம் தேவை.', descEn: 'Moon in 4th — the mind may feel unsettled; look after home and mother.' },
+  5: { ta: 'மனக்குழப்பம் — நிதானம்', en: 'Mental Unease', descTa: 'சந்திரன் 5-ம் இடத்தில் — சிந்தனையில் குழப்பம் வரலாம்; பெரிய முடிவுகளைத் தள்ளிப் போடவும்.', descEn: 'Moon in 5th — thoughts may get clouded; postpone big decisions.' },
   6: { ta: 'எதிர்ப்புகள் விலகும்', en: 'Overcoming Hurdles', descTa: 'சந்திரன் 6-ம் இடத்தில் — ஆரோக்கியம் மேம்படும், கடன்கள் குறையும்.', descEn: 'Moon in 6th — victory over obstacles and improved health.' },
   7: { ta: 'கூட்டாளிகள் ஆதரவு', en: 'Partnerships', descTa: 'சந்திரன் 7-ம் இடத்தில் — வாழ்க்கைத்துணை மற்றும் நண்பர்கள் ஆதரவு கிடைக்கும்.', descEn: 'Moon in 7th — harmonious interactions and travel.' },
   8: { ta: 'சந்திராஷ்டமம் — கவனம்', en: 'Chandrashtamam — Caution', descTa: 'சந்திரன் 8-ம் இடத்தில் — புதிய ஒப்பந்தங்கள், வாக்குவாதங்களைத் தவிர்க்கவும்.', descEn: 'Moon in 8th (Chandrashtamam) — avoid major decisions and stay calm.' },
-  9: { ta: 'பாக்கியம் & அருள்', en: 'Fortune & Grace', descTa: 'சந்திரன் 9-ம் இடத்தில் — பெரியோர்கள் ஆசியும் அதிர்ஷ்டமும் துணை நிற்கும்.', descEn: 'Moon in 9th — auspicious for temple visits and guidance.' },
+  9: { ta: 'தடை & தாமதம்', en: 'Delays & Obstacles', descTa: 'சந்திரன் 9-ம் இடத்தில் — சிறு தடைகள், தாமதங்கள் வரலாம்; பெரியோர் ஆலோசனை துணை நிற்கும்.', descEn: 'Moon in 9th — small obstacles and delays are possible; elders’ advice helps.' },
   10: { ta: 'தொழில் முன்னேற்றம்', en: 'Career Growth', descTa: 'சந்திரன் 10-ம் இடத்தில் — பணியிடத்தில் பாராட்டும் பொறுப்பும் கிடைக்கும்.', descEn: 'Moon in 10th — productive workday and recognition.' },
   11: { ta: 'லாபம் & மகிழ்ச்சி', en: 'Gains & Joy', descTa: 'சந்திரன் 11-ம் இடத்தில் — எதிர்பார்த்த லாபமும் நற்செய்தியும் வந்து சேரும்.', descEn: 'Moon in 11th — auspicious for gains and social ties.' },
   12: { ta: 'செலவுகளில் கவனம்', en: 'Rest & Budget', descTa: 'சந்திரன் 12-ம் இடத்தில் — சுப விரயங்கள் ஏற்படலாம்; ஓய்வு அவசியம்.', descEn: 'Moon in 12th — manage expenses and prioritize rest.' },
