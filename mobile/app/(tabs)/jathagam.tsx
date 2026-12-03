@@ -27,6 +27,7 @@ import { AiExportCard } from '../../src/components/AiExportCard';
 import { ConfirmSheet } from '../../src/components/ConfirmSheet';
 import { ActionSheet } from '../../src/components/ActionSheet';
 import { castBirthChart } from '../../src/vedic/chart';
+import { SkyCardBackground } from '../../src/components/jathagam/SkyCardBackground';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -175,7 +176,8 @@ export default function JathagamScreen() {
         {/* Active chart hero */}
         <Reveal key={activeInput.id} delay={60} distance={14}>
           <PressScale onPress={() => router.push('/jathagam-detail' as Href)} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={t('முழு விவரங்கள்', 'Full details')}>
-            <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+            <LinearGradient colors={['#17122E', '#2C2460', '#14102B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+              <SkyCardBackground />
               <View style={styles.topRow}>
                 <View style={styles.heroTag}>
                   <Text style={styles.heroTagText}>{L(rel.ta, rel.en)}</Text>
@@ -369,10 +371,10 @@ export default function JathagamScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: { borderRadius: 28, padding: 20, gap: 18, overflow: 'hidden' },
+  hero: { borderRadius: 28, padding: 20, gap: 18, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,233,168,0.22)' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heroName: { color: '#FFF', fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
-  factRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 20, paddingVertical: 14 },
+  factRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 20, paddingVertical: 14 },
   fact: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 6 },
   factSep: { width: StyleSheet.hairlineWidth, height: 38, backgroundColor: 'rgba(255,255,255,0.3)' },
   factLabel: { color: 'rgba(255,255,255,0.65)', fontSize: 10.5, fontWeight: '700', letterSpacing: 0.4 },
@@ -403,7 +405,7 @@ const styles = StyleSheet.create({
   switchAvatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   switchInitial: { fontSize: 20, fontWeight: '800' },
   switchName: { fontSize: 12, maxWidth: 62, textAlign: 'center' },
-  heroTag: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 4 },
+  heroTag: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,233,168,0.2)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 4 },
   heroTagText: { color: '#FFF', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.4 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   metaChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5, maxWidth: '100%' },
