@@ -8,8 +8,12 @@ export type SatKind = 'sade' | 'ardha' | 'kandaka' | 'ashtama' | 'good' | 'mixed
 export interface SatSegment {
   /** sidereal sign Saturn occupies (0 = Mesha … 11 = Meena) */
   sign: number;
+  /** first entry into the sign — the date a panchangam lists as the Sani Peyarchi */
   start: Date;
+  /** first entry into the next sign */
   end: Date;
+  /** retrograde step-backs: between from and to Saturn is physically back in the previous sign */
+  dips: { from: Date; to: Date }[];
 }
 
 export interface SaturnNow {
@@ -18,6 +22,8 @@ export interface SaturnNow {
   retrograde: boolean;
   seg: SatSegment;
   segments: SatSegment[];
+  /** true while retrograde has carried Saturn back into the previous sign */
+  inDip: { from: Date; to: Date } | null;
 }
 
 const signAt = (d: Date, ay: AyanamsaType) => Math.floor(getSiderealPlanetPosition('Sa', d, ay).longitude / 30) % 12;
@@ -60,26 +66,40 @@ export function saturnPath(now: Date, ay: AyanamsaType): SaturnNow {
   }
   runs[runs.length - 1].end = to;
 
-  // merge a short run (< 200 days) sandwiched between two runs of the same sign
-  const merged: typeof runs = [];
+  // Build "first ingress" segments (panchangam convention). A short step back into the previous sign
+  // (retrograde) is recorded as a dip on the later sign instead of splitting the timeline.
+  type Work = { sign: number; start: number; end: number; dips: { from: number; to: number }[] };
+  const work: Work[] = [];
+  let pending: { from: number; to: number } | null = null;
   for (const r of runs) {
-    const last = merged[merged.length - 1];
-    const beforeLast = merged[merged.length - 2];
-    if (last && beforeLast && last.end - last.start < 200 * DAY && beforeLast.sign === r.sign) {
-      merged.pop();
-      beforeLast.end = r.end;
-    } else if (last && last.sign === r.sign) {
+    const last = work[work.length - 1];
+    if (!last) {
+      work.push({ sign: r.sign, start: r.start, end: r.end, dips: [] });
+    } else if (r.sign === last.sign) {
+      if (pending) {
+        pending.to = r.start;
+        pending = null;
+      }
       last.end = r.end;
+    } else if (work.length >= 2 && r.sign === work[work.length - 2].sign && last.end - last.start < 200 * DAY && !pending) {
+      pending = { from: r.start, to: r.end };
+      last.dips.push(pending);
     } else {
-      merged.push({ ...r });
+      work.push({ sign: r.sign, start: r.start, end: r.end, dips: [] });
     }
   }
 
-  const segments: SatSegment[] = merged.map((r) => ({ sign: r.sign, start: new Date(r.start), end: new Date(r.end) }));
+  const segments: SatSegment[] = work.map((w, i) => ({
+    sign: w.sign,
+    start: new Date(w.start),
+    end: new Date(i < work.length - 1 ? work[i + 1].start : w.end),
+    dips: w.dips.map((d) => ({ from: new Date(d.from), to: new Date(d.to) })),
+  }));
   const nowMs = now.getTime();
   const seg = segments.find((s) => s.start.getTime() <= nowMs && nowMs < s.end.getTime()) ?? segments[0];
+  const inDip = seg.dips.find((d) => d.from.getTime() <= nowMs && nowMs < d.to.getTime()) ?? null;
   const pos = getSiderealPlanetPosition('Sa', now, ay);
-  return { sign: seg.sign, degInSign: pos.longitude % 30, retrograde: pos.retrograde, seg, segments };
+  return { sign: Math.floor(pos.longitude / 30) % 12, degInSign: pos.longitude % 30, retrograde: pos.retrograde, seg, segments, inDip };
 }
 
 export const houseFromMoon = (satSign: number, moonSign: number) => ((satSign - moonSign + 12) % 12) + 1;

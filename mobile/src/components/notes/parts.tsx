@@ -15,7 +15,7 @@ export function Glyph({ id, size = 40 }: { id: PlanetId; size?: number }) {
   );
 }
 
-export function Bullets({ items, kind, tamil, color }: { items: Pair[]; kind: 'do' | 'dont' | 'dot'; tamil: boolean; color: string }) {
+export function Bullets({ items, kind, tamil, color, dark }: { items: Pair[]; kind: 'do' | 'dont' | 'dot'; tamil: boolean; color: string; dark?: boolean }) {
   const { theme } = useVinnoli();
   return (
     <View style={{ gap: 10 }}>
@@ -24,7 +24,7 @@ export function Bullets({ items, kind, tamil, color }: { items: Pair[]; kind: 'd
           <View style={[styles.bulletIcon, { backgroundColor: color + '22' }]}>
             {kind === 'do' ? <Check size={13} color={color} strokeWidth={3} /> : kind === 'dont' ? <X size={13} color={color} strokeWidth={3} /> : <View style={[styles.dotMark, { backgroundColor: color }]} />}
           </View>
-          <Text style={[styles.bulletTxt, { color: theme.textPrimary }]}>{tamil ? it[0] : it[1]}</Text>
+          <Text style={[styles.bulletTxt, { color: dark ? '#F4F1FF' : theme.textPrimary }]}>{tamil ? it[0] : it[1]}</Text>
         </View>
       ))}
     </View>
@@ -43,12 +43,12 @@ export function Fact({ cap, value }: { cap: string; value: string }) {
   );
 }
 
-export function CardHead({ icon, color, title }: { icon: React.ReactNode; color: string; title: string }) {
+export function CardHead({ icon, color, title, dark }: { icon: React.ReactNode; color: string; title: string; dark?: boolean }) {
   const { theme } = useVinnoli();
   return (
     <View style={styles.cardHead}>
       <View style={[styles.headIcon, { backgroundColor: color + '22' }]}>{icon}</View>
-      <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>{title}</Text>
+      <Text style={[styles.cardTitle, { color: dark ? '#F4F1FF' : theme.textPrimary }]}>{title}</Text>
     </View>
   );
 }

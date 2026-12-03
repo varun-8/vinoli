@@ -11,6 +11,7 @@ import { GRAHAS, NAKSHATRAS, PlanetId, RASIS } from '../src/vedic/constants';
 import { GRAHA_NOTES, HOUSE_AREA, Pair, TERMS } from '../src/components/notes/content';
 import { Bullets, Fact, Glyph } from '../src/components/notes/parts';
 import { SaturnTab } from '../src/components/notes/SaturnTab';
+import { SaturnBackdrop } from '../src/components/notes/SaturnBackdrop';
 
 type Tab = 'me' | 'saturn' | 'planets' | 'learn';
 const ORDER: PlanetId[] = ['Su', 'Mo', 'Ma', 'Me', 'Ju', 'Ve', 'Sa', 'Ra', 'Ke'];
@@ -26,6 +27,7 @@ export default function NotesScreen() {
   const dm = chart.dasha.currentMahadasha;
   const bm = chart.dasha.currentBhukti;
   const [tab, setTab] = useState<Tab>('me');
+  const night = tab === 'saturn';
   const [pick, setPick] = useState<PlanetId>(dm.lord);
   const [openTerm, setOpenTerm] = useState<number | null>(0);
   const [nowMs] = useState(() => Date.now());
@@ -91,13 +93,14 @@ export default function NotesScreen() {
   const selPlace = chart.placements.find((x) => x.id === pick);
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
-      <View style={[styles.navHeader, { borderBottomColor: theme.border }]}>
+    <View style={[styles.root, { backgroundColor: night ? '#080618' : theme.bgCanvas, paddingTop: insets.top }]}>
+      {night ? <SaturnBackdrop /> : null}
+      <View style={[styles.navHeader, { borderBottomColor: night ? 'rgba(255,255,255,0.12)' : theme.border }]}>
         <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
-          <ChevronLeft size={22} color={theme.accentBlue} />
-          <Text style={[styles.backText, { color: theme.accentBlue }]}>{t('முகப்பு', 'Home')}</Text>
+          <ChevronLeft size={22} color={night ? '#FFE9A8' : theme.accentBlue} />
+          <Text style={[styles.backText, { color: night ? '#FFE9A8' : theme.accentBlue }]}>{t('முகப்பு', 'Home')}</Text>
         </Pressable>
-        <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>{t('குறிப்புகள்', 'Notes')}</Text>
+        <Text style={[styles.headerTitle, { color: night ? '#F4F1FF' : theme.textPrimary }]}>{t('குறிப்புகள்', 'Notes')}</Text>
         <View style={{ width: 64 }} />
       </View>
 
