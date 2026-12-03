@@ -14,8 +14,10 @@ const pt = (r: number, deg: number) => {
 interface Props {
   size: number;
   heading: number;
-  /** 0-7 index into DIRS of today's Thisai Soolam */
-  shoolam: number;
+  /** sun azimuth in degrees (marker on the ring), if known */
+  sun?: number | null;
+  /** locked bearing in degrees (flag on the ring), if set */
+  lock?: number | null;
   tamil: boolean;
 }
 
@@ -27,7 +29,7 @@ const needle = (tip: number, half: number) => ({
 });
 
 /** A realistic Tamil direction compass: machined steel body, glass dome and a turning dial with a 3D needle. */
-export function TamilCompass({ size, heading, shoolam, tamil }: Props) {
+export function TamilCompass({ size, heading, sun = null, lock = null, tamil }: Props) {
   const turn = useRef(new Animated.Value(0)).current;
   const acc = useRef(0);
   const last = useRef(0);
@@ -149,11 +151,21 @@ export function TamilCompass({ size, heading, shoolam, tamil }: Props) {
             );
           })}
 
-          {/* Thisai Soolam gem */}
-          <G rotation={shoolam * 45} origin={ox}>
-            <Circle cx={C} cy={C - 124} r={9} fill="#FF5A5F" fillOpacity={0.3} />
-            <Circle cx={C} cy={C - 124} r={5.2} fill="url(#red)" stroke="#FFD0CC" strokeWidth={0.8} />
-          </G>
+          {/* sun marker */}
+          {sun !== null ? (
+            <G rotation={sun} origin={ox}>
+              <Circle cx={C} cy={C - 124} r={10} fill="#FFC857" fillOpacity={0.28} />
+              <Circle cx={C} cy={C - 124} r={5.4} fill="#FFD36E" stroke="#FFF3C9" strokeWidth={1} />
+            </G>
+          ) : null}
+
+          {/* locked bearing flag */}
+          {lock !== null ? (
+            <G rotation={lock} origin={ox}>
+              <Path d={`M ${C} ${C - 121} L ${C - 8} ${C - 140} L ${C + 8} ${C - 140} Z`} fill="#4FD1C5" stroke="#E6FFFB" strokeWidth={1} strokeLinejoin="round" />
+              <Line x1={C} y1={C - 121} x2={C} y2={C - 70} stroke="rgba(79,209,197,0.55)" strokeWidth={1.2} strokeDasharray="3 4" />
+            </G>
+          ) : null}
 
           {/* 3D needle: shadow, faceted halves, pivot cap */}
           <G rotation={0} origin={ox}>

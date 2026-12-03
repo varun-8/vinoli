@@ -24,7 +24,4 @@ export const DIRS: Dir[] = [
   { ta: 'வடமேற்கு', en: 'North-West', godTa: 'வாயு', godEn: 'Vayu', useTa: 'விருந்தினர் அறை · வாகனம்', useEn: 'Guest room · vehicle', shortTa: 'வாயு', shortEn: 'NW' },
 ];
 
-// Thisai Soolam by weekday (0 = Sunday): Sun W, Mon E, Tue N, Wed N, Thu S, Fri W, Sat E
-export const SHOOLAM_BY_DAY = [6, 2, 0, 0, 4, 6, 2];
-
 export const dirIndex = (heading: number) => Math.round((((heading % 360) + 360) % 360) / 45) % 8;
