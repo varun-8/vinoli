@@ -64,18 +64,25 @@ export function BirthSkyWheel({ chart }: { chart: FullChartResult }) {
       <Svg width={SIZE} height={SIZE}>
         <Circle cx={C} cy={C} r={R_OUT} stroke={line} strokeWidth={1.4} fill="rgba(255,255,255,0.06)" />
         <Circle cx={C} cy={C} r={R_IN} stroke={line} strokeWidth={1} fill="none" />
-        <Circle cx={C} cy={C} r={30} stroke="rgba(255,255,255,0.25)" strokeWidth={1} fill="rgba(0,0,0,0.18)" />
+        <Circle cx={C} cy={C} r={62} stroke="rgba(255,255,255,0.14)" strokeWidth={1} strokeDasharray="3 5" fill="none" />
+        <Circle cx={C} cy={C} r={32} stroke="rgba(255,233,168,0.55)" strokeWidth={1.2} fill="rgba(0,0,0,0.25)" />
 
-        {/* sign boundaries + symbols */}
+        {/* sign segments, boundaries + symbols */}
         {Array.from({ length: 12 }, (_, i) => {
           const edge = 270 - (i * 30 - lagnaLon);
           const mid = edge - 15;
+          const o1 = pt(R_OUT, edge);
+          const o2 = pt(R_OUT, edge - 30);
+          const i1 = pt(R_IN, edge);
+          const i2 = pt(R_IN, edge - 30);
+          const seg = `M ${o1.x} ${o1.y} A ${R_OUT} ${R_OUT} 0 0 0 ${o2.x} ${o2.y} L ${i2.x} ${i2.y} A ${R_IN} ${R_IN} 0 0 1 ${i1.x} ${i1.y} Z`;
           const a = pt(R_IN, edge);
           const b = pt(R_OUT, edge);
           const sym = pt(R_SIGN - 1, mid);
           const isLagna = i === chart.ascendant.index;
           return (
             <G key={i}>
+              <Path d={seg} fill={isLagna ? 'rgba(255,233,168,0.26)' : i % 2 ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.02)'} />
               <Line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={line} strokeWidth={1} />
               <SvgText x={sym.x} y={sym.y + 5} textAnchor="middle" fontSize={isLagna ? 16 : 13} fontWeight="700" fill={isLagna ? '#FFE9A8' : 'rgba(255,255,255,0.75)'}>
                 {RASIS[i].symbol}
@@ -90,6 +97,7 @@ export function BirthSkyWheel({ chart }: { chart: FullChartResult }) {
         ))}
         {dots.map(({ p, pos }) => (
           <G key={p.id}>
+            <Circle cx={pos.x} cy={pos.y} r={16} fill={p.color} fillOpacity={0.22} />
             <Circle cx={pos.x} cy={pos.y} r={11.5} fill="#FFFFFF" fillOpacity={0.94} stroke={p.color} strokeWidth={1.6} />
             <SvgText x={pos.x} y={pos.y + 3.6} textAnchor="middle" fontSize={lang === 'ta' ? 10 : 9} fontWeight="800" fill={p.color}>
               {lang === 'ta' ? p.taShort : p.id}
