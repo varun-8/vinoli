@@ -31,12 +31,12 @@ export function Bullets({ items, kind, tamil, color, dark }: { items: Pair[]; ki
   );
 }
 
-export function Fact({ cap, value }: { cap: string; value: string }) {
+export function Fact({ cap, value, dark }: { cap: string; value: string; dark?: boolean }) {
   const { theme } = useVinnoli();
   return (
-    <View style={[styles.fact, { backgroundColor: theme.bgSubtle }]}>
-      <Text style={[styles.factCap, { color: theme.textMuted }]}>{cap}</Text>
-      <Text style={[styles.factVal, { color: theme.textPrimary }]} numberOfLines={3}>
+    <View style={[styles.fact, { backgroundColor: dark ? 'rgba(255,255,255,0.07)' : theme.bgSubtle }]}>
+      <Text style={[styles.factCap, { color: dark ? 'rgba(244,241,255,0.62)' : theme.textMuted }]}>{cap}</Text>
+      <Text style={[styles.factVal, { color: dark ? '#F4F1FF' : theme.textPrimary }]} numberOfLines={3}>
         {value}
       </Text>
     </View>
