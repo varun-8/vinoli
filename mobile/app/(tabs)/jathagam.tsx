@@ -27,6 +27,7 @@ import { AiExportCard } from '../../src/components/AiExportCard';
 import { ConfirmSheet } from '../../src/components/ConfirmSheet';
 import { ActionSheet } from '../../src/components/ActionSheet';
 import { castBirthChart } from '../../src/vedic/chart';
+import { BirthSkyWheel } from '../../src/components/jathagam/BirthSkyWheel';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -175,9 +176,8 @@ export default function JathagamScreen() {
         <Reveal key={activeInput.id} delay={60} distance={14}>
           <PressScale onPress={() => router.push('/jathagam-detail' as Href)} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={t('முழு விவரங்கள்', 'Full details')}>
           <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-            <Text pointerEvents="none" style={styles.watermark}>
-              {activeInput.name.trim().charAt(0)}
-            </Text>
+            <View pointerEvents="none" style={styles.glowA} />
+            <View pointerEvents="none" style={styles.glowB} />
             <View style={styles.heroTag}>
               <Text style={styles.heroTagText}>{L(rel.ta, rel.en)}</Text>
             </View>
@@ -199,6 +199,11 @@ export default function JathagamScreen() {
                   </View>
                 ))}
               </View>
+            </View>
+
+            <View style={styles.wheelBox}>
+              <BirthSkyWheel chart={chart} />
+              <Text style={styles.wheelCap}>{t('பிறந்த நேர வானம்', 'SKY AT BIRTH')}</Text>
             </View>
 
             <View style={styles.factRow}>
@@ -366,7 +371,10 @@ const styles = StyleSheet.create({
   cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11 },
   ctaText: { color: '#FFF', fontSize: 13.5, fontWeight: '800' },
   hero: { borderRadius: 30, padding: 20, gap: 14, overflow: 'hidden' },
-  watermark: { position: 'absolute', right: -4, top: -22, fontSize: 150, fontWeight: '800', color: 'rgba(255,255,255,0.08)' },
+  glowA: { position: 'absolute', width: 260, height: 260, borderRadius: 130, right: -90, top: -70, backgroundColor: 'rgba(255,255,255,0.10)' },
+  glowB: { position: 'absolute', width: 200, height: 200, borderRadius: 100, left: -80, bottom: 120, backgroundColor: 'rgba(255,233,168,0.08)' },
+  wheelBox: { alignItems: 'center', gap: 4, paddingVertical: 4 },
+  wheelCap: { color: 'rgba(255,255,255,0.7)', fontSize: 10.5, fontWeight: '800', letterSpacing: 1.2 },
   heroTag: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 4 },
   heroTagText: { color: '#FFF', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.4 },
   heroName: { color: '#FFF', fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
