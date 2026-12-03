@@ -30,7 +30,7 @@ function RootNavigator() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="charts" options={{ headerShown: false }} />
-      <Stack.Screen name="temples" options={{ headerShown: false }} />
+      <Stack.Screen name="notes" options={{ headerShown: false }} />
       <Stack.Screen name="canvas" options={{ headerShown: false }} />
       <Stack.Screen name="newchart" options={{ headerShown: false, animation: 'fade_from_bottom' }} />
       <Stack.Screen name="muhurtham" options={{ headerShown: false }} />

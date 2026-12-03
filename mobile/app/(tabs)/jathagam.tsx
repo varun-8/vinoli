@@ -11,7 +11,7 @@ import {
   Compass,
   Grid,
   Hourglass,
-  Landmark,
+  NotebookText,
   MapPin,
   Moon,
   Pencil,
@@ -100,7 +100,7 @@ export default function JathagamScreen() {
   const actions: { icon: IconType; ta: string; en: string; subTa: string; subEn: string; route: string; color: string }[] = [
     { icon: Grid, ta: 'கட்டம்', en: 'Kattam', subTa: 'ராசி & நவாம்சம்', subEn: 'Rasi & Navamsa', route: '/charts', color: theme.accentBlue },
     { icon: Compass, ta: 'பலகை', en: 'Palagai', subTa: 'கிரகங்களைத் தொடு', subEn: 'Tap planets', route: '/canvas', color: theme.gold },
-    { icon: Landmark, ta: 'பரிகாரம்', en: 'Parigaram', subTa: 'ஆலயங்கள்', subEn: 'Temples', route: '/temples', color: theme.rose },
+    { icon: NotebookText, ta: 'குறிப்புகள்', en: 'Notes', subTa: 'தசை ஆலோசனை', subEn: 'Dasha advice', route: '/notes', color: theme.rose },
   ];
 
   const dm = chart.dasha.currentMahadasha;

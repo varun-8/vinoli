@@ -10,7 +10,7 @@ import {
   CalendarDays,
   Compass,
   HeartHandshake,
-  Landmark,
+  NotebookText,
   ChevronRight,
   MapPin,
   Navigation,
@@ -43,7 +43,7 @@ const QUICK: Tile[] = [
   { ta: 'முகூர்த்தம்', en: 'Muhurtham', icon: CalendarCheck, route: '/muhurtham', tone: 'purple' },
   { ta: 'பஞ்சாங்கம்', en: 'Almanac', icon: Calendar, route: '/(tabs)/panchangam', tone: 'green' },
   { ta: 'பலகை', en: 'Palagai', icon: Compass, route: '/canvas', tone: 'sky' },
-  { ta: 'கோவில்கள்', en: 'Temples', icon: Landmark, route: '/temples', tone: 'red' },
+  { ta: 'குறிப்புகள்', en: 'Notes', icon: NotebookText, route: '/notes', tone: 'red' },
   { ta: 'திசைகாட்டி', en: 'Compass', icon: Navigation, route: '/compass', tone: 'violet' },
 ];
 
