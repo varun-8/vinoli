@@ -160,6 +160,11 @@ export const NAKSHATRAS: NakshatraInfo[] = [
   { index: 26, en: 'Revati', ta: 'ரேவதி', lord: 'Me', gana: 'Deva', ganaTa: 'தேவ கணம்', yoni: 'Elephant', yoniGender: 'F', rajju: 'Pada', nadi: 'Antya', vedhaiGroup: 10 },
 ];
 
+export const YONI_TA: Record<string, string> = {
+  Horse: 'குதிரை', Elephant: 'யானை', Sheep: 'ஆடு', Serpent: 'பாம்பு', Dog: 'நாய்', Cat: 'பூனை', Rat: 'எலி',
+  Cow: 'பசு', Buffalo: 'எருமை', Tiger: 'புலி', Deer: 'மான்', Monkey: 'குரங்கு', Mongoose: 'கீரி', Lion: 'சிங்கம்',
+};
+
 export const VIMSHOTTARI_ORDER: PlanetId[] = ['Ke', 'Ve', 'Su', 'Mo', 'Ma', 'Ra', 'Ju', 'Sa', 'Me'];
 export const VIMSHOTTARI_YEARS: Record<PlanetId, number> = {
   Ke: 7, Ve: 20, Su: 6, Mo: 10, Ma: 7, Ra: 18, Ju: 16, Sa: 19, Me: 17,

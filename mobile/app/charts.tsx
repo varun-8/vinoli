@@ -1,10 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, Filter } from 'lucide-react-native';
+import { ChevronLeft, Info, Moon, Sparkles, Star } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
 import { MobileVedicChart } from '../src/components/MobileVedicChart';
+import { NAKSHATRAS } from '../src/vedic/constants';
+import { Card, Reveal, SectionLabel, Segmented } from '../src/components/ui';
 
 const MAIN_CODES = ['D1', 'D9'];
 const EXTENDED_CODES = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11'];
@@ -13,22 +17,11 @@ export default function DedicatedChartsScreen() {
   const { lang, theme, t, chart } = useVinnoli();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
 
   const [styleMode, setStyleMode] = useState<'south' | 'north'>('south');
-  const [filterMode, setFilterMode] = useState<'main' | 'extended' | 'all'>('extended');
+  const [filterMode, setFilterMode] = useState<'main' | 'extended' | 'all'>('main');
   const [selectedCode, setSelectedCode] = useState('D1');
-
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(10)).current;
-
-  useEffect(() => {
-    fadeAnim.setValue(0.35);
-    slideAnim.setValue(8);
-    Animated.parallel([
-      Animated.timing(fadeAnim, { toValue: 1, duration: 240, useNativeDriver: true }),
-      Animated.spring(slideAnim, { toValue: 0, friction: 8, tension: 90, useNativeDriver: true }),
-    ]).start();
-  }, [selectedCode, styleMode, filterMode, fadeAnim, slideAnim]);
 
   const vargaList =
     filterMode === 'main'
@@ -40,92 +33,74 @@ export default function DedicatedChartsScreen() {
   const activeVarga = vargaList.find((v) => v.meta.code === selectedCode) || vargaList[0];
   const d9 = chart.shodasavarga.find((v) => v.meta.code === 'D9')!;
 
+  const facts = [
+    { icon: Sparkles, label: t('லக்னம்', 'Lagna'), value: L(chart.ascendant.ta, chart.ascendant.en) },
+    { icon: Moon, label: t('ராசி', 'Rasi'), value: L(chart.moonSign.ta, chart.moonSign.en) },
+    { icon: Star, label: t('நட்சத்திரம்', 'Star'), value: `${L(chart.nakshatra.ta, chart.nakshatra.en)} · ${chart.nakshatra.pada}` },
+  ];
+
+  const dignityTone = (d: string) =>
+    d === 'Exalted' || d === 'Own' || d === 'Moolatrikona'
+      ? theme.green
+      : d === 'Debilitated' || d === 'Enemy'
+        ? theme.rose
+        : theme.textMuted;
+
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
-      {/* iOS Back Header */}
       <View style={[styles.navHeader, { borderBottomColor: theme.border }]}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
+        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
           <ChevronLeft size={22} color={theme.accentBlue} />
-          <Text style={[styles.backText, { color: theme.accentBlue }]}>{t('முகப்பு', 'Home')}</Text>
+          <Text style={[styles.backText, { color: theme.accentBlue }]}>{t('பின்', 'Back')}</Text>
         </Pressable>
-        <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
-          {t('ஜாதக கட்டங்கள்', 'Birth Charts')}
-        </Text>
+        <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>{t('ஜாதக கட்டம்', 'Kattam · Birth Chart')}</Text>
         <View style={{ width: 64 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.container}>
-        {/* Native Summary Strip */}
-        <View style={[styles.summaryCard, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-          <Text style={[styles.nativeName, { color: theme.textPrimary }]}>{chart.input.name}</Text>
-          <Text style={[styles.meta, { color: theme.textMuted }]}>
-            {lang === 'ta' ? chart.ascendant.ta : chart.ascendant.en} {t('லக்னம்', 'Lagna')} ·{' '}
-            {lang === 'ta' ? chart.moonSign.ta : chart.moonSign.en} ·{' '}
-            {lang === 'ta' ? chart.nakshatra.ta : chart.nakshatra.en} ({chart.nakshatra.pada})
-          </Text>
-        </View>
-
-        {/* Well-Formatted Filter Section */}
-        <View style={[styles.filterCard, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-          <View style={styles.filterHeader}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Filter size={13} color={theme.accentBlue} />
-              <Text style={[styles.filterTitle, { color: theme.textMuted }]}>
-                {t('கட்ட வடிவம் & வர்க்கம்', 'CHART FILTERS')}
-              </Text>
-            </View>
-            <View style={[styles.styleSwitch, { backgroundColor: theme.bgSubtle }]}>
-              <Pressable
-                onPress={() => setStyleMode('south')}
-                style={[styles.styleBtn, styleMode === 'south' && { backgroundColor: theme.bgSurface }]}
-              >
-                <Text style={[styles.styleText, { color: styleMode === 'south' ? theme.accentBlue : theme.textMuted }]}>
-                  {t('தென்னிந்திய', 'South')}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setStyleMode('north')}
-                style={[styles.styleBtn, styleMode === 'north' && { backgroundColor: theme.bgSurface }]}
-              >
-                <Text style={[styles.styleText, { color: styleMode === 'north' ? theme.accentBlue : theme.textMuted }]}>
-                  {t('வடஇந்திய', 'North')}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-
-          {/* Category Filter */}
-          <View style={[styles.catSeg, { backgroundColor: theme.bgSubtle }]}>
-            {(
-              [
-                { id: 'main', ta: 'முக்கியம் (D1, D9)', en: 'Main (D1, D9)' },
-                { id: 'extended', ta: 'D1 – D11', en: 'D1 – D11' },
-                { id: 'all', ta: 'அனைத்தும் (20)', en: 'All 20' },
-              ] as const
-            ).map((cat) => {
-              const active = filterMode === cat.id;
-              return (
-                <Pressable
-                  key={cat.id}
-                  onPress={() => setFilterMode(cat.id)}
-                  style={[styles.catBtn, active && { backgroundColor: theme.bgSurface }]}
-                >
-                  <Text
-                    style={[
-                      styles.catText,
-                      { color: active ? theme.textPrimary : theme.textMuted },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {t(cat.ta, cat.en)}
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Math.max(insets.bottom, 16) + 32 }]} showsVerticalScrollIndicator={false}>
+        {/* Summary */}
+        <Reveal>
+          <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+            <Text style={styles.heroName} numberOfLines={1}>
+              {chart.input.name}
+            </Text>
+            <View style={styles.factRow}>
+              {facts.map((f) => (
+                <View key={f.label} style={styles.fact}>
+                  <f.icon size={14} color="rgba(255,255,255,0.85)" />
+                  <Text style={styles.factLabel}>{f.label}</Text>
+                  <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
+                    {f.value}
                   </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+                </View>
+              ))}
+            </View>
+          </LinearGradient>
+        </Reveal>
 
-          {/* Clean Horizontal Varga Chips */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillStrip}>
+        {/* Controls */}
+        <Reveal delay={60} style={{ gap: 10 }}>
+          <Segmented
+            options={[
+              { id: 'south', label: t('தென் இந்திய', 'South Indian') },
+              { id: 'north', label: t('வட இந்திய', 'North Indian') },
+            ]}
+            value={styleMode}
+            onChange={setStyleMode}
+          />
+          <Segmented
+            options={[
+              { id: 'main', label: t('முக்கியம்', 'Main') },
+              { id: 'extended', label: 'D1 – D11' },
+              { id: 'all', label: t('அனைத்தும்', 'All 20') },
+            ]}
+            value={filterMode}
+            onChange={(m) => {
+              setFilterMode(m);
+              setSelectedCode('D1');
+            }}
+          />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillStrip} style={{ marginHorizontal: -16 }}>
             {vargaList.map((v) => {
               const active = activeVarga.meta.code === v.meta.code;
               return (
@@ -134,48 +109,93 @@ export default function DedicatedChartsScreen() {
                   onPress={() => setSelectedCode(v.meta.code)}
                   style={[
                     styles.vargaPill,
-                    {
-                      backgroundColor: active ? theme.accentBlue : theme.bgSubtle,
-                      borderColor: active ? theme.accentBlue : theme.border,
-                    },
+                    { backgroundColor: active ? theme.accentBlue : theme.bgSurface, borderColor: active ? theme.accentBlue : theme.border },
                   ]}
                 >
-                  <Text style={[styles.vargaCode, { color: active ? '#FFF' : theme.accentBlue }]}>
-                    {v.meta.code}
-                  </Text>
-                  <Text style={[styles.vargaName, { color: active ? '#E0E7FF' : theme.textPrimary }]}>
-                    {lang === 'ta' ? v.meta.ta.split(' ')[0] : v.meta.en}
+                  <Text style={[styles.vargaCode, { color: active ? '#FFF' : theme.accentBlue }]}>{v.meta.code}</Text>
+                  <Text style={[styles.vargaName, { color: active ? 'rgba(255,255,255,0.9)' : theme.textPrimary }]}>
+                    {L(v.meta.ta.split(' ')[0], v.meta.en)}
                   </Text>
                 </Pressable>
               );
             })}
           </ScrollView>
-        </View>
+        </Reveal>
 
-        {/* Animated Chart Container */}
-        <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }], gap: 14 }}>
+        {/* Chart */}
+        <Reveal key={`${selectedCode}-${styleMode}-${filterMode}`} distance={12} duration={320} style={{ gap: 14 }}>
           <MobileVedicChart
-            title={lang === 'ta' ? activeVarga.meta.ta : `${activeVarga.meta.en} (${activeVarga.meta.code})`}
-            subtitle={lang === 'ta' ? activeVarga.meta.domainTa : activeVarga.meta.domainEn}
+            title={L(activeVarga.meta.ta, `${activeVarga.meta.en} (${activeVarga.meta.code})`)}
+            subtitle={L(activeVarga.meta.domainTa, activeVarga.meta.domainEn)}
             centerTitle={activeVarga.meta.code}
-            centerSub={lang === 'ta' ? activeVarga.meta.ta : activeVarga.meta.en}
+            centerSub={L(activeVarga.meta.ta, activeVarga.meta.en)}
             lagnaSign={activeVarga.lagnaSign}
             positions={activeVarga.positions}
             placements={activeVarga.meta.code === 'D1' ? chart.placements : undefined}
             styleMode={styleMode}
           />
 
-          {activeVarga.meta.code === 'D1' && (
-            <MobileVedicChart
-              title={t('நவாம்சம் (D9)', 'NAVAMSA (D9)')}
-              subtitle={t('திருமணம் & தர்மம்', 'MARRIAGE & DHARMA')}
-              centerTitle={t('நவாம்சம்', 'Navamsa')}
-              lagnaSign={d9.lagnaSign}
-              positions={d9.positions}
-              styleMode={styleMode}
-            />
-          )}
-        </Animated.View>
+          {/* How to read */}
+          <View style={[styles.hint, { backgroundColor: theme.accentBlueSoft }]}>
+            <Info size={15} color={theme.accentBlue} />
+            <Text style={[styles.hintText, { color: theme.textPrimary }]}>
+              {t(
+                'மூலையில் உள்ள சிறிய எண் = பாவம்; கிரகத்தைத் தொட்டால் அதன் பார்வை வீடுகள் ஒளிரும்; ℞ = வக்ரம்.',
+                'Small corner number = house. Tap a planet to light up the houses it aspects. ℞ = retrograde.'
+              )}
+            </Text>
+          </View>
+        </Reveal>
+
+        {activeVarga.meta.code === 'D1' ? (
+          <>
+            <Reveal delay={40}>
+              <MobileVedicChart
+                title={t('நவாம்சம் (D9)', 'NAVAMSA (D9)')}
+                subtitle={t('திருமணம் & தர்மம்', 'MARRIAGE & DHARMA')}
+                centerTitle={t('நவாம்சம்', 'Navamsa')}
+                lagnaSign={d9.lagnaSign}
+                positions={d9.positions}
+                styleMode={styleMode}
+              />
+            </Reveal>
+
+            <SectionLabel>{t('கிரக நிலைகள்', 'PLANET POSITIONS')}</SectionLabel>
+            <Reveal delay={60}>
+              <Card style={{ overflow: 'hidden' }}>
+                {chart.placements.map((p, i) => (
+                  <View
+                    key={p.id}
+                    style={[
+                      styles.pRow,
+                      { borderBottomColor: theme.border, borderBottomWidth: i === chart.placements.length - 1 ? 0 : StyleSheet.hairlineWidth },
+                    ]}
+                  >
+                    <View style={[styles.pDot, { backgroundColor: p.color + '26' }]}>
+                      <Text style={{ color: p.color, fontWeight: '800', fontSize: 13 }}>{L(p.taShort, p.id)}</Text>
+                    </View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={[styles.pName, { color: theme.textPrimary }]}>
+                        {L(p.ta, p.en)}
+                        {p.retrograde && p.id !== 'Ra' && p.id !== 'Ke' ? ' ℞' : ''}
+                        {p.combust ? ` · ${t('அஸ்தங்கம்', 'Combust')}` : ''}
+                      </Text>
+                      <Text style={[styles.pSub, { color: theme.textMuted }]} numberOfLines={1}>
+                        {L(p.signTa, p.signEn)} · {p.degFormatted} · {L(NAKSHATRAS[p.nakshatraIndex]?.ta ?? '', NAKSHATRAS[p.nakshatraIndex]?.en ?? '')} {p.pada}
+                      </Text>
+                    </View>
+                    <View style={{ alignItems: 'flex-end', gap: 3 }}>
+                      <Text style={[styles.pHouse, { color: theme.textPrimary }]}>
+                        {t('பாவம்', 'House')} {p.house}
+                      </Text>
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: dignityTone(p.dignity) }}>{L(p.dignityTa, p.dignity)}</Text>
+                    </View>
+                  </View>
+                ))}
+              </Card>
+            </Reveal>
+          </>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -183,40 +203,26 @@ export default function DedicatedChartsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  navHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderBottomWidth: 0.5,
-  },
+  navHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   backBtn: { flexDirection: 'row', alignItems: 'center', width: 64 },
   backText: { fontSize: 15, fontWeight: '600' },
-  headerTitle: { fontSize: 16, fontWeight: '700' },
-  container: { padding: 16, gap: 14, paddingBottom: 40 },
-  summaryCard: { borderRadius: 16, borderWidth: 0.5, padding: 14 },
-  nativeName: { fontSize: 18, fontWeight: '700' },
-  meta: { fontSize: 12, marginTop: 3 },
-  filterCard: { borderRadius: 18, borderWidth: 0.5, padding: 13, gap: 11 },
-  filterHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  filterTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
-  styleSwitch: { flexDirection: 'row', borderRadius: 9, padding: 2 },
-  styleBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 7 },
-  styleText: { fontSize: 11, fontWeight: '700' },
-  catSeg: { flexDirection: 'row', borderRadius: 11, padding: 3, gap: 4 },
-  catBtn: { flex: 1, paddingVertical: 7, borderRadius: 8, alignItems: 'center' },
-  catText: { fontSize: 11, fontWeight: '700' },
-  pillStrip: { gap: 8, paddingTop: 2 },
-  vargaPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    borderWidth: 0.5,
-    borderRadius: 99,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  vargaCode: { fontSize: 11, fontWeight: '800' },
-  vargaName: { fontSize: 12, fontWeight: '600' },
+  headerTitle: { fontSize: 16, fontWeight: '800' },
+  container: { padding: 16, gap: 14 },
+  hero: { borderRadius: 24, padding: 16, gap: 12 },
+  heroName: { color: '#FFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
+  factRow: { flexDirection: 'row', gap: 8 },
+  fact: { flex: 1, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 16, paddingVertical: 10, paddingHorizontal: 10, gap: 3 },
+  factLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 10.5, fontWeight: '700' },
+  factValue: { color: '#FFF', fontSize: 14, fontWeight: '800' },
+  pillStrip: { gap: 8, paddingHorizontal: 16 },
+  vargaPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 99, paddingHorizontal: 14, paddingVertical: 8 },
+  vargaCode: { fontSize: 12, fontWeight: '800' },
+  vargaName: { fontSize: 12.5, fontWeight: '600' },
+  hint: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', borderRadius: 16, padding: 12 },
+  hintText: { flex: 1, fontSize: 12.5, lineHeight: 19 },
+  pRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
+  pDot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  pName: { fontSize: 14.5, fontWeight: '800' },
+  pSub: { fontSize: 11.5, fontWeight: '500' },
+  pHouse: { fontSize: 12.5, fontWeight: '800' },
 });

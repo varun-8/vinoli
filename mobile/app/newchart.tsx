@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { BookmarkCheck, ChevronLeft } from 'lucide-react-native';
@@ -7,6 +8,7 @@ import { FamilyRelation, RELATION_LABELS, useVinnoli } from '../src/context/AppC
 import { AyanamsaType } from '../src/vedic/constants';
 import { DatePickerField, TimePickerField } from '../src/components/DateTimePickerField';
 import { PlaceAutocomplete, PlaceOption } from '../src/components/PlaceAutocomplete';
+import { Card, PressScale, Reveal } from '../src/components/ui';
 
 export default function NewChartScreen() {
   const { lang, theme, t, addFamilyProfile } = useVinnoli();
@@ -69,7 +71,8 @@ export default function NewChartScreen() {
       </View>
 
       <ScrollView ref={scrollRef} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <View style={[styles.card, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+        <Reveal>
+        <Card style={styles.card}>
           <Text style={[styles.label, { color: theme.textMuted }]}>{t('உறவு முறை', 'Relationship')}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.relStrip}>
             {(Object.keys(RELATION_LABELS) as FamilyRelation[]).map((rel) => {
@@ -149,11 +152,16 @@ export default function NewChartScreen() {
 
           {errorMsg ? <Text style={{ color: theme.rose, fontSize: 12, fontWeight: '600' }}>{errorMsg}</Text> : null}
 
-          <Pressable onPress={handleCast} style={[styles.submitBtn, { backgroundColor: theme.accentBlue }]}>
+          <PressScale
+            onPress={handleCast}
+            scaleTo={0.98}
+            style={[styles.submitBtn, { backgroundColor: theme.accentBlue, shadowColor: theme.accentBlue }]}
+          >
             <BookmarkCheck size={17} color="#FFF" />
             <Text style={styles.submitText}>{t('ஜாதகத்தைச் சேமி', 'Save Jathagam')}</Text>
-          </Pressable>
-        </View>
+          </PressScale>
+        </Card>
+        </Reveal>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -167,13 +175,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 10,
     paddingVertical: 10,
-    borderBottomWidth: 0.5,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   backBtn: { flexDirection: 'row', alignItems: 'center', width: 64 },
   backText: { fontSize: 15, fontWeight: '600' },
   headerTitle: { fontSize: 16, fontWeight: '700' },
   container: { padding: 16, gap: 14, paddingBottom: 40 },
-  card: { borderRadius: 20, borderWidth: 0.5, padding: 16, gap: 12 },
+  card: { padding: 16, gap: 13 },
   relStrip: { gap: 6 },
   relChip: { borderWidth: 0.5, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7 },
   field: { gap: 5 },
@@ -184,8 +192,12 @@ const styles = StyleSheet.create({
   ayanBtn: { flex: 1, borderWidth: 0.5, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
   submitBtn: {
     marginTop: 8,
-    borderRadius: 14,
-    paddingVertical: 14,
+    borderRadius: 16,
+    paddingVertical: 15,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 5,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

@@ -1,344 +1,433 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   AlertCircle,
   AlertTriangle,
+  CalendarDays,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Clock,
   Compass,
+  Leaf,
   MapPin,
   Moon,
   Sparkles,
   Star,
   Sunrise,
+  Sunset,
+  Sun,
   X,
 } from 'lucide-react-native';
 import { useVinnoli } from '../../src/context/AppContext';
-import { computePanchangam } from '../../src/vedic/panchangam';
+import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
 import { computeLiveTransits } from '../../src/vedic/chart';
+import { Card, Reveal, ScreenTitle, SectionLabel, Segmented } from '../../src/components/ui';
+
+type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+
+/** Round tinted badge that holds an icon — used everywhere on this page for consistent alignment. */
+function IconBadge({ icon: Icon, color, size = 36 }: { icon: IconType; color: string; size?: number }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: color + '22',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Icon size={size * 0.48} color={color} strokeWidth={2.2} />
+    </View>
+  );
+}
 
 export default function PanchangamScreen() {
-  const { lang, theme, t, activeInput, chart } = useVinnoli();
+  const { lang, theme, t, chart, location, openLocationPicker, dark } = useVinnoli();
   const insets = useSafeAreaInsets();
   const [dayOffset, setDayOffset] = useState<0 | 1>(0);
   const [viewMode, setViewMode] = useState<'panchangam' | 'horai' | 'transits'>('panchangam');
   const [gowriModalOpen, setGowriModalOpen] = useState(false);
-  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const [gowriPart, setGowriPart] = useState<'day' | 'night'>('day');
 
-  useEffect(() => {
-    fadeAnim.setValue(0.35);
-    Animated.timing(fadeAnim, { toValue: 1, duration: 220, useNativeDriver: true }).start();
-  }, [viewMode, dayOffset, fadeAnim]);
-
-  const panchangam = useMemo(() => {
+  const dateStr = useMemo(() => {
     const d = new Date();
     d.setDate(d.getDate() + dayOffset);
-    return computePanchangam(
-      d.toISOString().slice(0, 10),
-      activeInput.lat,
-      activeInput.lng,
-      activeInput.timezone
-    );
-  }, [activeInput.lat, activeInput.lng, activeInput.timezone, dayOffset]);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }, [dayOffset]);
 
-  const transits = useMemo(
-    () => computeLiveTransits(chart.moonSign.index, chart.ascendant.index, new Date()),
-    [chart.moonSign.index, chart.ascendant.index]
+  const tamilExtras = useMemo(
+    () => getTamilCalendarExtras(dateStr, location.lat, location.lng, location.timezone),
+    [dateStr, location.lat, location.lng, location.timezone]
   );
 
+  const panchangam = useMemo(
+    () => computePanchangam(dateStr, location.lat, location.lng, location.timezone),
+    [location.lat, location.lng, location.timezone, dateStr]
+  );
+
+  const transits = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + dayOffset);
+    return computeLiveTransits(chart.moonSign.index, chart.ascendant.index, d, chart.input.ayanamsa ?? 'lahiri');
+  }, [chart.moonSign.index, chart.ascendant.index, chart.input.ayanamsa, dayOffset]);
+
   const goodSlots = panchangam.gowriNallaNeram.filter((s) => s.quality === 'good').slice(0, 2);
+  const bottomPad = 64 + Math.max(insets.bottom, 12) + 28;
+  const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
+
+  const limbs: { icon: IconType; color: string; label: string; val: string; sub?: string }[] = [
+    {
+      icon: Moon,
+      color: theme.accentBlue,
+      label: t('திதி', 'Thithi'),
+      val: L(panchangam.tithi.ta, panchangam.tithi.en),
+      sub: L(panchangam.tithi.pakshaTa, panchangam.tithi.pakshaEn),
+    },
+    {
+      icon: Star,
+      color: theme.indigo,
+      label: t('நட்சத்திரம்', 'Natchathiram'),
+      val: L(panchangam.nakshatra.ta, panchangam.nakshatra.en),
+    },
+    { icon: Sparkles, color: theme.gold, label: t('யோகம்', 'Yogam'), val: L(panchangam.yoga.ta, panchangam.yoga.en) },
+    { icon: Compass, color: theme.green, label: t('கரணம்', 'Karanam'), val: L(panchangam.karana.ta, panchangam.karana.en) },
+  ];
+
+  const timeRows: { icon: IconType; color: string; label: string; start: string; end: string; strong?: boolean }[] = [
+    { icon: Clock, color: theme.accentBlue, label: t('அபிஜித் முகூர்த்தம்', 'Abhijit Muhurta'), start: panchangam.abhijit.start, end: panchangam.abhijit.end },
+    { icon: AlertTriangle, color: theme.rose, label: t('ராகு காலம்', 'Rahu Kalam'), start: panchangam.rahuKalam.start, end: panchangam.rahuKalam.end, strong: true },
+    { icon: AlertCircle, color: theme.amber, label: t('எமகண்டம்', 'Yamagandam'), start: panchangam.yamagandam.start, end: panchangam.yamagandam.end },
+    { icon: Clock, color: theme.indigo, label: t('குளிகை', 'Kuligai'), start: panchangam.kuligai.start, end: panchangam.kuligai.end },
+  ];
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={[styles.heading, { color: theme.textPrimary }]}>
-          {t('தினசரி பஞ்சாங்கம்', 'Daily Almanac')}
-        </Text>
+      <ScrollView
+        contentContainerStyle={[styles.container, { paddingBottom: bottomPad }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ScreenTitle
+          title={t('தினசரி பஞ்சாங்கம்', 'Daily Almanac')}
+          subtitle={t('ஐந்து உறுப்புகள், நேரங்கள் & கோசாரம்', 'Five limbs, timings & transits')}
+        />
 
-        <View style={[styles.locPill, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-          <MapPin size={14} color={theme.accentBlue} />
-          <Text style={[styles.locText, { color: theme.textPrimary }]} numberOfLines={1}>
-            {activeInput.place}
-          </Text>
-          <View style={[styles.dayToggle, { backgroundColor: theme.bgSubtle }]}>
-            <Pressable
-              onPress={() => setDayOffset(0)}
-              style={[styles.dayBtn, dayOffset === 0 && { backgroundColor: theme.bgSurface }]}
-            >
-              <Text style={[styles.dayText, { color: theme.textPrimary }]}>{t('இன்று', 'Today')}</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => setDayOffset(1)}
-              style={[styles.dayBtn, dayOffset === 1 && { backgroundColor: theme.bgSurface }]}
-            >
-              <Text style={[styles.dayText, { color: theme.textPrimary }]}>{t('நாளை', 'Tmrw')}</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={[styles.segWrap, { backgroundColor: theme.bgSubtle }]}>
-          {(
-            [
-              { id: 'panchangam', ta: 'பஞ்சாங்கம்', en: 'Almanac' },
-              { id: 'horai', ta: '24 ஹோரை', en: '24 Horai' },
-              { id: 'transits', ta: 'கோசாரம்', en: 'Transits' },
-            ] as const
-          ).map((m) => (
-            <Pressable
-              key={m.id}
-              onPress={() => setViewMode(m.id)}
-              style={[styles.segBtn, viewMode === m.id && { backgroundColor: theme.bgSurface }]}
-            >
-              <Text style={[styles.segText, { color: viewMode === m.id ? theme.accentBlue : theme.textMuted }]}>
-                {t(m.ta, m.en)}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <Animated.View style={{ opacity: fadeAnim, gap: 12 }}>
-        {viewMode === 'panchangam' && (
-          <>
-            <Text style={[styles.sectionHeader, { color: theme.textMuted }]}>
-              {t('பஞ்சாங்க உறுப்புகள்', 'FIVE LIMBS')}
+        <Reveal delay={40} style={{ gap: 10 }}>
+          <Pressable
+            onPress={openLocationPicker}
+            style={[styles.locPill, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}
+          >
+            <IconBadge icon={MapPin} color={theme.accentBlue} size={28} />
+            <Text style={[styles.locText, { color: theme.textPrimary }]} numberOfLines={1}>
+              {location.label}
             </Text>
-            <View style={[styles.groupCard, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-              {[
-                { icon: CalendarIconWrapper, label: t('கிழமை · பிறை', 'Vara · Paksha'), val: `${lang === 'ta' ? panchangam.vara.ta : panchangam.vara.en} · ${lang === 'ta' ? panchangam.tithi.pakshaTa : panchangam.tithi.pakshaEn}` },
-                { icon: Moon, label: t('திதி', 'Thithi'), val: lang === 'ta' ? panchangam.tithi.ta : panchangam.tithi.en },
-                { icon: Star, label: t('நட்சத்திரம்', 'Natchathiram'), val: lang === 'ta' ? panchangam.nakshatra.ta : panchangam.nakshatra.en },
-                { icon: Sparkles, label: t('யோகம் · கரணம்', 'Yogam · Karanam'), val: `${lang === 'ta' ? panchangam.yoga.ta : panchangam.yoga.en} · ${lang === 'ta' ? panchangam.karana.ta : panchangam.karana.en}` },
-                { icon: Sunrise, label: t('சூரிய உதயம் / அஸ்தமனம்', 'Sunrise / Sunset'), val: `${panchangam.sunrise} / ${panchangam.sunset}` },
-              ].map((row, idx, arr) => {
-                const Icon = row.icon;
-                return (
+            <ChevronDown size={14} color={theme.accentBlue} />
+          </Pressable>
+          <Segmented
+            options={[
+              { id: '0', label: t('இன்று', 'Today') },
+              { id: '1', label: t('நாளை', 'Tomorrow') },
+            ]}
+            value={String(dayOffset) as '0' | '1'}
+            onChange={(id) => setDayOffset(id === '0' ? 0 : 1)}
+          />
+        </Reveal>
+
+        {/* Hero summary */}
+        <Reveal key={`hero-${dayOffset}`} delay={80} distance={12}>
+          <LinearGradient
+            colors={dark ? ['#4C86C9', '#4377B3', '#3A689E'] : ['#8CC6FA', '#74B3F2', '#639FE4']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.hero}
+          >
+            <View style={styles.heroTop}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.heroEyebrow}>
+                  {L(panchangam.vara.ta, panchangam.vara.en)} · {dateStr.slice(8)}/{dateStr.slice(5, 7)}
+                </Text>
+                <Text style={styles.heroTitle}>
+                  {L(tamilExtras.tamilMonthTa, tamilExtras.tamilMonthEn)} {tamilExtras.tamilDay}
+                </Text>
+                <Text style={styles.heroSub}>
+                  {L(
+                    `${tamilExtras.tamilYearTa} · ${tamilExtras.rituTa} · ${tamilExtras.ayanaTa}`,
+                    `${tamilExtras.tamilYearEn} · ${tamilExtras.rituEn.split(' ')[0]} · ${tamilExtras.ayanaEn}`
+                  )}
+                </Text>
+              </View>
+              <View style={styles.heroIcon}>
+                <Leaf size={24} color="#FFF" />
+              </View>
+            </View>
+            <View style={styles.heroChips}>
+              <View style={styles.heroChip}>
+                <Sunrise size={14} color="#FFE2A8" />
+                <Text style={styles.heroChipText}>{panchangam.sunrise}</Text>
+              </View>
+              <View style={styles.heroChip}>
+                <Sunset size={14} color="#FFC9B8" />
+                <Text style={styles.heroChipText}>{panchangam.sunset}</Text>
+              </View>
+            </View>
+          </LinearGradient>
+        </Reveal>
+
+        <Reveal delay={120}>
+          <Segmented
+            options={[
+              { id: 'panchangam', label: t('பஞ்சாங்கம்', 'Almanac') },
+              { id: 'horai', label: t('24 ஹோரை', '24 Horai') },
+              { id: 'transits', label: t('கோசாரம்', 'Transits') },
+            ]}
+            value={viewMode}
+            onChange={setViewMode}
+          />
+        </Reveal>
+
+        <Reveal key={`${viewMode}-${dayOffset}`} distance={12} duration={320} style={{ gap: 12 }}>
+          {viewMode === 'panchangam' && (
+            <>
+              <SectionLabel>{t('பஞ்சாங்க உறுப்புகள்', 'FIVE LIMBS')}</SectionLabel>
+              <View style={styles.grid}>
+                {limbs.map((l) => (
+                  <View key={l.label} style={styles.gridCell}>
+                    <Card style={styles.limbCard}>
+                      <IconBadge icon={l.icon} color={l.color} />
+                      <Text style={[styles.limbLabel, { color: theme.textMuted }]}>{l.label}</Text>
+                      <Text style={[styles.limbVal, { color: theme.textPrimary }]}>{l.val}</Text>
+                      {l.sub ? <Text style={[styles.limbSub, { color: l.color }]}>{l.sub}</Text> : null}
+                    </Card>
+                  </View>
+                ))}
+              </View>
+
+              <SectionLabel>{t('சுப & அசுப நேரங்கள்', 'AUSPICIOUS & INAUSPICIOUS')}</SectionLabel>
+              <Card style={{ overflow: 'hidden' }}>
+                <Pressable
+                  onPress={() => setGowriModalOpen(true)}
+                  style={({ pressed }) => [
+                    styles.row,
+                    { borderBottomColor: theme.border, backgroundColor: pressed ? theme.bgSubtle : 'transparent' },
+                  ]}
+                >
+                  <IconBadge icon={CheckCircle2} color={theme.green} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.rowLabel, { color: theme.green }]}>{t('கௌரி நல்ல நேரம்', 'Gowri Good Time')}</Text>
+                    <Text style={[styles.rowTime, { color: theme.textPrimary }]}>
+                      {goodSlots.map((s) => `${s.startTime} – ${s.endTime}`).join('   ·   ')}
+                    </Text>
+                  </View>
+                  <ChevronRight size={16} color={theme.textMuted} />
+                </Pressable>
+                {timeRows.map((r, i) => (
                   <View
-                    key={row.label}
+                    key={r.label}
                     style={[
-                      styles.iosRow,
-                      { borderBottomColor: theme.border, borderBottomWidth: idx === arr.length - 1 ? 0 : 0.5 },
+                      styles.row,
+                      { borderBottomColor: theme.border, borderBottomWidth: i === timeRows.length - 1 ? 0 : StyleSheet.hairlineWidth },
                     ]}
                   >
-                    <View style={styles.iosRowLeft}>
-                      <Icon size={15} color={theme.textMuted} />
-                      <Text style={[styles.iosRowLabel, { color: theme.textMuted }]}>{row.label}</Text>
+                    <IconBadge icon={r.icon} color={r.color} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.rowLabel, { color: r.strong ? r.color : theme.textMuted }]}>{r.label}</Text>
+                      <Text style={[styles.rowTime, { color: theme.textPrimary }]}>
+                        {r.start} – {r.end}
+                      </Text>
                     </View>
-                    <Text style={[styles.iosRowVal, { color: theme.textPrimary }]}>{row.val}</Text>
+                  </View>
+                ))}
+              </Card>
+
+              <SectionLabel>{t('தமிழ் தேதி', 'TAMIL DATE')}</SectionLabel>
+              <Card style={styles.row2}>
+                <IconBadge icon={CalendarDays} color={theme.gold} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.rowLabel, { color: theme.textMuted }]}>{t('மாதம் · தேதி', 'Month · Date')}</Text>
+                  <Text style={[styles.rowTime, { color: theme.textPrimary }]}>
+                    {L(tamilExtras.tamilMonthTa, tamilExtras.tamilMonthEn)} {tamilExtras.tamilDay}
+                  </Text>
+                </View>
+                <Sun size={18} color={theme.gold} />
+              </Card>
+            </>
+          )}
+
+          {viewMode === 'horai' && (
+            <Card style={{ overflow: 'hidden' }}>
+              {panchangam.horai.map((h, idx) => {
+                const tone = h.quality === 'good' ? theme.green : h.quality === 'avoid' ? theme.rose : theme.amber;
+                const toneSoft = h.quality === 'good' ? theme.greenSoft : h.quality === 'avoid' ? theme.roseSoft : theme.amberSoft;
+                return (
+                  <View
+                    key={h.index}
+                    style={[
+                      styles.row,
+                      {
+                        borderBottomColor: theme.border,
+                        borderBottomWidth: idx === panchangam.horai.length - 1 ? 0 : StyleSheet.hairlineWidth,
+                        backgroundColor: h.isCurrent ? theme.accentBlueSoft : 'transparent',
+                      },
+                    ]}
+                  >
+                    <IconBadge icon={h.isDay ? Sun : Moon} color={h.isCurrent ? theme.accentBlue : tone} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>
+                        {lang === 'ta' ? `${h.lordTa} ஹோரை` : `${h.lordEn} Horai`}
+                      </Text>
+                      <Text style={[styles.rowSub, { color: theme.textMuted }]}>
+                        {h.isDay ? t('பகல்', 'Day') : t('இரவு', 'Night')} · {h.startTime} – {h.endTime}
+                      </Text>
+                    </View>
+                    <View style={[styles.statusPill, { backgroundColor: h.isCurrent ? theme.accentBlue : toneSoft }]}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: h.isCurrent ? '#FFF' : tone }}>
+                        {h.isCurrent
+                          ? t('இப்போது', 'NOW')
+                          : h.quality === 'good'
+                            ? t('சுபம்', 'Good')
+                            : h.quality === 'avoid'
+                              ? t('கவனம்', 'Avoid')
+                              : t('சமம்', 'Neutral')}
+                      </Text>
+                    </View>
                   </View>
                 );
               })}
-            </View>
+            </Card>
+          )}
 
-            <Text style={[styles.sectionHeader, { color: theme.textMuted }]}>
-              {t('சுப & அசுப நேரங்கள்', 'TIMINGS & MUHURTA')}
-            </Text>
-            <View style={[styles.groupCard, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-              <Pressable
-                onPress={() => setGowriModalOpen(true)}
-                style={[styles.iosRow, { borderBottomColor: theme.border, borderBottomWidth: 0.5 }]}
-              >
-                <View style={styles.iosRowLeft}>
-                  <CheckCircle2 size={15} color={theme.green} />
-                  <Text style={[styles.iosRowLabel, { color: theme.green, fontWeight: '700' }]}>
-                    {t('கௌரி நல்ல நேரம்', 'Gowri Good Time')}
-                  </Text>
-                </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Text style={[styles.iosRowVal, { color: theme.textPrimary }]}>
-                    {goodSlots.map((s) => `${s.startTime}`).join(', ')}
-                  </Text>
-                  <ChevronRight size={14} color={theme.textMuted} />
-                </View>
-              </Pressable>
-
-              <View style={[styles.iosRow, { borderBottomColor: theme.border, borderBottomWidth: 0.5 }]}>
-                <View style={styles.iosRowLeft}>
-                  <Clock size={15} color={theme.accentBlue} />
-                  <Text style={[styles.iosRowLabel, { color: theme.textMuted }]}>
-                    {t('அபிஜித் முகூர்த்தம்', 'Abhijit Muhurta')}
-                  </Text>
-                </View>
-                <Text style={[styles.iosRowVal, { color: theme.textPrimary }]}>
-                  {panchangam.abhijit.start} – {panchangam.abhijit.end}
-                </Text>
-              </View>
-
-              <View style={[styles.iosRow, { borderBottomColor: theme.border, borderBottomWidth: 0.5 }]}>
-                <View style={styles.iosRowLeft}>
-                  <AlertTriangle size={15} color={theme.rose} />
-                  <Text style={[styles.iosRowLabel, { color: theme.rose, fontWeight: '700' }]}>
-                    {t('ராகு காலம்', 'Rahu Kalam')}
-                  </Text>
-                </View>
-                <Text style={[styles.iosRowVal, { color: theme.textPrimary }]}>
-                  {panchangam.rahuKalam.start} – {panchangam.rahuKalam.end}
-                </Text>
-              </View>
-
-              <View style={[styles.iosRow, { borderBottomColor: theme.border, borderBottomWidth: 0.5 }]}>
-                <View style={styles.iosRowLeft}>
-                  <AlertCircle size={15} color={theme.amber} />
-                  <Text style={[styles.iosRowLabel, { color: theme.textMuted }]}>{t('எமகண்டம்', 'Yamagandam')}</Text>
-                </View>
-                <Text style={[styles.iosRowVal, { color: theme.textPrimary }]}>
-                  {panchangam.yamagandam.start} – {panchangam.yamagandam.end}
-                </Text>
-              </View>
-
-              <View style={styles.iosRow}>
-                <View style={styles.iosRowLeft}>
-                  <Clock size={15} color={theme.textMuted} />
-                  <Text style={[styles.iosRowLabel, { color: theme.textMuted }]}>{t('குளிகை', 'Kuligai')}</Text>
-                </View>
-                <Text style={[styles.iosRowVal, { color: theme.textPrimary }]}>
-                  {panchangam.kuligai.start} – {panchangam.kuligai.end}
-                </Text>
-              </View>
-            </View>
-          </>
-        )}
-
-        {viewMode === 'horai' && (
-          <View style={[styles.groupCard, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-            {panchangam.horai.map((h, idx) => (
-              <View
-                key={h.index}
-                style={[
-                  styles.iosRow,
-                  {
-                    borderBottomColor: theme.border,
-                    borderBottomWidth: idx === panchangam.horai.length - 1 ? 0 : 0.5,
-                    backgroundColor: h.isCurrent ? theme.accentBlueSoft : 'transparent',
-                  },
-                ]}
-              >
-                <View>
-                  <Text style={[styles.iosRowVal, { color: theme.textPrimary, textAlign: 'left' }]}>
-                    {lang === 'ta' ? `${h.lordTa} ஹோரை` : `${h.lordEn} Horai`}
-                  </Text>
-                  <Text style={{ fontSize: 11, color: theme.textMuted }}>
-                    {h.isDay ? t('பகல்', 'Day') : t('இரவு', 'Night')} · {h.startTime} – {h.endTime}
-                  </Text>
-                </View>
-                <Text
-                  style={{
-                    fontSize: 11,
-                    fontWeight: '700',
-                    color: h.isCurrent ? theme.accentBlue : h.quality === 'good' ? theme.green : theme.textMuted,
-                  }}
-                >
-                  {h.isCurrent ? t('இப்போது', 'NOW') : h.quality === 'good' ? t('சுபம்', 'Good') : t('கவனம்', 'Avoid')}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )}
-
-        {viewMode === 'transits' && (
-          <View style={[styles.groupCard, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-            {transits.map((tr, idx) => (
-              <View
-                key={tr.id}
-                style={[
-                  styles.iosRow,
-                  { borderBottomColor: theme.border, borderBottomWidth: idx === transits.length - 1 ? 0 : 0.5 },
-                ]}
-              >
-                <View>
-                  <Text style={[styles.iosRowVal, { color: theme.textPrimary, textAlign: 'left' }]}>
-                    {lang === 'ta' ? tr.ta : tr.en} {tr.retrograde && tr.id !== 'Ra' && tr.id !== 'Ke' ? '℞' : ''}
-                  </Text>
-                  <Text style={{ fontSize: 11, color: theme.textMuted }}>
-                    {lang === 'ta' ? tr.signTa : tr.signEn} ({tr.degFormatted}) · H{tr.houseFromMoon}
-                  </Text>
-                </View>
-                <Text
-                  style={{
-                    fontSize: 11,
-                    fontWeight: '700',
-                    color:
-                      tr.status === 'Favourable' ? theme.green : tr.status === 'Challenging' ? theme.rose : theme.textMuted,
-                  }}
-                >
-                  {lang === 'ta' ? tr.statusTa : tr.status}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )}
-        </Animated.View>
+          {viewMode === 'transits' && (
+            <Card style={{ overflow: 'hidden' }}>
+              {transits.map((tr, idx) => {
+                const tone = tr.status === 'Favourable' ? theme.green : tr.status === 'Challenging' ? theme.rose : theme.textMuted;
+                const toneSoft = tr.status === 'Favourable' ? theme.greenSoft : tr.status === 'Challenging' ? theme.roseSoft : theme.bgSubtle;
+                return (
+                  <View
+                    key={tr.id}
+                    style={[
+                      styles.row,
+                      { borderBottomColor: theme.border, borderBottomWidth: idx === transits.length - 1 ? 0 : StyleSheet.hairlineWidth },
+                    ]}
+                  >
+                    <View style={[styles.planet, { backgroundColor: tr.color + '22' }]}>
+                      <Text style={{ color: tr.color, fontWeight: '800', fontSize: 12 }}>{tr.id}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>
+                        {lang === 'ta' ? tr.ta : tr.en} {tr.retrograde && tr.id !== 'Ra' && tr.id !== 'Ke' ? '℞' : ''}
+                      </Text>
+                      <Text style={[styles.rowSub, { color: theme.textMuted }]}>
+                        {lang === 'ta' ? tr.signTa : tr.signEn} · {tr.degFormatted} · {lang === 'ta' ? tr.nakshatraTa : tr.nakshatraEn}
+                      </Text>
+                    </View>
+                    <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                      <View style={[styles.statusPill, { backgroundColor: toneSoft }]}>
+                        <Text style={{ fontSize: 11, fontWeight: '800', color: tone }}>{lang === 'ta' ? tr.statusTa : tr.status}</Text>
+                      </View>
+                      <Text style={{ fontSize: 10, color: theme.textMuted, fontWeight: '600' }}>
+                        {t('சந்திரனிலிருந்து', 'From Moon')} H{tr.houseFromMoon}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })}
+            </Card>
+          )}
+        </Reveal>
       </ScrollView>
 
-      {/* Gowri 8-Slot Detail Modal */}
+      {/* Gowri Detail Modal (day / night) */}
       <Modal visible={gowriModalOpen} transparent animationType="slide" onRequestClose={() => setGowriModalOpen(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalSheet, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setGowriModalOpen(false)}>
+          <Pressable
+            style={[
+              styles.modalSheet,
+              { backgroundColor: theme.bgSurface, borderColor: theme.border, paddingBottom: Math.max(insets.bottom, 16) + 12 },
+            ]}
+          >
+            <View style={[styles.grabber, { backgroundColor: theme.border }]} />
             <View style={styles.modalHead}>
-              <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>
-                {t('கௌரி நல்ல நேரம் (8 பகுதிகள்)', 'Gowri Panchangam Slots')}
-              </Text>
-              <Pressable onPress={() => setGowriModalOpen(false)}>
-                <X size={20} color={theme.textMuted} />
+              <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>{t('கௌரி நல்ல நேரம்', 'Gowri Nalla Neram')}</Text>
+              <Pressable onPress={() => setGowriModalOpen(false)} hitSlop={12}>
+                <X size={22} color={theme.textMuted} />
               </Pressable>
             </View>
-            {panchangam.gowriNallaNeram.map((slot) => (
-              <View key={slot.index} style={[styles.iosRow, { borderBottomColor: theme.border, borderBottomWidth: 0.5 }]}>
-                <Text style={[styles.iosRowVal, { color: theme.textPrimary }]}>
-                  {lang === 'ta' ? slot.nameTa : slot.nameEn}
-                </Text>
-                <Text style={{ fontSize: 12, color: slot.quality === 'good' ? theme.green : theme.rose, fontWeight: '600' }}>
-                  {slot.startTime} – {slot.endTime}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </View>
+            <Segmented
+              options={[
+                { id: 'day', label: t('பகல்', 'Day') },
+                { id: 'night', label: t('இரவு', 'Night') },
+              ]}
+              value={gowriPart}
+              onChange={setGowriPart}
+            />
+            <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
+              <Reveal key={gowriPart} distance={8} duration={260}>
+                {(gowriPart === 'day' ? panchangam.gowriNallaNeram : panchangam.gowriNight).map((slot) => {
+                  const good = slot.quality === 'good';
+                  return (
+                    <View key={slot.index} style={[styles.row, { borderBottomColor: theme.border }]}>
+                      <IconBadge icon={good ? CheckCircle2 : AlertTriangle} color={good ? theme.green : theme.rose} size={32} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>
+                          {lang === 'ta' ? slot.nameTa : slot.nameEn}
+                        </Text>
+                        <Text style={[styles.rowSub, { color: theme.textMuted }]}>
+                          {slot.startTime} – {slot.endTime}
+                        </Text>
+                      </View>
+                      <View style={[styles.statusPill, { backgroundColor: good ? theme.greenSoft : theme.roseSoft }]}>
+                        <Text style={{ fontSize: 11, fontWeight: '800', color: good ? theme.green : theme.rose }}>
+                          {good ? t('நன்று', 'Good') : t('தவிர்', 'Avoid')}
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                })}
+              </Reveal>
+            </ScrollView>
+          </Pressable>
+        </Pressable>
       </Modal>
     </View>
   );
 }
 
-function CalendarIconWrapper(props: { size?: number; color?: string }) {
-  return <Compass size={props.size} color={props.color} />;
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  container: { padding: 16, gap: 12, paddingBottom: 100 },
-  heading: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
-  locPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 0.5,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
+  container: { padding: 16, gap: 14 },
+  locPill: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, padding: 8, paddingRight: 12 },
   locText: { fontSize: 13, fontWeight: '600', flex: 1 },
-  dayToggle: { flexDirection: 'row', borderRadius: 8, padding: 2 },
-  dayBtn: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 6 },
-  dayText: { fontSize: 11, fontWeight: '600' },
-  segWrap: { flexDirection: 'row', borderRadius: 12, padding: 3, gap: 4 },
-  segBtn: { flex: 1, paddingVertical: 8, borderRadius: 9, alignItems: 'center' },
-  segText: { fontSize: 12, fontWeight: '700' },
-  sectionHeader: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginTop: 4, paddingHorizontal: 4 },
-  groupCard: { borderRadius: 18, borderWidth: 0.5, overflow: 'hidden' },
-  iosRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 10,
-  },
-  iosRowLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
-  iosRowLabel: { fontSize: 12, fontWeight: '500' },
-  iosRowVal: { fontSize: 12, fontWeight: '700', textAlign: 'right' },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'flex-end' },
-  modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 0.5, padding: 20, gap: 6 },
-  modalHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  modalTitle: { fontSize: 17, fontWeight: '700' },
+  hero: { borderRadius: 24, padding: 18, gap: 16 },
+  heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  heroEyebrow: { color: 'rgba(255,255,255,0.8)', fontSize: 12, fontWeight: '700', letterSpacing: 0.4 },
+  heroTitle: { color: '#FFF', fontSize: 28, fontWeight: '800', letterSpacing: -0.5, marginTop: 4 },
+  heroSub: { color: 'rgba(255,255,255,0.82)', fontSize: 13, fontWeight: '600', marginTop: 4, lineHeight: 19 },
+  heroIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  heroChips: { flexDirection: 'row', gap: 8 },
+  heroChip: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
+  heroChipText: { color: '#FFF', fontSize: 13, fontWeight: '700' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
+  gridCell: { width: '48.5%' },
+  limbCard: { padding: 14, gap: 6, minHeight: 138 },
+  limbLabel: { fontSize: 11.5, fontWeight: '700', marginTop: 4 },
+  limbVal: { fontSize: 16, fontWeight: '800', lineHeight: 22 },
+  limbSub: { fontSize: 12, fontWeight: '700' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  row2: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
+  rowLabel: { fontSize: 12, fontWeight: '700' },
+  rowTime: { fontSize: 15, fontWeight: '800', marginTop: 2 },
+  rowTitle: { fontSize: 14, fontWeight: '800' },
+  rowSub: { fontSize: 11.5, marginTop: 2, fontWeight: '500' },
+  planet: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  statusPill: { borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
+  modalSheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: StyleSheet.hairlineWidth, padding: 18, gap: 12 },
+  grabber: { width: 42, height: 5, borderRadius: 3, alignSelf: 'center' },
+  modalHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  modalTitle: { fontSize: 18, fontWeight: '800' },
 });

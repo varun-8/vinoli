@@ -1,6 +1,14 @@
 import React, { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { LocationConfirm } from '../src/components/LocationConfirm';
+import {
+  HindMadurai_400Regular,
+  HindMadurai_500Medium,
+  HindMadurai_600SemiBold,
+  HindMadurai_700Bold,
+  useFonts,
+} from '@expo-google-fonts/hind-madurai';
 import { AppProvider, useVinnoli } from '../src/context/AppContext';
 
 function RootNavigator() {
@@ -17,6 +25,7 @@ function RootNavigator() {
   }, [ready, onboarded, segments, router]);
 
   return (
+    <>
     <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false }} />
@@ -24,11 +33,21 @@ function RootNavigator() {
       <Stack.Screen name="temples" options={{ headerShown: false }} />
       <Stack.Screen name="canvas" options={{ headerShown: false }} />
       <Stack.Screen name="newchart" options={{ headerShown: false }} />
+      <Stack.Screen name="muhurtham" options={{ headerShown: false }} />
     </Stack>
+    <LocationConfirm />
+    </>
   );
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    HindMadurai_400Regular,
+    HindMadurai_500Medium,
+    HindMadurai_600SemiBold,
+    HindMadurai_700Bold,
+  });
+  if (!fontsLoaded && !fontError) return null;
   return (
     <SafeAreaProvider>
       <AppProvider>

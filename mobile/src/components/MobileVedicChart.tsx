@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import Svg, { Circle, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 import { GRAHAS, GrahaId, RASIS } from '../vedic/constants';
 import { GrahaPlacement } from '../vedic/strengths';
@@ -14,6 +15,9 @@ interface Props {
   positions: Record<string, number>;
   placements?: GrahaPlacement[];
   styleMode?: 'south' | 'north';
+  /** Optional controlled selection (used by the interactive canvas). */
+  selected?: GrahaId | null;
+  onSelect?: (id: GrahaId | null) => void;
 }
 
 const SOUTH_CELLS: { row: number; col: number; sign: number }[] = [
@@ -55,9 +59,17 @@ export function MobileVedicChart({
   positions,
   placements,
   styleMode = 'south',
+  selected,
+  onSelect,
 }: Props) {
   const { lang, theme, t } = useVinnoli();
-  const [selectedGraha, setSelectedGraha] = useState<GrahaId | null>(null);
+  const [internalSel, setInternalSel] = useState<GrahaId | null>(null);
+  const selectedGraha = selected !== undefined ? selected : internalSel;
+  const setSelectedGraha = (next: GrahaId | null | ((prev: GrahaId | null) => GrahaId | null)) => {
+    const value = typeof next === 'function' ? next(selectedGraha) : next;
+    if (onSelect) onSelect(value);
+    if (selected === undefined) setInternalSel(value);
+  };
 
   const placementMap = new Map<string, GrahaPlacement>();
   placements?.forEach((p) => placementMap.set(p.id, p));

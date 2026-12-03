@@ -118,7 +118,7 @@ export function castBirthChart(input: BirthInput): FullChartResult {
     const house = ((signIndex - lagnaSignIdx + 12) % 12) + 1;
     const nakIdx = Math.floor(pos.longitude / (360 / 27)) % 27;
     const pada = (Math.floor((pos.longitude % (360 / 27)) / (360 / 108)) % 4) + 1;
-    const dignity = getDignity(pid, signIndex);
+    const dignity = getDignity(pid, signIndex, pos.longitude % 30);
     const combust = pid === 'Su' ? false : isCombust(pid, pos.longitude, sunPos.longitude);
     const drishtiHouses = GRAHAS[pid].drishtiOffsets.map((off) => ((house + off - 2) % 12) + 1);
 
@@ -250,11 +250,12 @@ const GOCHARA_FAVOURABLE_FROM_MOON: Record<PlanetId, number[]> = {
 export function computeLiveTransits(
   natalMoonSign: number,
   natalLagnaSign: number,
-  date: Date = new Date()
+  date: Date = new Date(),
+  ayanamsa: AyanamsaType = 'lahiri'
 ): TransitItem[] {
   const planetIds: PlanetId[] = ['Su', 'Mo', 'Ma', 'Me', 'Ju', 'Ve', 'Sa', 'Ra', 'Ke'];
   return planetIds.map((pid) => {
-    const pos = getSiderealPlanetPosition(pid, date, 'lahiri');
+    const pos = getSiderealPlanetPosition(pid, date, ayanamsa);
     const signIndex = Math.floor(pos.longitude / 30) % 12;
     const degInSign = pos.longitude % 30;
     const nakIdx = Math.floor(pos.longitude / (360 / 27)) % 27;

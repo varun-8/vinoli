@@ -66,11 +66,29 @@ export interface RajaYogaComponent {
   active: boolean;
 }
 
-export function getDignity(planet: PlanetId, signIndex: number): Dignity {
+// Moolatrikona degree ranges within the moolatrikona sign (BPHS). The rest of that sign is Own sign.
+const MOOLATRIKONA_RANGE: Partial<Record<PlanetId, [number, number]>> = {
+  Su: [0, 20],
+  Mo: [3, 30],
+  Ma: [0, 12],
+  Me: [16, 20],
+  Ju: [0, 10],
+  Ve: [0, 15],
+  Sa: [0, 20],
+};
+
+export function getDignity(planet: PlanetId, signIndex: number, degInSign?: number): Dignity {
   const info = GRAHAS[planet];
   if (info.exaltSign === signIndex) return 'Exalted';
   if (info.debilSign === signIndex) return 'Debilitated';
-  if (info.moolatrikona === signIndex) return 'Moolatrikona';
+  if (info.moolatrikona === signIndex) {
+    const range = MOOLATRIKONA_RANGE[planet];
+    // Without a degree (e.g. divisional use) fall back to treating the sign as moolatrikona.
+    if (!range || degInSign === undefined || (degInSign >= range[0] && degInSign < range[1])) {
+      return 'Moolatrikona';
+    }
+    return 'Own sign';
+  }
   if (info.ownSigns.includes(signIndex)) return 'Own sign';
 
   const signLord = RASIS[signIndex].lord;
@@ -154,11 +172,18 @@ export function computeStrengthsAndYogas(placements: GrahaPlacement[]): {
   const byId = Object.fromEntries(scored.map((p) => [p.id, p])) as Record<GrahaId, GrahaPlacement>;
   const yogas: YogaItem[] = [];
 
-  // 1. Kuja Dosha (Sevvai Dosham)
-  const marsHouse = byId.Ma.house;
+  // 1. Kuja Dosha (Sevvai Dosham) — Mars in 2/4/7/8/12 from Lagna, Moon or Venus
   const kujaHouses = [2, 4, 7, 8, 12];
-  const hasKuja = kujaHouses.includes(marsHouse);
-  const marsOwnOrExalt = byId.Ma.dignity === 'Own sign' || byId.Ma.dignity === 'Exalted';
+  const fromRef = (refSign: number) => ((byId.Ma.signIndex - refSign + 12) % 12) + 1;
+  const marsFrom = [
+    { ref: 'Lagna', refTa: 'லக்னம்', h: byId.Ma.house },
+    { ref: 'Moon', refTa: 'சந்திரன்', h: fromRef(byId.Mo.signIndex) },
+    { ref: 'Venus', refTa: 'சுக்கிரன்', h: fromRef(byId.Ve.signIndex) },
+  ].filter((x) => kujaHouses.includes(x.h));
+  const hasKuja = marsFrom.length > 0;
+  const marsOwnOrExalt = byId.Ma.dignity === 'Own sign' || byId.Ma.dignity === 'Exalted' || byId.Ma.dignity === 'Moolatrikona';
+  const kujaList = marsFrom.map((x) => `${x.ref} ${x.h}`).join(', ');
+  const kujaListTa = marsFrom.map((x) => `${x.refTa} ${x.h}`).join(', ');
   yogas.push({
     id: 'kuja-dosha',
     nameEn: 'Kuja Dosha (Sevvai Dosham)',
@@ -168,11 +193,11 @@ export function computeStrengthsAndYogas(placements: GrahaPlacement[]): {
     severity: hasKuja ? (marsOwnOrExalt ? 'mild' : 'strong') : 'none',
     planets: ['Ma'],
     descriptionEn: hasKuja
-      ? `Mars is in house ${marsHouse} from Lagna${marsOwnOrExalt ? ' (mitigated by own/exalted dignity)' : ''}.`
-      : `Mars in house ${marsHouse} — free from Lagna Kuja Dosha.`,
+      ? `Mars is in the 2/4/7/8/12 position from: ${kujaList}${marsOwnOrExalt ? ' (mitigated by own/exalted dignity)' : ''}.`
+      : 'Mars is not in 2/4/7/8/12 from Lagna, Moon or Venus — free from Kuja Dosha.',
     descriptionTa: hasKuja
-      ? `லக்னத்தில் இருந்து ${marsHouse}-ம் வீட்டில் செவ்வாய் உள்ளார்${marsOwnOrExalt ? ' (ஆட்சி/உச்சத்தால் தோஷ நிவர்த்தி)' : ''}.`
-      : `செவ்வாய் ${marsHouse}-ம் வீட்டில் உள்ளார் — செவ்வாய் தோஷம் இல்லை.`,
+      ? `செவ்வாய் ${kujaListTa} ஆகியவற்றிலிருந்து 2/4/7/8/12-ல் உள்ளார்${marsOwnOrExalt ? ' (ஆட்சி/உச்சத்தால் தோஷ நிவர்த்தி)' : ''}.`
+      : 'லக்னம், சந்திரன், சுக்கிரனில் இருந்து 2/4/7/8/12-ல் செவ்வாய் இல்லை — செவ்வாய் தோஷம் இல்லை.',
   });
 
   // 2. Pancha Mahapurusha Yogas
@@ -231,15 +256,44 @@ export function computeStrengthsAndYogas(placements: GrahaPlacement[]): {
     });
   }
 
-  // 5. Raja Yoga 10-Component Tracker (Kendra & Trikona lordships & dignity)
+  // 5. Raja Yoga — a kendra lord and a trikona lord must be *connected*
+  // (conjunction, exchange, or aspect); a single planet ruling both is a Yogakaraka.
+  const lordOfHouse = (h: number): PlanetId => RASIS[(lagnaSign + h - 1) % 12].lord as PlanetId;
+  const kendraLords = new Set<PlanetId>([1, 4, 7, 10].map(lordOfHouse));
+  const trikonaLords = new Set<PlanetId>([1, 5, 9].map(lordOfHouse));
+
+  const connection = (a: PlanetId, b: PlanetId): 'conjunction' | 'exchange' | 'aspect' | null => {
+    const pa = byId[a];
+    const pb = byId[b];
+    if (pa.signIndex === pb.signIndex) return 'conjunction';
+    if (RASIS[pa.signIndex].lord === b && RASIS[pb.signIndex].lord === a) return 'exchange';
+    if (pa.drishtiHouses.includes(pb.house) || pb.drishtiHouses.includes(pa.house)) return 'aspect';
+    return null;
+  };
+
+  const rajaPairs: { a: PlanetId; b: PlanetId; kind: string }[] = [];
+  const seen = new Set<string>();
+  kendraLords.forEach((k) => {
+    trikonaLords.forEach((tr) => {
+      if (k === tr) return;
+      const key = [k, tr].sort().join('-');
+      if (seen.has(key)) return;
+      seen.add(key);
+      const kind = connection(k, tr);
+      if (kind) rajaPairs.push({ a: k, b: tr, kind });
+    });
+  });
+  // Yogakaraka: owns a kendra (4/7/10) and a trikona (5/9) at the same time
+  const yogakarakas = Array.from(new Set([4, 7, 10].map(lordOfHouse))).filter((p) =>
+    [5, 9].map(lordOfHouse).includes(p)
+  );
+  const yogakarakaWell = yogakarakas.filter((p) => !['Debilitated'].includes(byId[p].dignity) && !byId[p].combust);
+
+  // Tracker: is each of the 10 house lords well placed (kendra / trikona / strong)?
   const rajaComponents: RajaYogaComponent[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((idx) => {
-    const houseSign = (lagnaSign + idx - 1) % 12;
-    const lord = RASIS[houseSign].lord;
-    const lordPlacement = byId[lord];
+    const lordPlacement = byId[lordOfHouse(idx)];
     const active =
-      kendras.includes(lordPlacement.house) ||
-      trikonas.includes(lordPlacement.house) ||
-      lordPlacement.score >= 30;
+      kendras.includes(lordPlacement.house) || trikonas.includes(lordPlacement.house) || lordPlacement.score >= 30;
     return {
       house: idx,
       labelEn: `H${idx} Lord (${lordPlacement.en})`,
@@ -248,16 +302,28 @@ export function computeStrengthsAndYogas(placements: GrahaPlacement[]): {
     };
   });
 
-  const activeCount = rajaComponents.filter((c) => c.active).length;
+  const kindEn: Record<string, string> = { conjunction: 'conjoined', exchange: 'in exchange', aspect: 'in aspect' };
+  const kindTa: Record<string, string> = { conjunction: 'இணைவு', exchange: 'பரிவர்த்தனை', aspect: 'பார்வை' };
+  const rajaPresent = rajaPairs.length > 0 || yogakarakaWell.length > 0;
+  const pairsEn = rajaPairs.map((p) => `${byId[p.a].en}–${byId[p.b].en} (${kindEn[p.kind]})`);
+  const pairsTa = rajaPairs.map((p) => `${byId[p.a].ta}–${byId[p.b].ta} (${kindTa[p.kind]})`);
+  yogakarakaWell.forEach((p) => {
+    pairsEn.push(`${byId[p].en} (Yogakaraka)`);
+    pairsTa.push(`${byId[p].ta} (யோககாரகன்)`);
+  });
   yogas.push({
     id: 'raja-yoga',
     nameEn: 'Raja Yoga (Kendra–Trikona)',
     nameTa: 'ராஜயோகம் (கேந்திர-திரிகோண)',
     category: 'Raja',
-    present: activeCount >= 5,
-    planets: ['La', 'Ju', 'Su'],
-    descriptionEn: `${activeCount} of 10 Raja Yoga structural components are active across Kendra and Trikona lords.`,
-    descriptionTa: `10 ராஜயோக கூறுகளில் ${activeCount} கூறுகள் வலிமையுடன் செயல்படுகின்றன.`,
+    present: rajaPresent,
+    planets: Array.from(new Set(rajaPairs.flatMap((p) => [p.a, p.b]).concat(yogakarakaWell))),
+    descriptionEn: rajaPresent
+      ? `Kendra and Trikona lords are connected: ${pairsEn.join('; ')}.`
+      : 'No kendra lord is connected to a trikona lord by conjunction, exchange or aspect.',
+    descriptionTa: rajaPresent
+      ? `கேந்திர, திரிகோண அதிபதிகள் தொடர்பு: ${pairsTa.join('; ')}.`
+      : 'கேந்திர அதிபதிக்கும் திரிகோண அதிபதிக்கும் இணைவு, பரிவர்த்தனை, பார்வை தொடர்பு இல்லை.',
   });
 
   // 6. Combustions

@@ -1,5 +1,5 @@
 import { BirthInput, castBirthChart, FullChartResult } from './chart';
-import { GRAHAS, NAKSHATRAS, RASIS } from './constants';
+import { GRAHAS, NAKSHATRAS, RASIS, YONI_TA } from './constants';
 
 export interface PoruthamItem {
   id: string;
@@ -61,19 +61,24 @@ const RAJJU_TA: Record<string, string> = {
   Pada: 'பாத ரஜ்ஜு (கால்)',
 };
 
-// Exact Tamil Vedhai pairs (0-based Nakshatra indices)
+// Classical Vedhai (obstruction) pairs, 0-based Nakshatra indices.
+// Mrigashira–Chitra–Dhanishta form a mutual triad.
 const VEDHAI_PAIRS: [number, number][] = [
   [0, 17],  // Ashwini <-> Jyeshtha
   [1, 16],  // Bharani <-> Anuradha
   [2, 15],  // Krittika <-> Vishakha
   [3, 14],  // Rohini <-> Swati
   [5, 21],  // Ardra <-> Shravana
-  [6, 25],  // Punarvasu <-> Uttara Bhadrapada
-  [7, 24],  // Pushya <-> Purva Bhadrapada
-  [8, 23],  // Ashlesha <-> Shatabhisha
+  [6, 20],  // Punarvasu <-> Uttara Ashadha
+  [7, 19],  // Pushya <-> Purva Ashadha
+  [8, 18],  // Ashlesha <-> Moola
   [9, 26],  // Magha <-> Revati
-  [10, 20], // Purva Phalguni <-> Uttara Ashadha
-  [11, 19], // Uttara Phalguni <-> Purva Ashadha
+  [10, 25], // Purva Phalguni <-> Uttara Bhadrapada
+  [11, 24], // Uttara Phalguni <-> Purva Bhadrapada
+  [12, 23], // Hasta <-> Shatabhisha
+  [4, 13],  // Mrigashira <-> Chitra
+  [4, 22],  // Mrigashira <-> Dhanishta
+  [13, 22], // Chitra <-> Dhanishta
 ];
 
 // Exact Yoni natural enemy pairs
@@ -194,7 +199,7 @@ export function computeTenPorutham(
     status: yoniEnemy ? 'mismatch' : yoniSame ? 'match' : 'partial',
     score: yoniEnemy ? 0 : yoniSame ? 1 : 0.5,
     noteEn: `${bNak.yoni} × ${gNak.yoni}${yoniEnemy ? ' (Natural enemies)' : ''}`,
-    noteTa: `${bNak.yoni} × ${gNak.yoni}${yoniEnemy ? ' (பகை யோனி)' : ''}`,
+    noteTa: `${YONI_TA[bNak.yoni] ?? bNak.yoni} × ${YONI_TA[gNak.yoni] ?? gNak.yoni}${yoniEnemy ? ' (பகை யோனி)' : ''}`,
   });
 
   // 6. Rasi (with Ekadhipatya / Friend exception)
@@ -398,10 +403,10 @@ export function computeFullMarriageMatch(brideInput: BirthInput, groomInput: Bir
       noteTa: sevvaiNoteTa,
     },
     dashaSandhiNoteEn: dashaSandhi
-      ? `Dasha Sandhi alert: both Mahadashas transition within ${Math.round(diffMonths)} months.`
-      : 'No Dasha Sandhi conflict in current Mahadasha cycles.',
+      ? `Advisory: both current Mahadashas end within ${Math.round(diffMonths)} months of each other — a period of change for the couple.`
+      : 'Current Mahadasha changeovers are well apart.',
     dashaSandhiNoteTa: dashaSandhi
-      ? `தசா சந்தி எச்சரிக்கை: இருவரின் மகா தசை மாற்றம் ${Math.round(diffMonths)} மாத இடைவெளியில் வருகிறது.`
-      : 'நடப்பு தசைகளில் தசா சந்தி தோஷம் இல்லை.',
+      ? `குறிப்பு: இருவரின் நடப்பு மகா தசைகள் ${Math.round(diffMonths)} மாத இடைவெளியில் மாறுகின்றன — மாற்றக் காலம்.`
+      : 'நடப்பு தசை மாற்றங்கள் நெருக்கமாக இல்லை.',
   };
 }

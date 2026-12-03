@@ -14,7 +14,7 @@
     "android": {
       "package": "in.vinnoli.app",
       "adaptiveIcon": {
-        "backgroundColor": "#FCFBF7",
+        "backgroundColor": "#F6F8FC",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -33,10 +33,17 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#FCFBF7"
+          "backgroundColor": "#F6F8FC"
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Vinnoli uses your location to compute accurate Panchangam, Rahu Kalam and sunrise timings."
+        }
+      ],
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true

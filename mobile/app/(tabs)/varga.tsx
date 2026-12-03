@@ -1,8 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVinnoli } from '../../src/context/AppContext';
 import { RASIS } from '../../src/vedic/constants';
+import { Card, Reveal, ScreenTitle, Segmented } from '../../src/components/ui';
 
 type SubTab = 'strength' | 'ashtakavarga' | 'yogas' | 'dasha';
 
@@ -11,55 +13,33 @@ export default function AnalysisScreen() {
   const insets = useSafeAreaInsets();
   const [subTab, setSubTab] = useState<SubTab>('strength');
   const [selectedMaha, setSelectedMaha] = useState(0);
-  const fadeAnim = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    fadeAnim.setValue(0.35);
-    Animated.timing(fadeAnim, { toValue: 1, duration: 220, useNativeDriver: true }).start();
-  }, [subTab, fadeAnim]);
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={[styles.heading, { color: theme.textPrimary }]}>
-          {t('முழு ஜாதக ஆய்வு', 'Deep Analysis')}
-        </Text>
+        <ScreenTitle
+          title={t('முழு ஜாதக ஆய்வு', 'Deep Analysis')}
+          subtitle={`${chart.input.name} · ${lang === 'ta' ? chart.ascendant.ta : chart.ascendant.en} ${t('லக்னம்', 'Lagna')}`}
+        />
 
-        {/* Single Clean iOS Segmented Control */}
-        <View style={[styles.segWrap, { backgroundColor: theme.bgSubtle }]}>
-          {(
-            [
-              { id: 'strength', ta: 'பலம்', en: 'Strengths' },
-              { id: 'ashtakavarga', ta: 'அஷ்டவர்க்கம்', en: 'SAV 337' },
-              { id: 'yogas', ta: 'யோகம்', en: 'Yogas' },
-              { id: 'dasha', ta: 'தசை', en: 'Dasha' },
-            ] as const
-          ).map((item) => {
-            const active = subTab === item.id;
-            return (
-              <Pressable
-                key={item.id}
-                onPress={() => setSubTab(item.id)}
-                style={[styles.segBtn, active && { backgroundColor: theme.bgSurface }]}
-              >
-                <Text
-                  style={[
-                    styles.segText,
-                    { color: active ? theme.accentBlue : theme.textMuted },
-                  ]}
-                >
-                  {t(item.ta, item.en)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Reveal delay={60}>
+          <Segmented
+            options={[
+              { id: 'strength', label: t('பலம்', 'Strengths') },
+              { id: 'ashtakavarga', label: t('அஷ்டவர்க்கம்', 'SAV 337') },
+              { id: 'yogas', label: t('யோகம்', 'Yogas') },
+              { id: 'dasha', label: t('தசை', 'Dasha') },
+            ]}
+            value={subTab}
+            onChange={setSubTab}
+          />
+        </Reveal>
 
         {/* 1. STRENGTHS TABLE */}
-        <Animated.View style={{ opacity: fadeAnim }}>
+        <Reveal key={subTab} distance={12} duration={320}>
         {subTab === 'strength' && (
           <View style={styles.section}>
-            <View style={[styles.summaryStrip, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+            <Card style={styles.summaryStrip}>
               <View style={styles.summaryHalf}>
                 <Text style={[styles.miniLabel, { color: theme.textMuted }]}>{t('வலிமையானது', 'STRONGEST')}</Text>
                 <Text style={[styles.miniVal, { color: theme.green }]}>
@@ -73,9 +53,9 @@ export default function AnalysisScreen() {
                   {lang === 'ta' ? chart.weakest.ta : chart.weakest.en} ({chart.weakest.score})
                 </Text>
               </View>
-            </View>
+            </Card>
 
-            <View style={[styles.tableCard, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+            <Card style={styles.tableCard}>
               <View style={[styles.tableHead, { backgroundColor: theme.bgSubtle, borderBottomColor: theme.border }]}>
                 <Text style={[styles.th, { flex: 1.2, color: theme.textMuted }]}>{t('கிரகம்', 'GRAHA')}</Text>
                 <Text style={[styles.th, { flex: 1.6, color: theme.textMuted }]}>{t('ராசி · பாகை', 'SIGN · DEG')}</Text>
@@ -92,7 +72,7 @@ export default function AnalysisScreen() {
                       styles.tableRow,
                       {
                         borderBottomColor: theme.border,
-                        borderBottomWidth: idx === 8 ? 0 : 0.5,
+                        borderBottomWidth: idx === 8 ? 0 : StyleSheet.hairlineWidth,
                       },
                     ]}
                   >
@@ -126,14 +106,14 @@ export default function AnalysisScreen() {
                     </View>
                   </View>
                 ))}
-            </View>
+            </Card>
           </View>
         )}
 
         {/* 2. ASHTAKAVARGA (337 BINDUS) */}
         {subTab === 'ashtakavarga' && (
           <View style={styles.section}>
-            <View style={[styles.rowCard, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+            <Card style={styles.rowCard}>
               <Text style={[styles.miniLabel, { color: theme.textMuted }]}>
                 {t('சர்வாஷ்டவர்க்கம் (மொத்த பரல்கள்: 337)', 'SARVASHTAKAVARGA · 337 BINDUS')}
               </Text>
@@ -142,7 +122,7 @@ export default function AnalysisScreen() {
                 {lang === 'ta' ? chart.ashtakavarga.strongestSign.ta : chart.ashtakavarga.strongestSign.en} (
                 {chart.ashtakavarga.strongestSign.bindus})
               </Text>
-            </View>
+            </Card>
 
             <View style={styles.savGrid}>
               {chart.ashtakavarga.sav.map((bindus, signIdx) => {
@@ -164,6 +144,17 @@ export default function AnalysisScreen() {
                     <Text style={[styles.savScore, { color: strong ? theme.accentBlue : theme.textPrimary }]}>
                       {bindus}
                     </Text>
+                    <View style={[styles.savBarTrack, { backgroundColor: theme.bgSubtle }]}>
+                      <View
+                        style={[
+                          styles.savBar,
+                          {
+                            width: `${Math.min(100, (bindus / 40) * 100)}%`,
+                            backgroundColor: strong ? theme.accentBlue : theme.textMuted,
+                          },
+                        ]}
+                      />
+                    </View>
                   </View>
                 );
               })}
@@ -173,7 +164,7 @@ export default function AnalysisScreen() {
 
         {/* 3. YOGAS & DOSHA */}
         {subTab === 'yogas' && (
-          <View style={[styles.tableCard, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+          <Card style={styles.tableCard}>
             {chart.yogas.map((y, idx) => (
               <View
                 key={y.id}
@@ -181,30 +172,49 @@ export default function AnalysisScreen() {
                   styles.yogaRow,
                   {
                     borderBottomColor: theme.border,
-                    borderBottomWidth: idx === chart.yogas.length - 1 ? 0 : 0.5,
+                    borderBottomWidth: idx === chart.yogas.length - 1 ? 0 : StyleSheet.hairlineWidth,
                   },
                 ]}
               >
                 <View style={styles.rowBetween}>
-                  <Text style={[styles.tdBold, { color: theme.textPrimary }]}>
-                    {lang === 'ta' ? y.nameTa : y.nameEn}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 11,
-                      fontWeight: '700',
-                      color: y.category === 'Dosha' && y.present ? theme.rose : y.present ? theme.green : theme.textMuted,
-                    }}
+                  <View style={{ flex: 1, paddingRight: 8 }}>
+                    <Text style={[styles.tdBold, { color: theme.textPrimary }]}>
+                      {lang === 'ta' ? y.nameTa : y.nameEn}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.yogaPill,
+                      {
+                        backgroundColor: !y.present
+                          ? theme.bgSubtle
+                          : y.category === 'Dosha' || y.category === 'Combustion'
+                            ? theme.roseSoft
+                            : theme.greenSoft,
+                      },
+                    ]}
                   >
-                    {y.present ? t('உள்ளது', 'Active') : t('இல்லை', 'Clear')}
-                  </Text>
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        fontWeight: '700',
+                        color: !y.present
+                          ? theme.textMuted
+                          : y.category === 'Dosha' || y.category === 'Combustion'
+                            ? theme.rose
+                            : theme.green,
+                      }}
+                    >
+                      {y.present ? t('உள்ளது', 'Active') : t('இல்லை', 'Clear')}
+                    </Text>
+                  </View>
                 </View>
-                <Text style={[styles.tdSub, { color: theme.textMuted, marginTop: 3 }]}>
+                <Text style={[styles.tdSub, { color: theme.textMuted, marginTop: 5, lineHeight: 17 }]}>
                   {lang === 'ta' ? y.descriptionTa : y.descriptionEn}
                 </Text>
               </View>
             ))}
-          </View>
+          </Card>
         )}
 
         {/* 4. DASHA */}
@@ -236,7 +246,7 @@ export default function AnalysisScreen() {
               ))}
             </ScrollView>
 
-            <View style={[styles.tableCard, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+            <Card style={styles.tableCard}>
               <View style={[styles.tableHead, { backgroundColor: theme.bgSubtle, borderBottomColor: theme.border }]}>
                 <Text style={[styles.th, { flex: 1, color: theme.textMuted }]}>{t('புத்தி', 'BHUKTI')}</Text>
                 <Text style={[styles.th, { flex: 1, textAlign: 'right', color: theme.textMuted }]}>{t('காலம்', 'PERIOD')}</Text>
@@ -248,7 +258,7 @@ export default function AnalysisScreen() {
                     styles.tableRow,
                     {
                       borderBottomColor: theme.border,
-                      borderBottomWidth: idx === arr.length - 1 ? 0 : 0.5,
+                      borderBottomWidth: idx === arr.length - 1 ? 0 : StyleSheet.hairlineWidth,
                     },
                   ]}
                 >
@@ -260,10 +270,10 @@ export default function AnalysisScreen() {
                   </Text>
                 </View>
               ))}
-            </View>
+            </Card>
           </View>
         )}
-        </Animated.View>
+        </Reveal>
       </ScrollView>
     </View>
   );
@@ -271,7 +281,7 @@ export default function AnalysisScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  container: { padding: 16, gap: 14, paddingBottom: 100 },
+  container: { padding: 16, gap: 14, paddingBottom: 150 },
   heading: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
   segWrap: { flexDirection: 'row', borderRadius: 12, padding: 3, gap: 4 },
   segBtn: { flex: 1, paddingVertical: 8, borderRadius: 9, alignItems: 'center' },
@@ -279,28 +289,29 @@ const styles = StyleSheet.create({
   section: { gap: 12 },
   summaryStrip: {
     flexDirection: 'row',
-    borderRadius: 16,
-    borderWidth: 0.5,
-    padding: 14,
+    padding: 16,
     alignItems: 'center',
   },
   summaryHalf: { flex: 1, alignItems: 'center', gap: 3 },
   vDivider: { width: 0.5, height: 32 },
   miniLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
   miniVal: { fontSize: 15, fontWeight: '700' },
-  tableCard: { borderRadius: 18, borderWidth: 0.5, overflow: 'hidden' },
-  tableHead: { flexDirection: 'row', paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 0.5 },
+  tableCard: { overflow: 'hidden' },
+  tableHead: { flexDirection: 'row', paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   th: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
   tableRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 11 },
   td: { fontSize: 12, fontWeight: '600' },
   tdBold: { fontSize: 13, fontWeight: '700' },
   tdSub: { fontSize: 11, marginTop: 1 },
   digText: { fontSize: 11, fontWeight: '600' },
-  rowCard: { borderRadius: 16, borderWidth: 0.5, padding: 14 },
+  rowCard: { padding: 16 },
   yogaRow: { paddingHorizontal: 14, paddingVertical: 12 },
+  yogaPill: { borderRadius: 99, paddingHorizontal: 10, paddingVertical: 3 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   savGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  savCell: { width: '23%', borderRadius: 14, borderWidth: 0.5, padding: 10, alignItems: 'center' },
+  savCell: { width: '23.2%', borderRadius: 14, borderWidth: 0.5, padding: 10, alignItems: 'center' },
+  savBarTrack: { height: 4, borderRadius: 2, width: '100%', marginTop: 6, overflow: 'hidden' },
+  savBar: { height: 4, borderRadius: 2 },
   savSign: { fontSize: 10, fontWeight: '700' },
   savScore: { fontSize: 18, fontWeight: '700', marginTop: 3 },
   pillStrip: { gap: 8 },

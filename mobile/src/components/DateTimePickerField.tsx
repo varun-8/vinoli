@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Calendar, Clock } from 'lucide-react-native';
 import { useVinnoli } from '../context/AppContext';
@@ -11,7 +12,7 @@ interface DatePickerProps {
 }
 
 export function DatePickerField({ label, value, onChange }: DatePickerProps) {
-  const { theme } = useVinnoli();
+  const { theme, lang } = useVinnoli();
   const [show, setShow] = useState(false);
 
   const parsedDate = (() => {
@@ -59,7 +60,9 @@ export function DatePickerField({ label, value, onChange }: DatePickerProps) {
           >
             <Calendar size={15} color={theme.accentBlue} />
             <Text style={[styles.valText, { color: theme.textPrimary }]}>
-              {parsedDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+              {lang === 'ta'
+                ? `${String(parsedDate.getDate()).padStart(2, '0')} ${['ஜன', 'பிப்', 'மார்', 'ஏப்', 'மே', 'ஜூன்', 'ஜூலை', 'ஆக', 'செப்', 'அக்', 'நவ', 'டிச'][parsedDate.getMonth()]} ${parsedDate.getFullYear()}`
+                : parsedDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
             </Text>
           </Pressable>
           {show && (

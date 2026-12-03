@@ -34,6 +34,20 @@ export const DEFAULT_BIRTH_INPUT: SavedProfile = {
   ayanamsa: 'lahiri',
 };
 
+export interface AppLocation {
+  label: string;
+  lat: number;
+  lng: number;
+  timezone: string;
+}
+
+export const DEFAULT_LOCATION: AppLocation = {
+  label: 'Chennai, Tamil Nadu, India',
+  lat: 13.0827,
+  lng: 80.2707,
+  timezone: 'Asia/Kolkata',
+};
+
 export interface ThemePalette {
   bgCanvas: string;
   bgSurface: string;
@@ -41,8 +55,10 @@ export interface ThemePalette {
   border: string;
   textPrimary: string;
   textMuted: string;
-  accentBlue: string;
+  accentBlue: string; // primary brand accent (kumkum / vermilion)
   accentBlueSoft: string;
+  gold: string; // temple-gold secondary accent
+  goldSoft: string;
   green: string;
   greenSoft: string;
   amber: string;
@@ -53,50 +69,57 @@ export interface ThemePalette {
   gradientPrimary: [string, string];
   gradientCard: [string, string];
   gradientSuccess: [string, string];
+  gradientHero: [string, string, string];
 }
 
-// Apple iOS Light Mode
+// Light: clean cool-white canvas with a vivid indigo-violet primary and saffron-gold accent
 export const LIGHT_THEME: ThemePalette = {
-  bgCanvas: '#F2F2F7',
+  bgCanvas: '#F6F8FC',
   bgSurface: '#FFFFFF',
-  bgSubtle: '#E5E5EA',
-  border: '#D1D1D6',
-  textPrimary: '#000000',
-  textMuted: '#6C6C70',
-  accentBlue: '#007AFF',
-  accentBlueSoft: '#E5F1FF',
-  green: '#248A3D',
-  greenSoft: '#E4F7E8',
-  amber: '#C97A00',
-  amberSoft: '#FFF4E0',
-  rose: '#D70015',
-  roseSoft: '#FFE8EA',
-  indigo: '#5856D6',
-  gradientPrimary: ['#007AFF', '#5856D6'],
-  gradientCard: ['#FFFFFF', '#F9F9FB'],
-  gradientSuccess: ['#28CD41', '#00B386'],
+  bgSubtle: '#EDF1F8',
+  border: '#E1E6F0',
+  textPrimary: '#14172B',
+  textMuted: '#6A7090',
+  accentBlue: '#4A9BEA', // primary brand accent (light sky blue)
+  accentBlueSoft: '#E6F2FD',
+  gold: '#D98E0B', // saffron-gold secondary accent
+  goldSoft: '#FDF1D6',
+  green: '#16A36B',
+  greenSoft: '#DCF4EA',
+  amber: '#D98200',
+  amberSoft: '#FDEFD2',
+  rose: '#E23D4B',
+  roseSoft: '#FDE4E7',
+  indigo: '#7BA6F2',
+  gradientPrimary: ['#6FB7F8', '#4A9BEA'],
+  gradientCard: ['#FFFFFF', '#F7F8FD'],
+  gradientSuccess: ['#2EBE86', '#1A9A87'],
+  gradientHero: ['#79BDF9', '#58A5F0', '#4A90E0'],
 };
 
-// Apple iOS True-Black OLED Dark Mode
+// Dark: deep midnight blue with luminous violet and warm gold
 export const DARK_THEME: ThemePalette = {
-  bgCanvas: '#000000',
-  bgSurface: '#1C1C1E',
-  bgSubtle: '#2C2C2E',
-  border: '#38383A',
-  textPrimary: '#FFFFFF',
-  textMuted: '#8E8E93',
-  accentBlue: '#0A84FF',
-  accentBlueSoft: '#0A2540',
-  green: '#30D158',
-  greenSoft: '#0D2E18',
-  amber: '#FF9F0A',
-  amberSoft: '#332100',
-  rose: '#FF453A',
-  roseSoft: '#3B0D0B',
-  indigo: '#5E5CE6',
-  gradientPrimary: ['#0A84FF', '#5E5CE6'],
-  gradientCard: ['#1C1C1E', '#141416'],
-  gradientSuccess: ['#30D158', '#00C7BE'],
+  bgCanvas: '#0E1118',
+  bgSurface: '#171B26',
+  bgSubtle: '#212734',
+  border: '#2D3344',
+  textPrimary: '#F3F4FB',
+  textMuted: '#9A9FBD',
+  accentBlue: '#6DB4FA',
+  accentBlueSoft: '#1D2F46',
+  gold: '#FFC35E',
+  goldSoft: '#3A2E14',
+  green: '#3DD598',
+  greenSoft: '#12302A',
+  amber: '#FFB020',
+  amberSoft: '#3A2A0B',
+  rose: '#FF6B7A',
+  roseSoft: '#3D1520',
+  indigo: '#8DBBF7',
+  gradientPrimary: ['#5FAAF5', '#4A8FDD'],
+  gradientCard: ['#171B26', '#121620'],
+  gradientSuccess: ['#3DD598', '#2BA6A0'],
+  gradientHero: ['#5AA3EB', '#4A8DD8', '#3D78BF'],
 };
 
 interface AppContextValue {
@@ -117,6 +140,14 @@ interface AppContextValue {
   deleteProfile: (id: string) => void;
   skipOnboarding: () => void;
   savedProfiles: SavedProfile[];
+  /** Current location used for panchangam / calendar / muhurtham (not the birth place). */
+  location: AppLocation;
+  setLocation: (l: AppLocation) => void;
+  /** True once a location has been saved (first launch asks once; later launches skip). */
+  locationConfirmed: boolean;
+  confirmLocation: (l?: AppLocation) => void;
+  locationPickerOpen: boolean;
+  openLocationPicker: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -129,6 +160,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [dark, setDark] = useState(true);
   const [activeInput, setActiveInput] = useState<SavedProfile>(DEFAULT_BIRTH_INPUT);
   const [chart, setChart] = useState<FullChartResult>(() => castBirthChart(DEFAULT_BIRTH_INPUT));
+  const [location, setLocationState] = useState<AppLocation>(DEFAULT_LOCATION);
+  const [locationConfirmed, setLocationConfirmed] = useState(false);
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [savedProfiles, setSavedProfiles] = useState<SavedProfile[]>([DEFAULT_BIRTH_INPUT]);
 
   useEffect(() => {
@@ -147,6 +181,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const parsed = JSON.parse(p) as SavedProfile;
           setActiveInput(parsed);
           setChart(castBirthChart(parsed));
+        }
+        const loc = await AsyncStorage.getItem('vinnoli_location');
+        if (loc) {
+          const parsed = JSON.parse(loc) as AppLocation;
+          if (parsed && typeof parsed.lat === 'number') {
+            setLocationState(parsed);
+            setLocationConfirmed(true); // already saved once: do not prompt again
+          }
         }
         const list = await AsyncStorage.getItem('vinnoli_profiles');
         if (list) setSavedProfiles(JSON.parse(list));
@@ -175,6 +217,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
   };
+
+  const setLocation = (l: AppLocation) => {
+    setLocationState(l);
+    AsyncStorage.setItem('vinnoli_location', JSON.stringify(l)).catch(() => {});
+  };
+
+  const confirmLocation = (l?: AppLocation) => {
+    setLocation(l ?? location); // always persist, so the prompt only appears on first launch
+    setLocationConfirmed(true);
+    setLocationPickerOpen(false);
+  };
+
+  const openLocationPicker = () => setLocationPickerOpen(true);
 
   const selectProfile = (profile: SavedProfile) => {
     setActiveInput(profile);
@@ -245,6 +300,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         deleteProfile,
         skipOnboarding,
         savedProfiles,
+        location,
+        setLocation,
+        locationConfirmed,
+        confirmLocation,
+        locationPickerOpen,
+        openLocationPicker,
       }}
     >
       {children}

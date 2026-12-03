@@ -37,8 +37,8 @@ export function getAyanamsa(jd: number, type: AyanamsaType = 'lahiri'): number {
 export function localDateTimeToUtc(dateStr: string, timeStr: string, timezone: string): Date {
   const [y, m, d] = dateStr.split('-').map(Number);
   const [hh, mm] = timeStr.split(':').map(Number);
-  // Initial guess in UTC
-  const utcGuess = new Date(Date.UTC(y, m - 1, d, hh, mm, 0));
+  // Wall-clock time interpreted as if it were UTC
+  const wallAsUtc = Date.UTC(y, m - 1, d, hh, mm, 0);
 
   try {
     const formatter = new Intl.DateTimeFormat('en-US', {
@@ -51,16 +51,50 @@ export function localDateTimeToUtc(dateStr: string, timeStr: string, timezone: s
       second: '2-digit',
       hour12: false,
     });
-    const parts = formatter.formatToParts(utcGuess);
-    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value || 0);
-    const tzHour = get('hour') === 24 ? 0 : get('hour');
-    const tzDate = Date.UTC(get('year'), get('month') - 1, get('day'), tzHour, get('minute'), get('second'));
-    const offsetMs = tzDate - utcGuess.getTime();
-    return new Date(utcGuess.getTime() - offsetMs);
+    // Offset (ms) of the timezone at a given real instant
+    const offsetAt = (instantMs: number): number => {
+      const parts = formatter.formatToParts(new Date(instantMs));
+      const get = (type: string) => Number(parts.find((p) => p.type === type)?.value || 0);
+      const tzHour = get('hour') === 24 ? 0 : get('hour');
+      const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), tzHour, get('minute'), get('second'));
+      return asUtc - Math.floor(instantMs / 1000) * 1000;
+    };
+    // Two passes: the offset must be evaluated at the real instant, not at the naive guess,
+    // otherwise births within hours of a DST / historical offset change are off by that shift.
+    let instant = wallAsUtc - offsetAt(wallAsUtc);
+    instant = wallAsUtc - offsetAt(instant);
+    return new Date(instant);
   } catch {
-    // Fallback to IST (+05:30) if invalid timezone
-    return new Date(utcGuess.getTime() - 5.5 * 3600 * 1000);
+    // Fallback to IST (+05:30) if the timezone identifier is invalid
+    return new Date(wallAsUtc - 5.5 * 3600 * 1000);
   }
+}
+
+/** Local calendar date ("YYYY-MM-DD") of an instant in an IANA timezone. */
+export function localDateOf(date: Date, timezone: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+  } catch {
+    return date.toISOString().slice(0, 10);
+  }
+}
+
+/** Whole days from date string a to date string b (b - a). */
+export function diffDays(a: string, b: string): number {
+  const [ay, am, ad] = a.split('-').map(Number);
+  const [by, bm, bd] = b.split('-').map(Number);
+  return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86400000);
+}
+
+/** Add days to a "YYYY-MM-DD" string. */
+export function addDaysStr(dateStr: string, days: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
 /**
@@ -190,4 +224,14 @@ export function getSunriseSunset(
   }
 
   return { sunrise, sunset };
+}
+
+/**
+ * Moonrise on a given local date (first moonrise after local midnight), or null if none that day.
+ */
+export function getMoonrise(dateStr: string, lat: number, lng: number, timezone: string): Date | null {
+  const midnightUtc = localDateTimeToUtc(dateStr, '00:00', timezone);
+  const observer = new Astronomy.Observer(lat, lng, 0);
+  const rise = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, +1, midnightUtc, 1);
+  return rise ? rise.date : null;
 }

@@ -1,16 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -18,6 +8,7 @@ import { Sparkles } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
 import { DatePickerField, TimePickerField } from '../src/components/DateTimePickerField';
 import { PlaceAutocomplete, PlaceOption } from '../src/components/PlaceAutocomplete';
+import { Card, PressScale, Reveal } from '../src/components/ui';
 
 export default function OnboardingScreen() {
   const { lang, setLang, theme, t, addFamilyProfile, skipOnboarding } = useVinnoli();
@@ -111,10 +102,8 @@ export default function OnboardingScreen() {
           </Text>
         </Animated.View>
 
-        <LinearGradient
-          colors={theme.gradientCard}
-          style={[styles.card, { borderColor: theme.border }]}
-        >
+        <Reveal delay={220} distance={22} duration={480}>
+        <Card style={styles.card}>
           <View style={styles.field}>
             <Text style={[styles.label, { color: theme.textMuted }]}>{t('உங்கள் பெயர்', 'Your Name')}</Text>
             <TextInput
@@ -143,7 +132,7 @@ export default function OnboardingScreen() {
 
           {errorMsg ? <Text style={[styles.errText, { color: theme.rose }]}>{errorMsg}</Text> : null}
 
-          <Pressable onPress={handleSave} style={{ marginTop: 8 }}>
+          <PressScale onPress={handleSave} scaleTo={0.98} style={{ marginTop: 8 }}>
             <LinearGradient
               colors={theme.gradientPrimary}
               start={{ x: 0, y: 0 }}
@@ -153,8 +142,9 @@ export default function OnboardingScreen() {
               <Sparkles size={17} color="#FFF" />
               <Text style={styles.ctaText}>{t('என் ஜாதகத்தைச் சேமி & தொடங்கு', 'Save My Chart & Continue')}</Text>
             </LinearGradient>
-          </Pressable>
-        </LinearGradient>
+          </PressScale>
+        </Card>
+        </Reveal>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -164,22 +154,31 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   container: { padding: 18, gap: 18, paddingBottom: 40 },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  langBtn: { borderWidth: 1, borderRadius: 99, paddingHorizontal: 14, paddingVertical: 6 },
+  langBtn: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 14, paddingVertical: 6 },
   langText: { fontSize: 12, fontWeight: '700' },
   skipText: { fontSize: 13, fontWeight: '600' },
   hero: { alignItems: 'center', marginTop: 4 },
-  logoImg: { width: 80, height: 80, borderRadius: 22, marginBottom: 12 },
-  title: { fontSize: 23, fontWeight: '700', textAlign: 'center' },
+  logoImg: {
+    width: 88,
+    height: 88,
+    borderRadius: 24,
+    marginBottom: 14,
+    shadowColor: '#9B2342',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.35,
+    shadowRadius: 18,
+  },
+  title: { fontSize: 26, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5 },
   subtitle: { fontSize: 13, textAlign: 'center', marginTop: 6, lineHeight: 19, paddingHorizontal: 8 },
-  card: { borderRadius: 24, borderWidth: 1, padding: 18, gap: 14 },
+  card: { padding: 18, gap: 14 },
   field: { gap: 5 },
   label: { fontSize: 11, fontWeight: '700' },
   input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 14, fontWeight: '600' },
   row2: { flexDirection: 'row', gap: 10 },
   errText: { fontSize: 12, fontWeight: '600' },
   ctaBtn: {
-    borderRadius: 14,
-    paddingVertical: 15,
+    borderRadius: 16,
+    paddingVertical: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from './AppText';
 import { MapPin, X } from 'lucide-react-native';
 import { useVinnoli } from '../context/AppContext';
 import { POPULAR_CITIES } from '../vedic/constants';
