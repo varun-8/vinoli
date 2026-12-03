@@ -25,8 +25,9 @@ import {
 import { useVinnoli } from '../../src/context/AppContext';
 import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
 import { computeLiveTransits } from '../../src/vedic/chart';
+import { DayDial, DialStatus } from '../../src/components/almanac/DayDial';
 import { CalendarSwitch } from '../../src/components/calendar/CalendarSwitch';
-import { Card, Reveal, ScreenTitle, SectionLabel, Segmented } from '../../src/components/ui';
+import { Card, PressScale, Reveal, ScreenTitle, SectionLabel, Segmented } from '../../src/components/ui';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -55,6 +56,7 @@ export default function PanchangamScreen() {
   const [viewMode, setViewMode] = useState<'panchangam' | 'horai' | 'transits'>('panchangam');
   const [gowriModalOpen, setGowriModalOpen] = useState(false);
   const [gowriPart, setGowriPart] = useState<'day' | 'night'>('day');
+  const [dialStatus, setDialStatus] = useState<DialStatus | null>(null);
 
   const dateStr = useMemo(() => {
     const d = new Date();
@@ -181,25 +183,67 @@ export default function PanchangamScreen() {
         </Reveal>
 
         <Reveal delay={120}>
-          <Segmented
-            options={[
-              { id: 'panchangam', label: t('பஞ்சாங்கம்', 'Almanac') },
-              { id: 'horai', label: t('24 ஹோரை', '24 Horai') },
-              { id: 'transits', label: t('கோசாரம்', 'Transits') },
-            ]}
-            value={viewMode}
-            onChange={setViewMode}
-          />
+          <View style={styles.tabRow}>
+            {([
+              ['panchangam', t('பஞ்சாங்கம்', 'Almanac'), Sparkles],
+              ['horai', t('24 ஹோரை', '24 Horai'), Clock],
+              ['transits', t('கோசாரம்', 'Transits'), Compass],
+            ] as [typeof viewMode, string, IconType][]).map(([id, label, Icon]) => {
+              const on = viewMode === id;
+              return (
+                <PressScale
+                  key={id}
+                  onPress={() => setViewMode(id)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  style={[styles.tabPill, { backgroundColor: on ? theme.accentBlue : theme.bgSurface, borderColor: on ? theme.accentBlue : theme.border }]}
+                >
+                  <Icon size={15} color={on ? '#FFF' : theme.textMuted} strokeWidth={2.4} />
+                  <Text style={{ color: on ? '#FFF' : theme.textPrimary, fontSize: 13, fontWeight: '800' }} numberOfLines={1}>
+                    {label}
+                  </Text>
+                </PressScale>
+              );
+            })}
+          </View>
         </Reveal>
 
         <Reveal key={`${viewMode}-${dayOffset}`} distance={12} duration={320} style={{ gap: 12 }}>
           {viewMode === 'panchangam' && (
             <>
+              <Card style={styles.dialCard}>
+                <View style={styles.dialHead}>
+                  <Text style={[styles.dialTitle, { color: theme.textPrimary }]}>{t('நாளின் வட்டம்', 'The day at a glance')}</Text>
+                  <Text style={[styles.dialSub, { color: theme.textMuted }]}>{t('24 மணி நேரம்', '24 hours')}</Text>
+                </View>
+                <DayDial
+                  key={dateStr}
+                  p={panchangam}
+                  live={dayOffset === 0}
+                  centerTop={`${L(tamilExtras.tamilMonthTa, tamilExtras.tamilMonthEn)} ${tamilExtras.tamilDay}`}
+                  centerBottom={L(panchangam.tithi.ta, panchangam.tithi.en)}
+                  onStatus={setDialStatus}
+                />
+                {dayOffset === 0 && dialStatus ? (
+                  <View
+                    style={[
+                      styles.statusBar,
+                      { backgroundColor: dialStatus.tone === 'good' ? theme.greenSoft : dialStatus.tone === 'avoid' ? theme.roseSoft : theme.bgSubtle },
+                    ]}
+                  >
+                    <View style={[styles.statusDot, { backgroundColor: dialStatus.tone === 'good' ? theme.green : dialStatus.tone === 'avoid' ? theme.rose : theme.textMuted }]} />
+                    <Text style={[styles.statusText, { color: theme.textPrimary }]}>
+                      {t('இப்போது', 'Now')} · {L(dialStatus.ta, dialStatus.en)}
+                    </Text>
+                  </View>
+                ) : null}
+              </Card>
+
               <SectionLabel>{t('பஞ்சாங்க உறுப்புகள்', 'FIVE LIMBS')}</SectionLabel>
               <View style={styles.grid}>
                 {limbs.map((l) => (
                   <View key={l.label} style={styles.gridCell}>
-                    <Card style={styles.limbCard}>
+                    <Card style={[styles.limbCard, { backgroundColor: l.color + '12', borderColor: l.color + '33' }]}>
                       <IconBadge icon={l.icon} color={l.color} />
                       <Text style={[styles.limbLabel, { color: theme.textMuted }]}>{l.label}</Text>
                       <Text style={[styles.limbVal, { color: theme.textPrimary }]}>{l.val}</Text>
@@ -413,6 +457,15 @@ const styles = StyleSheet.create({
   heroChips: { flexDirection: 'row', gap: 8 },
   heroChip: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
   heroChipText: { color: '#FFF', fontSize: 13, fontWeight: '700' },
+  tabRow: { flexDirection: 'row', gap: 8 },
+  tabPill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderRadius: 99, paddingVertical: 10, paddingHorizontal: 8 },
+  dialCard: { padding: 16, gap: 12, alignItems: 'stretch' },
+  dialHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  dialTitle: { fontSize: 16, fontWeight: '800' },
+  dialSub: { fontSize: 11.5, fontWeight: '700' },
+  statusBar: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 },
+  statusDot: { width: 9, height: 9, borderRadius: 5 },
+  statusText: { fontSize: 13, fontWeight: '700', flex: 1, lineHeight: 18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
   gridCell: { width: '48.5%' },
   limbCard: { padding: 14, gap: 6, minHeight: 138 },
