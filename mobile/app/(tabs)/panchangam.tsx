@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
 import {
   AlertCircle,
   AlertTriangle,
@@ -145,11 +146,12 @@ export default function PanchangamScreen() {
         {/* Hero summary */}
         <Reveal key={`hero-${dayOffset}`} delay={80} distance={12}>
           <LinearGradient
-            colors={theme.gradientHero}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
+            colors={skyColors('Mo')}
+            start={{ x: 0.1, y: 0 }}
+            end={{ x: 0.9, y: 1 }}
             style={styles.hero}
           >
+            <SkyCardBackground planet="Mo" />
             <View style={styles.heroTop}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.heroEyebrow}>
@@ -448,7 +450,7 @@ const styles = StyleSheet.create({
   container: { padding: 16, gap: 14 },
   locPill: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, padding: 8, paddingRight: 12 },
   locText: { fontSize: 13, fontWeight: '600', flex: 1 },
-  hero: { borderRadius: 24, padding: 18, gap: 16 },
+  hero: { borderRadius: 24, padding: 18, gap: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(207,224,255,0.3)' },
   heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   heroEyebrow: { color: 'rgba(255,255,255,0.8)', fontSize: 12, fontWeight: '700', letterSpacing: 0.4 },
   heroTitle: { color: '#FFF', fontSize: 28, fontWeight: '800', letterSpacing: -0.5, marginTop: 4 },

@@ -22,6 +22,7 @@ import { RELATION_LABELS, SavedProfile, TileKey, useVinnoli } from '../../src/co
 import { castBirthChart } from '../../src/vedic/chart';
 import { computePanchangam } from '../../src/vedic/panchangam';
 import { PressScale, Reveal } from '../../src/components/ui';
+import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -133,7 +134,8 @@ export default function HomeScreen() {
         {today ? (
           <Reveal delay={30}>
             <PressScale onPress={() => router.push('/(tabs)/calendar' as Href)} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={t('இன்றைய பஞ்சாங்கம்', "Today's almanac")}>
-              <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.today}>
+              <LinearGradient colors={skyColors('Su')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.today}>
+                <SkyCardBackground planet="Su" />
                 <View style={styles.todayHead}>
                   <Sunrise size={16} color="rgba(255,255,255,0.85)" />
                   <Text style={styles.todayCap}>{t('இன்று', 'TODAY')} · {lang === 'ta' ? today.vara.ta : today.vara.en}</Text>
@@ -319,7 +321,7 @@ const styles = StyleSheet.create({
   brand: { fontSize: 32, fontWeight: '800', letterSpacing: -0.8 },
   locChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7, marginTop: 10, maxWidth: '100%' },
   locLine: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
-  today: { borderRadius: 26, padding: 16, gap: 10 },
+  today: { borderRadius: 26, padding: 16, gap: 10, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,211,110,0.3)' },
   todayHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   todayCap: { color: 'rgba(255,255,255,0.82)', fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
   todayMain: { color: '#FFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },

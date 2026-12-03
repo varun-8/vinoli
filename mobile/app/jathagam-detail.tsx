@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { Activity, CalendarDays, ChevronLeft, ChevronRight, Clock, Crown, Globe2, Grid, Hourglass, LayoutDashboard, MapPin, Moon, Orbit, Pencil, ScrollText, Sparkles, Star, TrendingUp } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
@@ -169,7 +170,8 @@ export default function JathagamDetail() {
 
         {tab === 'overview' ? (
           <Reveal key="overview" distance={10} style={{ gap: 16 }}>
-            <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+            <LinearGradient colors={skyColors('Sa')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.hero}>
+                <SkyCardBackground planet="Sa" />
               <View style={styles.heroTop}>
                 <View style={styles.heroAvatar}>
                   <Text style={styles.heroInitial}>{(activeInput.name || '?').trim().charAt(0).toUpperCase()}</Text>

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { AlertTriangle, Briefcase, CalendarRange, CheckCircle2, ChevronLeft, ChevronRight, Heart, Home, Info, Plane, Sparkles, Star } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { useVinnoli } from '../src/context/AppContext';
 import { Card, PressScale, Reveal, Segmented, StateView } from '../src/components/ui';
 import { ScoreStrip } from '../src/components/muhurtham/ScoreStrip';
@@ -91,7 +92,8 @@ export default function MuhurthamScreen() {
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas }]}>
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Math.max(insets.bottom, 16) + 32 }]} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={tone} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 8 }]}>
+        <LinearGradient colors={skyColors('Ju')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 8 }]}>
+          <SkyCardBackground planet="Ju" />
           <View pointerEvents="none" style={styles.heroMark}>
             <Icon size={170} color="rgba(255,255,255,0.1)" strokeWidth={1.4} />
           </View>
@@ -348,7 +350,7 @@ export default function MuhurthamScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   container: {},
-  hero: { paddingHorizontal: 16, paddingBottom: 20, gap: 12, borderBottomLeftRadius: 30, borderBottomRightRadius: 30 },
+  hero: { overflow: 'hidden', paddingHorizontal: 16, paddingBottom: 20, gap: 12, borderBottomLeftRadius: 30, borderBottomRightRadius: 30 },
   heroNav: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   heroTitle: { flex: 1, color: '#FFF', fontSize: 19, fontWeight: '800', letterSpacing: -0.2 },

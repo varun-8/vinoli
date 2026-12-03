@@ -3,6 +3,7 @@ import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView
 import { Text, TextInput } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
 import Svg, { Circle } from 'react-native-svg';
 import {
   ArrowRight,
@@ -506,7 +507,8 @@ export default function PoruthamScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Hero */}
-        <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 14 }]}>
+        <LinearGradient colors={skyColors('Ve')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 14 }]}>
+          <SkyCardBackground planet="Ve" side="left" />
           <Heart pointerEvents="none" size={190} color="rgba(255,255,255,0.07)" fill="rgba(255,255,255,0.07)" style={styles.heroMark} />
           <Text style={styles.heroTitle}>{t('திருமணப் பொருத்தம்', 'Marriage Porutham')}</Text>
           <Text style={styles.heroSub}>{t('10 பொருத்தம் · செவ்வாய் தோஷம் · தசா சந்தி', '10 poruthams · Sevvai dosham · Dasha sandhi')}</Text>
