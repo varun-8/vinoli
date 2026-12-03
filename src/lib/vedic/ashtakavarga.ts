@@ -1,4 +1,4 @@
-import { PlanetId, RASIS } from './constants';
+import { RASIS } from './constants';
 
 type ClassicPlanet = 'Su' | 'Mo' | 'Ma' | 'Me' | 'Ju' | 'Ve' | 'Sa';
 type RefPoint = ClassicPlanet | 'La';

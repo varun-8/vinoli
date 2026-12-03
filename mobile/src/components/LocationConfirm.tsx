@@ -6,7 +6,7 @@ import { Check, LocateFixed, MapPin } from 'lucide-react-native';
 import * as Location from 'expo-location';
 import { AppLocation, DEFAULT_LOCATION, useVinnoli } from '../context/AppContext';
 import { PlaceAutocomplete, PlaceOption } from './PlaceAutocomplete';
-import { PressScale } from './ui';
+import { PressScale, StateView } from './ui';
 
 /**
  * Shown every time the app opens (after onboarding) so the user confirms the
@@ -166,7 +166,7 @@ export function LocationConfirm() {
                 </View>
               </>
             )}
-            {error ? <Text style={[styles.err, { color: theme.rose }]}>{error}</Text> : null}
+            {error ? <StateView kind="error" compact message={error} /> : null}
           </View>
         </View>
       </View>
@@ -214,5 +214,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   secText: { fontSize: 13, fontWeight: '700' },
-  err: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
 });

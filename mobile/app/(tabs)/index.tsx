@@ -17,7 +17,7 @@ import {
   Sun,
   Users,
 } from 'lucide-react-native';
-import { RELATION_LABELS, SavedProfile, useVinnoli } from '../../src/context/AppContext';
+import { RELATION_LABELS, SavedProfile, TileKey, useVinnoli } from '../../src/context/AppContext';
 import { castBirthChart } from '../../src/vedic/chart';
 import { PressScale, Reveal } from '../../src/components/ui';
 
@@ -28,21 +28,20 @@ interface Tile {
   en: string;
   icon: IconType;
   route: string;
-  color: string;
-  edge: string;
+  tone: TileKey;
 }
 
 // Vivid tiles with a darker "raised" bottom edge
 const TILES: Tile[] = [
-  { ta: 'ஜாதகம்', en: 'Jathagam', icon: Sparkles, route: '/charts', color: '#1E8CFF', edge: '#1569C4' },
-  { ta: 'நாட்காட்டி', en: 'Calendar', icon: CalendarDays, route: '/(tabs)/calendar', color: '#FF9A1F', edge: '#C9740F' },
-  { ta: 'முகூர்த்தம்', en: 'Muhurtham', icon: CalendarCheck, route: '/muhurtham', color: '#B455E0', edge: '#8A33B5' },
-  { ta: 'பஞ்சாங்கம்', en: 'Almanac', icon: Calendar, route: '/(tabs)/panchangam', color: '#2FC25B', edge: '#1F9244' },
-  { ta: 'பொருத்தம்', en: 'Porutham', icon: HeartHandshake, route: '/(tabs)/porutham', color: '#FF7FC8', edge: '#D9559F' },
-  { ta: 'பலகை', en: 'Canvas', icon: Compass, route: '/canvas', color: '#5B9BF8', edge: '#3F78D0' },
-  { ta: 'கோவில்கள்', en: 'Temples', icon: Landmark, route: '/temples', color: '#E8613A', edge: '#B5441F' },
-  { ta: 'ஜாதக நூலகம்', en: 'My Charts', icon: Users, route: '/(tabs)/jathagam', color: '#1DB1F2', edge: '#1384B8' },
-  { ta: 'ஆய்வு', en: 'Analysis', icon: BarChart3, route: '/(tabs)/varga', color: '#8F7CF5', edge: '#6C58D0' },
+  { ta: 'ஜாதகம்', en: 'Jathagam', icon: Sparkles, route: '/charts', tone: 'blue' },
+  { ta: 'நாட்காட்டி', en: 'Calendar', icon: CalendarDays, route: '/(tabs)/calendar', tone: 'orange' },
+  { ta: 'முகூர்த்தம்', en: 'Muhurtham', icon: CalendarCheck, route: '/muhurtham', tone: 'purple' },
+  { ta: 'பஞ்சாங்கம்', en: 'Almanac', icon: Calendar, route: '/(tabs)/panchangam', tone: 'green' },
+  { ta: 'பொருத்தம்', en: 'Porutham', icon: HeartHandshake, route: '/(tabs)/porutham', tone: 'pink' },
+  { ta: 'பலகை', en: 'Canvas', icon: Compass, route: '/canvas', tone: 'sky' },
+  { ta: 'கோவில்கள்', en: 'Temples', icon: Landmark, route: '/temples', tone: 'red' },
+  { ta: 'ஜாதக நூலகம்', en: 'My Charts', icon: Users, route: '/(tabs)/jathagam', tone: 'cyan' },
+  { ta: 'ஆய்வு', en: 'Analysis', icon: BarChart3, route: '/(tabs)/varga', tone: 'violet' },
 ];
 
 export default function HomeScreen() {
@@ -88,19 +87,25 @@ export default function HomeScreen() {
             <Pressable
               onPress={openLocationPicker}
               style={[styles.circleBtn, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}
-              hitSlop={6}
+              hitSlop={4}
+              accessibilityRole="button"
+              accessibilityLabel={t('இடத்தை மாற்று', 'Change location')}
             >
               <MapPin size={16} color={theme.accentBlue} />
             </Pressable>
             <Pressable
               onPress={() => setLang(lang === 'ta' ? 'en' : 'ta')}
               style={[styles.pillBtn, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}
+              accessibilityRole="button"
+              accessibilityLabel={t('மொழியை மாற்று', 'Switch language')}
             >
               <Text style={[styles.pillText, { color: theme.accentBlue }]}>{lang === 'ta' ? 'EN' : 'த'}</Text>
             </Pressable>
             <Pressable
               onPress={toggleDark}
               style={[styles.circleBtn, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}
+              accessibilityRole="button"
+              accessibilityLabel={dark ? t('ஒளி நிலை', 'Switch to light mode') : t('இருள் நிலை', 'Switch to dark mode')}
             >
               {dark ? <Sun size={16} color={theme.textPrimary} /> : <Moon size={16} color={theme.textPrimary} />}
             </Pressable>
@@ -114,9 +119,9 @@ export default function HomeScreen() {
         <View style={[styles.grid, { columnGap: gap, rowGap: gap }]} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
           {TILES.map((tile, i) => (
             <Reveal key={tile.en} delay={40 + i * 40} distance={14} duration={320}>
-              <PressScale onPress={() => router.push(tile.route as Href)} scaleTo={0.94}>
-                <View style={[styles.tileEdge, { width: tileW, height: tileW + 4, backgroundColor: tile.edge }]}>
-                  <View style={[styles.tile, { backgroundColor: tile.color }]}>
+              <PressScale onPress={() => router.push(tile.route as Href)} scaleTo={0.94} accessibilityRole="button" accessibilityLabel={t(tile.ta, tile.en)}>
+                <View style={[styles.tileEdge, { width: tileW, height: tileW + 4, backgroundColor: theme.tiles[tile.tone][1] }]}>
+                  <View style={[styles.tile, { backgroundColor: theme.tiles[tile.tone][0] }]}>
                     <View style={styles.tileIconBox}>
                       <tile.icon size={Math.min(38, Math.round(tileW * 0.36))} color="#FFF" strokeWidth={2.2} />
                     </View>
@@ -136,7 +141,7 @@ export default function HomeScreen() {
         <Reveal delay={420}>
           <View style={styles.sectionHead}>
             <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>{t('சமீப ஜாதகங்கள்', 'Recent charts')}</Text>
-            <Pressable onPress={() => router.push('/(tabs)/jathagam' as Href)} hitSlop={8}>
+            <Pressable onPress={() => router.push('/(tabs)/jathagam' as Href)} hitSlop={12} accessibilityRole="link">
               <Text style={[styles.viewAll, { color: theme.accentBlue }]}>{t('அனைத்தும்', 'View all')}</Text>
             </Pressable>
           </View>
@@ -227,8 +232,8 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brand: { fontSize: 32, fontWeight: '800', letterSpacing: -0.8 },
   locLine: { fontSize: 12, fontWeight: '500', marginTop: 2 },
-  circleBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  pillBtn: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 13, height: 36, alignItems: 'center', justifyContent: 'center' },
+  circleBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  pillBtn: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 14, height: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
   pillText: { fontSize: 13, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   tileEdge: { borderRadius: 24 },

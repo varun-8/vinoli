@@ -1,5 +1,6 @@
 import { BirthInput, castBirthChart, FullChartResult } from './chart';
 import { GRAHAS, NAKSHATRAS, RASIS, YONI_TA } from './constants';
+import { KUJA_HOUSES, kujaDoshaException } from './strengths';
 
 export interface PoruthamItem {
   id: string;
@@ -92,20 +93,21 @@ const YONI_ENEMIES: [string, string][] = [
   ['Monkey', 'Sheep'],
 ];
 
-// Classical Tamil Rasi Vasyam table (brideRasi -> attracted groomRasis)
+// Tamil Rasi Vasyam table, read from the bride's rasi to the groom's rasi
+// (Vikatan "வசியப்பொருத்தம்", Dheivegam "எந்த ராசிக்காரருக்கு யாரோடு வசிய பொருத்தம்").
 const VASYAM_MAP: Record<number, number[]> = {
-  0: [4, 7],   // Aries -> Leo, Scorpio
-  1: [3, 6],   // Taurus -> Cancer, Libra
-  2: [5],      // Gemini -> Virgo
-  3: [7, 8],   // Cancer -> Scorpio, Sagittarius
-  4: [6],      // Leo -> Libra
-  5: [2, 11],  // Virgo -> Gemini, Pisces
-  6: [5, 9],   // Libra -> Virgo, Capricorn
-  7: [3],      // Scorpio -> Cancer
-  8: [11],     // Sagittarius -> Pisces
-  9: [0, 10],  // Capricorn -> Aries, Aquarius
-  10: [0],     // Aquarius -> Aries
-  11: [9],     // Pisces -> Capricorn
+  0: [4, 7],   // Mesha -> Simha, Vrischika
+  1: [3, 6],   // Rishabha -> Kataka, Tula
+  2: [5],      // Mithuna -> Kanya
+  3: [7, 8],   // Kataka -> Vrischika, Dhanus
+  4: [9],      // Simha -> Makara
+  5: [1, 11],  // Kanya -> Rishabha, Meena
+  6: [9],      // Tula -> Makara
+  7: [3, 5],   // Vrischika -> Kataka, Kanya
+  8: [11],     // Dhanus -> Meena
+  9: [10],     // Makara -> Kumbha
+  10: [11],    // Kumbha -> Meena
+  11: [9],     // Meena -> Makara
 };
 
 function isYoniEnemy(a: string, b: string): boolean {
@@ -153,7 +155,7 @@ export function computeTenPorutham(
   else if (
     (bNak.gana === 'Deva' && gNak.gana === 'Manushya') ||
     (bNak.gana === 'Manushya' && gNak.gana === 'Deva')
-  ) { ganaStatus = 'partial'; ganaScore = 0.5; }
+  ) { ganaStatus = 'match'; ganaScore = 1; }
   items.push({
     id: 'ganam',
     nameEn: 'Ganam (Temperament)',
@@ -176,17 +178,20 @@ export function computeTenPorutham(
     noteTa: mahendramOk ? `புத்திர விருத்தி மற்றும் குடும்ப வளர்ச்சி தரும்.` : `மகேந்திர எண்ணிக்கையில் (4,7,10,13...) இல்லை.`,
   });
 
-  // 4. Sthree Dheergam
+  // 4. Sthree Dheergam — groom's star must be MORE than 13 stars from the bride's (13-க்கு மேல்)
   const sthreeOk = nakDist > 13;
-  const sthreePartial = nakDist >= 9 && nakDist <= 13;
   items.push({
     id: 'sthree-dheergam',
     nameEn: 'Sthree Dheergam (Prosperity)',
     nameTa: 'ஸ்திரீ தீர்க்கம்',
-    status: sthreeOk ? 'match' : sthreePartial ? 'partial' : 'mismatch',
-    score: sthreeOk ? 1 : sthreePartial ? 0.5 : 0,
-    noteEn: `Distance is ${nakDist} stars from bride's star.`,
-    noteTa: `பெண் நட்சத்திரத்தில் இருந்து ${nakDist}-வது நட்சத்திரம்.`,
+    status: sthreeOk ? 'match' : 'mismatch',
+    score: sthreeOk ? 1 : 0,
+    noteEn: sthreeOk
+      ? `Groom's star is ${nakDist} stars from the bride's (more than 13) — prosperity for the bride.`
+      : `Only ${nakDist} stars from the bride's star — needs to be more than 13.`,
+    noteTa: sthreeOk
+      ? `பெண் நட்சத்திரத்தில் இருந்து ${nakDist}-வது (13-க்கு மேல்) — செல்வ வளம், நீடித்த வாழ்வு.`
+      : `பெண் நட்சத்திரத்தில் இருந்து ${nakDist}-வது — 13-க்கு மேல் இருக்க வேண்டும்.`,
   });
 
   // 5. Yoni
@@ -196,45 +201,52 @@ export function computeTenPorutham(
     id: 'yoni',
     nameEn: 'Yoni (Intimacy & Harmony)',
     nameTa: 'யோனிப் பொருத்தம்',
-    status: yoniEnemy ? 'mismatch' : yoniSame ? 'match' : 'partial',
-    score: yoniEnemy ? 0 : yoniSame ? 1 : 0.5,
-    noteEn: `${bNak.yoni} × ${gNak.yoni}${yoniEnemy ? ' (Natural enemies)' : ''}`,
-    noteTa: `${YONI_TA[bNak.yoni] ?? bNak.yoni} × ${YONI_TA[gNak.yoni] ?? gNak.yoni}${yoniEnemy ? ' (பகை யோனி)' : ''}`,
+    status: yoniEnemy ? 'mismatch' : 'match',
+    score: yoniEnemy ? 0 : 1,
+    noteEn: `${bNak.yoni} × ${gNak.yoni}${yoniEnemy ? ' (Natural enemies)' : yoniSame ? ' (Same yoni — excellent)' : ' (Not enemies — acceptable)'}`,
+    noteTa: `${YONI_TA[bNak.yoni] ?? bNak.yoni} × ${YONI_TA[gNak.yoni] ?? gNak.yoni}${yoniEnemy ? ' (பகை யோனி)' : yoniSame ? ' (ஒரே யோனி — உத்தமம்)' : ' (பகை இல்லை — பொருந்தும்)'}`,
   });
 
-  // 6. Rasi (with Ekadhipatya / Friend exception)
+  // 6. Rasi — counted from the bride's rasi (Tamil): 1 & 7 best (but not Simha–Kumbha / Kataka–Makara as 7th),
+  //    3/4/10/11 good, 5/9 average (சுமார்), 2/6/8/12 avoided unless the two rasi lords are friends.
   const bLord = bRasi.lord;
   const gLord = gRasi.lord;
-  const lordsFriendly = bLord === gLord || GRAHAS[bLord].friends.includes(gLord);
-  const rasiGood = [1, 3, 4, 7, 10, 11].includes(rasiDist);
-  const rasiStatus: PoruthamItem['status'] = rasiGood ? 'match' : lordsFriendly ? 'partial' : 'mismatch';
+  const lordsFriendly = bLord === gLord || GRAHAS[bLord].friends.includes(gLord) || GRAHAS[gLord].friends.includes(bLord);
+  const enemyPair7 =
+    rasiDist === 7 &&
+    ((brideRasiIdx === 4 && groomRasiIdx === 10) || (brideRasiIdx === 10 && groomRasiIdx === 4) ||
+      (brideRasiIdx === 3 && groomRasiIdx === 9) || (brideRasiIdx === 9 && groomRasiIdx === 3));
+  const rasiBad = [2, 6, 8, 12].includes(rasiDist);
+  const rasiAvg = [5, 9].includes(rasiDist);
+  const rasiStatus: PoruthamItem['status'] = enemyPair7
+    ? 'mismatch'
+    : rasiBad
+      ? lordsFriendly ? 'partial' : 'mismatch'
+      : rasiAvg ? 'partial' : 'match';
   items.push({
     id: 'rasi',
     nameEn: 'Rasi (Moon Sign Harmony)',
     nameTa: 'ராசிப் பொருத்தம்',
     status: rasiStatus,
     score: rasiStatus === 'match' ? 1 : rasiStatus === 'partial' ? 0.5 : 0,
-    noteEn: `${bRasi.en} → ${gRasi.en} (${rasiDist}th)${!rasiGood && lordsFriendly ? ' · Mitigated by friendly lords' : ''}`,
-    noteTa: `${bRasi.ta} → ${gRasi.ta} (${rasiDist}-ம் ராசி)${!rasiGood && lordsFriendly ? ' · அதிபதி நட்பால் பரிகாரம்' : ''}`,
+    noteEn: `${bRasi.en} → ${gRasi.en} (${rasiDist}th)${enemyPair7 ? ' · 7th but enemy-lord pair' : rasiBad && lordsFriendly ? ' · Mitigated by friendly lords' : rasiAvg ? ' · Average' : ''}`,
+    noteTa: `${bRasi.ta} → ${gRasi.ta} (${rasiDist}-ம் ராசி)${enemyPair7 ? ' · 7-ம் ராசி ஆனால் பகை அதிபதிகள்' : rasiBad && lordsFriendly ? ' · அதிபதி நட்பால் பரிகாரம்' : rasiAvg ? ' · சுமார்' : ''}`,
   });
 
-  // 7. Rasiyathipathi
-  const lordFriend = bLord === gLord || GRAHAS[bLord].friends.includes(gLord) || GRAHAS[gLord].friends.includes(bLord);
-  const lordEnemy = GRAHAS[bLord].enemies.includes(gLord) && GRAHAS[gLord].enemies.includes(bLord);
+  // 7. Rasiyathipathi — the two rasi lords must be friends or neutral to each other; any enmity fails (Tamil)
+  const lordEnemy = bLord !== gLord && (GRAHAS[bLord].enemies.includes(gLord) || GRAHAS[gLord].enemies.includes(bLord));
   items.push({
     id: 'rasiyathipathi',
     nameEn: 'Rasiyathipathi (Lordship)',
     nameTa: 'ராசியாதிபதி பொருத்தம்',
-    status: lordFriend ? 'match' : lordEnemy ? 'mismatch' : 'partial',
-    score: lordFriend ? 1 : lordEnemy ? 0 : 0.5,
-    noteEn: `${GRAHAS[bLord].en} & ${GRAHAS[gLord].en}`,
-    noteTa: `${GRAHAS[bLord].ta} & ${GRAHAS[gLord].ta}`,
+    status: lordEnemy ? 'mismatch' : 'match',
+    score: lordEnemy ? 0 : 1,
+    noteEn: `${GRAHAS[bLord].en} & ${GRAHAS[gLord].en}${lordEnemy ? ' (enmity between lords)' : bLord === gLord ? ' (same lord)' : ' (friends / neutral)'}`,
+    noteTa: `${GRAHAS[bLord].ta} & ${GRAHAS[gLord].ta}${lordEnemy ? ' (அதிபதிகள் பகை)' : bLord === gLord ? ' (ஒரே அதிபதி)' : ' (நட்பு / சமம்)'}`,
   });
 
   // 8. Vasyam (Exact Tamil table)
-  const vasyaOk =
-    VASYAM_MAP[brideRasiIdx]?.includes(groomRasiIdx) ||
-    VASYAM_MAP[groomRasiIdx]?.includes(brideRasiIdx);
+  const vasyaOk = VASYAM_MAP[brideRasiIdx]?.includes(groomRasiIdx);
   items.push({
     id: 'vasyam',
     nameEn: 'Vasyam (Mutual Attraction)',
@@ -274,7 +286,7 @@ export function computeTenPorutham(
   });
 
   const totalScore = Number(items.reduce((s, x) => s + x.score, 0).toFixed(1));
-  const isMatched = totalScore >= 5.5 && rajjuOk && !vedhaiConflict;
+  const isMatched = totalScore >= 6 && rajjuOk && !vedhaiConflict;
 
   let verdictEn: PoruthamResult['verdictEn'] = 'Not Recommended';
   let verdictTa = 'பொருத்தம் குறைவு';
@@ -284,7 +296,7 @@ export function computeTenPorutham(
   } else if (isMatched) {
     verdictEn = 'Recommended';
     verdictTa = 'பொருத்தமான ஜாதகம்';
-  } else if (totalScore >= 4.5 && rajjuOk) {
+  } else if (totalScore >= 4.5 && rajjuOk && !vedhaiConflict) {
     verdictEn = 'Moderate';
     verdictTa = 'நடுத்தர பொருத்தம்';
   }
@@ -303,32 +315,29 @@ export function computeTenPorutham(
   };
 }
 
-function evaluateSevvaiDosha(chart: FullChartResult): SevvaiDoshaCheck {
-  const mars = chart.placements.find((p) => p.id === 'Ma')!;
-  const moon = chart.placements.find((p) => p.id === 'Mo')!;
-  const venus = chart.placements.find((p) => p.id === 'Ve')!;
-  const jupiter = chart.placements.find((p) => p.id === 'Ju')!;
+export function evaluateSevvaiDosha(chart: FullChartResult): SevvaiDoshaCheck {
+  const byId = (id: string) => chart.placements.find((p) => p.id === id)!;
+  const mars = byId('Ma');
+  const moon = byId('Mo');
+  const venus = byId('Ve');
 
-  const doshaHouses = [2, 4, 7, 8, 12];
   const hLagna = mars.house;
   const hMoon = ((mars.signIndex - moon.signIndex + 12) % 12) + 1;
   const hVenus = ((mars.signIndex - venus.signIndex + 12) % 12) + 1;
 
   const housesFrom: string[] = [];
-  if (doshaHouses.includes(hLagna)) housesFrom.push(`லக்னம் ${hLagna}`);
-  if (doshaHouses.includes(hMoon)) housesFrom.push(`சந்திரன் ${hMoon}`);
-  if (doshaHouses.includes(hVenus)) housesFrom.push(`சுக்கிரன் ${hVenus}`);
-
+  if (KUJA_HOUSES.includes(hLagna)) housesFrom.push(`லக்னம் ${hLagna}`);
+  if (KUJA_HOUSES.includes(hMoon)) housesFrom.push(`சந்திரன் ${hMoon}`);
+  if (KUJA_HOUSES.includes(hVenus)) housesFrom.push(`சுக்கிரன் ${hVenus}`);
   const hasDosha = housesFrom.length > 0;
-  // Tamil Nadu Pariharam / Cancellation rules:
-  // 1. Mars in Own sign (Aries/Scorpio) or Exalted (Capricorn)
-  // 2. Cancer (3) or Leo (4) Lagna (Mars is Yogakaraka)
-  // 3. Jupiter conjunct Mars or aspecting Mars
-  const ownOrExalt = mars.dignity === 'Own sign' || mars.dignity === 'Exalted';
-  const yogakarakaLagna = chart.ascendant.index === 3 || chart.ascendant.index === 4;
-  const guruDrishti = jupiter.signIndex === mars.signIndex || jupiter.drishtiHouses.includes(mars.house);
+  const housesFromEn = housesFrom
+    .map((x) => x.replace('லக்னம்', 'Lagna').replace('சந்திரன்', 'Moon').replace('சுக்கிரன்', 'Venus'))
+    .join(', ');
 
-  const cancelled = hasDosha && (ownOrExalt || yogakarakaLagna || guruDrishti);
+  const exception = hasDosha ? kujaDoshaException(chart.placements, chart.ascendant.index) : null;
+  const reasonEn = exception?.en ?? '';
+  const reasonTa = exception?.ta ?? '';
+  const cancelled = hasDosha && reasonEn !== '';
 
   return {
     hasDosha: hasDosha && !cancelled,
@@ -337,12 +346,12 @@ function evaluateSevvaiDosha(chart: FullChartResult): SevvaiDoshaCheck {
     noteEn: !hasDosha
       ? 'Free from Sevvai Dosham.'
       : cancelled
-        ? `Sevvai in ${housesFrom.join(', ')} — neutralized by ${ownOrExalt ? 'own/exalted sign' : yogakarakaLagna ? 'Yogakaraka Lagna' : 'Jupiter aspect'}.`
-        : `Sevvai Dosham present (${housesFrom.join(', ')}).`,
+        ? `Sevvai in house ${housesFromEn} — cancelled: ${reasonEn}.`
+        : `Sevvai Dosham present (house ${housesFromEn}).`,
     noteTa: !hasDosha
       ? 'செவ்வாய் தோஷம் இல்லை.'
       : cancelled
-        ? `செவ்வாய் (${housesFrom.join(', ')}) — ${ownOrExalt ? 'ஆட்சி/உச்சத்தால்' : yogakarakaLagna ? 'யோககாரக லக்னத்தால்' : 'குரு பார்வையால்'} தோஷ நிவர்த்தி.`
+        ? `செவ்வாய் (${housesFrom.join(', ')}) — தோஷ நிவர்த்தி: ${reasonTa}.`
         : `செவ்வாய் தோஷம் உள்ளது (${housesFrom.join(', ')}).`,
   };
 }

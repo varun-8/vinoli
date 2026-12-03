@@ -105,6 +105,56 @@ export function isCombust(planet: PlanetId, lon: number, sunLon: number): boolea
   return diff <= orb;
 }
 
+// ---- Tamil-tradition Sevvai (Kuja) Dosham exceptions (vidhi-vilakku) --------------------------------
+// Source: Tamil almanac articles (e.g. Vikatan Sakthi "செவ்வாய் தோஷம் விதிவிலக்குகள்"):
+//  • Cancer / Leo Lagna – no dosham whatever the house
+//  • Mars in Aries, Scorpio (own), Capricorn (exalted), friendly Cancer, Leo, Sagittarius, Pisces; also Aquarius
+//  • House-wise (from Lagna): 2nd in Gemini/Virgo · 4th in Aries/Scorpio · 7th in Cancer/Capricorn ·
+//    8th in Sagittarius/Pisces · 12th in Taurus/Libra · 8th/12th with Mars in Aries, Leo or Scorpio
+//  • Mars conjunct Jupiter / Moon / Mercury / Sun / Saturn / Ketu, or aspected by Jupiter, Mercury, Sun, Saturn, Ketu
+//  • Lord of Mars's sign placed in 1/4/5/7/9/10 from Lagna
+export const KUJA_HOUSES = [2, 4, 7, 8, 12];
+const KUJA_FREE_SIGNS = [0, 3, 4, 7, 9, 10, 11];
+const KUJA_HOUSE_SIGNS: Record<number, number[]> = {
+  2: [2, 5],
+  4: [0, 7],
+  7: [3, 9],
+  8: [8, 11, 0, 4, 7],
+  12: [1, 6, 0, 4, 7],
+};
+
+export function kujaDoshaException(
+  placements: GrahaPlacement[],
+  lagnaSign: number
+): { en: string; ta: string } | null {
+  const byId = (id: string) => placements.find((p) => p.id === id)!;
+  const mars = byId('Ma');
+  const sameSign = (id: string) => byId(id).signIndex === mars.signIndex;
+  const aspects = (id: string) => byId(id).drishtiHouses.includes(mars.house);
+  const touches = (id: string) => sameSign(id) || aspects(id);
+  const lordOfMarsSign = placements.find((p) => p.id === RASIS[mars.signIndex].lord);
+
+  if (lagnaSign === 3 || lagnaSign === 4) return { en: 'Cancer/Leo Lagna', ta: 'கடக / சிம்ம லக்னம்' };
+  if (KUJA_FREE_SIGNS.includes(mars.signIndex))
+    return {
+      en: `Mars in ${mars.signEn} (own / exalted / friendly sign)`,
+      ta: `செவ்வாய் ${mars.signTa}யில் (ஆட்சி / உச்சம் / நட்பு வீடு)`,
+    };
+  if (KUJA_HOUSES.includes(mars.house) && KUJA_HOUSE_SIGNS[mars.house]?.includes(mars.signIndex))
+    return { en: `House ${mars.house} exception (Mars in ${mars.signEn})`, ta: `${mars.house}-ம் இட விதிவிலக்கு (${mars.signTa})` };
+  if (touches('Ju')) return { en: 'Jupiter conjunct / aspecting Mars', ta: 'குரு சேர்க்கை / பார்வை' };
+  if (sameSign('Mo')) return { en: 'Moon conjunct Mars', ta: 'சந்திரன் சேர்க்கை' };
+  if (touches('Me')) return { en: 'Mercury conjunct / aspecting Mars', ta: 'புதன் சேர்க்கை / பார்வை' };
+  if (touches('Su')) return { en: 'Sun conjunct / aspecting Mars', ta: 'சூரியன் சேர்க்கை / பார்வை' };
+  if (touches('Sa') || touches('Ke')) return { en: 'Saturn / Ketu conjunct or aspecting Mars', ta: 'சனி / கேது சேர்க்கை / பார்வை' };
+  if (lordOfMarsSign && [1, 4, 5, 7, 9, 10].includes(lordOfMarsSign.house))
+    return {
+      en: `Lord of Mars's sign (${lordOfMarsSign.en}) is in house ${lordOfMarsSign.house}`,
+      ta: `செவ்வாய் நிற்கும் ராசி அதிபதி ${lordOfMarsSign.house}-ம் இடத்தில்`,
+    };
+  return null;
+}
+
 export function computeStrengthsAndYogas(placements: GrahaPlacement[]): {
   scored: GrahaPlacement[];
   strongest: GrahaPlacement;
@@ -173,7 +223,7 @@ export function computeStrengthsAndYogas(placements: GrahaPlacement[]): {
   const yogas: YogaItem[] = [];
 
   // 1. Kuja Dosha (Sevvai Dosham) — Mars in 2/4/7/8/12 from Lagna, Moon or Venus
-  const kujaHouses = [2, 4, 7, 8, 12];
+  const kujaHouses = KUJA_HOUSES;
   const fromRef = (refSign: number) => ((byId.Ma.signIndex - refSign + 12) % 12) + 1;
   const marsFrom = [
     { ref: 'Lagna', refTa: 'லக்னம்', h: byId.Ma.house },
@@ -181,7 +231,8 @@ export function computeStrengthsAndYogas(placements: GrahaPlacement[]): {
     { ref: 'Venus', refTa: 'சுக்கிரன்', h: fromRef(byId.Ve.signIndex) },
   ].filter((x) => kujaHouses.includes(x.h));
   const hasKuja = marsFrom.length > 0;
-  const marsOwnOrExalt = byId.Ma.dignity === 'Own sign' || byId.Ma.dignity === 'Exalted' || byId.Ma.dignity === 'Moolatrikona';
+  const kujaException = hasKuja ? kujaDoshaException(scored, byId.La.signIndex) : null;
+  const marsOwnOrExalt = kujaException !== null;
   const kujaList = marsFrom.map((x) => `${x.ref} ${x.h}`).join(', ');
   const kujaListTa = marsFrom.map((x) => `${x.refTa} ${x.h}`).join(', ');
   yogas.push({
@@ -193,10 +244,10 @@ export function computeStrengthsAndYogas(placements: GrahaPlacement[]): {
     severity: hasKuja ? (marsOwnOrExalt ? 'mild' : 'strong') : 'none',
     planets: ['Ma'],
     descriptionEn: hasKuja
-      ? `Mars is in the 2/4/7/8/12 position from: ${kujaList}${marsOwnOrExalt ? ' (mitigated by own/exalted dignity)' : ''}.`
+      ? `Mars is in the 2/4/7/8/12 position from: ${kujaList}${marsOwnOrExalt ? ` (cancelled per Tamil tradition: ${kujaException?.en})` : ''}.`
       : 'Mars is not in 2/4/7/8/12 from Lagna, Moon or Venus — free from Kuja Dosha.',
     descriptionTa: hasKuja
-      ? `செவ்வாய் ${kujaListTa} ஆகியவற்றிலிருந்து 2/4/7/8/12-ல் உள்ளார்${marsOwnOrExalt ? ' (ஆட்சி/உச்சத்தால் தோஷ நிவர்த்தி)' : ''}.`
+      ? `செவ்வாய் ${kujaListTa} ஆகியவற்றிலிருந்து 2/4/7/8/12-ல் உள்ளார்${marsOwnOrExalt ? ` (தோஷ நிவர்த்தி: ${kujaException?.ta})` : ''}.`
       : 'லக்னம், சந்திரன், சுக்கிரனில் இருந்து 2/4/7/8/12-ல் செவ்வாய் இல்லை — செவ்வாய் தோஷம் இல்லை.',
   });
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   StyleSheet,
+  PixelRatio,
   Text as RNText,
   TextInput as RNTextInput,
   TextInputProps,
@@ -8,8 +9,13 @@ import {
   TextStyle,
 } from 'react-native';
 
-/** Global type scale: everything is slightly smaller than the raw sizes written in styles. */
-const SCALE = 0.92;
+/**
+ * Global type scale: slightly smaller than the raw sizes, but only at the default OS text size.
+ * If the user enlarged text in system settings we stop shrinking so their choice is honoured
+ * (Text still applies the OS font scale itself, capped by MAX_MULTIPLIER to protect layouts).
+ */
+const SCALE = PixelRatio.getFontScale() > 1.05 ? 1 : 0.92;
+const MAX_MULTIPLIER = 1.5;
 
 const FAMILY = {
   regular: 'HindMadurai_400Regular',
@@ -39,9 +45,9 @@ export function themedTextStyle(style: TextProps['style']): TextStyle {
 }
 
 export function Text(props: TextProps) {
-  return <RNText {...props} style={themedTextStyle(props.style)} />;
+  return <RNText maxFontSizeMultiplier={MAX_MULTIPLIER} {...props} style={themedTextStyle(props.style)} />;
 }
 
 export function TextInput(props: TextInputProps) {
-  return <RNTextInput {...props} style={themedTextStyle(props.style)} />;
+  return <RNTextInput maxFontSizeMultiplier={MAX_MULTIPLIER} {...props} style={themedTextStyle(props.style)} />;
 }

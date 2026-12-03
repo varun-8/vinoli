@@ -282,10 +282,6 @@ export default function AnalysisScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   container: { padding: 16, gap: 14, paddingBottom: 150 },
-  heading: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
-  segWrap: { flexDirection: 'row', borderRadius: 12, padding: 3, gap: 4 },
-  segBtn: { flex: 1, paddingVertical: 8, borderRadius: 9, alignItems: 'center' },
-  segText: { fontSize: 12, fontWeight: '700' },
   section: { gap: 12 },
   summaryStrip: {
     flexDirection: 'row',

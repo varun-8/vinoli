@@ -1,0 +1,479 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
+import { Text, TextInput } from '../src/components/AppText';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Clipboard from 'expo-clipboard';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Baby,
+  Briefcase,
+  CalendarClock,
+  Coins,
+  Flower2,
+  GraduationCap,
+  Heart,
+  HeartPulse,
+  Home,
+  ListChecks,
+  MessagesSquare,
+  Plane,
+  ScanText,
+  Scale,
+  Store,
+  Users,
+  Share2,
+  Sparkles,
+} from 'lucide-react-native';
+import { useVinnoli } from '../src/context/AppContext';
+import { castBirthChart, FullChartResult } from '../src/vedic/chart';
+import { AiFocus, AiReplyLang, AiSections, buildChartText, DEFAULT_AI_SECTIONS } from '../src/vedic/exportText';
+import { Card, Reveal } from '../src/components/ui';
+
+type TileKey = keyof ReturnType<typeof useVinnoli>['theme']['tiles'];
+type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+
+const TOPICS: { id: AiFocus; icon: IconType; tone: TileKey; ta: string; en: string; subTa: string; subEn: string }[] = [
+  { id: 'general', icon: Sparkles, tone: 'violet', ta: 'பொது பலன்', en: 'Overall', subTa: 'குணம், வாழ்க்கை', subEn: 'Life themes' },
+  { id: 'career', icon: Briefcase, tone: 'blue', ta: 'தொழில்', en: 'Career', subTa: 'வேலை, உயர்வு', subEn: 'Job & growth' },
+  { id: 'business', icon: Store, tone: 'orange', ta: 'வியாபாரம்', en: 'Business', subTa: 'சொந்தத் தொழில்', subEn: 'Self-employment' },
+  { id: 'finance', icon: Coins, tone: 'green', ta: 'பணம்', en: 'Wealth', subTa: 'வருமானம், கடன்', subEn: 'Money & debts' },
+  { id: 'marriage', icon: Heart, tone: 'pink', ta: 'திருமணம்', en: 'Marriage', subTa: 'துணை, காலம்', subEn: 'Spouse & timing' },
+  { id: 'children', icon: Baby, tone: 'sky', ta: 'குழந்தைகள்', en: 'Children', subTa: 'புத்திர பாக்கியம்', subEn: 'Progeny' },
+  { id: 'family', icon: Users, tone: 'cyan', ta: 'குடும்பம்', en: 'Family', subTa: 'பெற்றோர், உடன்பிறப்பு', subEn: 'Parents & siblings' },
+  { id: 'health', icon: HeartPulse, tone: 'red', ta: 'ஆரோக்கியம்', en: 'Health', subTa: 'உடல் நலம்', subEn: 'Weak areas' },
+  { id: 'education', icon: GraduationCap, tone: 'purple', ta: 'கல்வி', en: 'Education', subTa: 'படிப்பு, தேர்வு', subEn: 'Studies & exams' },
+  { id: 'property', icon: Home, tone: 'green', ta: 'சொத்து & வீடு', en: 'Property', subTa: 'நிலம், வாகனம்', subEn: 'Home & vehicle' },
+  { id: 'foreign', icon: Plane, tone: 'cyan', ta: 'வெளிநாடு', en: 'Foreign', subTa: 'பயணம், குடியேற்றம்', subEn: 'Travel & settle' },
+  { id: 'legal', icon: Scale, tone: 'red', ta: 'வழக்கு & எதிரி', en: 'Legal & enemies', subTa: 'தகராறு, விபத்து', subEn: 'Disputes & risks' },
+  { id: 'spiritual', icon: Flower2, tone: 'violet', ta: 'ஆன்மீகம்', en: 'Spiritual', subTa: 'தெய்வம், பரிகாரம்', subEn: 'Deity & practice' },
+  { id: 'timing', icon: CalendarClock, tone: 'orange', ta: '5 ஆண்டு கணிப்பு', en: '5-year forecast', subTa: 'தசை & கோசாரம்', subEn: 'Dasha & transits' },
+];
+
+const SECTION_ROWS: { key: keyof AiSections; ta: string; en: string; subTa: string; subEn: string; hot?: boolean }[] = [
+  { key: 'birthPanchangam', ta: 'பிறந்த நாள் பஞ்சாங்கம்', en: 'Birth panchangam', subTa: 'திதி, யோகம், கரணம், தமிழ் தேதி', subEn: 'Tithi, yoga, karana, Tamil date', hot: true },
+  { key: 'houseLords', ta: 'பாவாதிபதிகள்', en: 'House lords', subTa: 'ஒவ்வொரு பாவ அதிபதியும் எங்கே', subEn: 'Where each house lord sits', hot: true },
+  { key: 'karakas', ta: 'ஜைமினி காரகர்கள்', en: 'Jaimini karakas', subTa: 'ஆத்மகாரகன், தாரகாரகன்…', subEn: 'Atmakaraka, Darakaraka…', hot: true },
+  { key: 'doshas', ta: 'தோஷ பரிசோதனை', en: 'Dosha checks', subTa: 'செவ்வாய் தோஷம், சனி கட்டம்', subEn: 'Sevvai dosham, Sade Sati', hot: true },
+  { key: 'transits', ta: 'கோசாரம் (இன்று)', en: 'Gochara (today)', subTa: 'இன்றைய கிரக நிலை, சந்திரனிலிருந்து', subEn: "Today's transits from Moon & Lagna", hot: true },
+  { key: 'today', ta: 'இன்றைய பஞ்சாங்கம்', en: "Today's panchangam", subTa: 'ராகு காலம், அபிஜித்…', subEn: 'Rahu Kalam, Abhijit…', hot: true },
+  { key: 'remedies', ta: 'பரிகார கோவில்கள்', en: 'Remedy temples', subTa: 'நவகிரக பரிகாரம்', subEn: 'Navagraha parihara suggestions', hot: true },
+  { key: 'dashaTimeline', ta: 'தசா காலவரிசை', en: 'Dasha timeline', subTa: 'மகா தசை + புக்திகள்', subEn: 'Mahadashas + current Bhuktis' },
+  { key: 'vargas', ta: 'அனைத்து வர்க்கங்கள்', en: 'All 20 divisional charts', subTa: 'D1–D60 (அணைத்தால் D1, D9, D10)', subEn: 'D1–D60 (off: D1, D9, D10 only)' },
+  { key: 'ashtakavarga', ta: 'அஷ்டகவர்க்கம்', en: 'Ashtakavarga', subTa: 'சர்வாஷ்டகவர்க்க பிந்துக்கள்', subEn: 'Sarvashtakavarga bindus' },
+];
+
+const CORE_ITEMS = [
+  { ta: 'ஜாதகம் & லக்னம்', en: 'Chart & Lagna' },
+  { ta: 'கிரக நிலைகள்', en: 'Planets' },
+  { ta: 'பாவங்கள்', en: 'Houses' },
+  { ta: 'யோகங்கள்', en: 'Yogas' },
+  { ta: 'விம்சோத்தரி தசை', en: 'Dasha' },
+];
+
+const STEPS = [
+  { ta: 'கேள்வி', en: 'Ask', icon: MessagesSquare },
+  { ta: 'சேர்', en: 'Include', icon: ListChecks },
+  { ta: 'நகலெடு', en: 'Copy', icon: ScanText },
+] as const;
+
+export default function AiPromptScreen() {
+  const { theme, t, lang, chart, location, savedProfiles, activeInput } = useVinnoli();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  // This section's own accent (violet) so it reads as a distinct area of the app.
+  const [accent, accentDeep] = theme.tiles.violet;
+  const heroColors: [string, string] = [accent, accentDeep];
+
+  const [tab, setTab] = useState(0);
+  const [focus, setFocus] = useState<AiFocus[]>(['general']);
+  const toggleTopic = (id: AiFocus) =>
+    setFocus((cur) => (cur.includes(id) ? (cur.length > 1 ? cur.filter((x) => x !== id) : cur) : [...cur, id]));
+  const [question, setQuestion] = useState('');
+  const [reply, setReply] = useState<AiReplyLang>('ta');
+  const [sections, setSections] = useState<AiSections>(DEFAULT_AI_SECTIONS);
+  const [partnerId, setPartnerId] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    []
+  );
+
+  const goTab = (n: number) => {
+    setTab(n);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
+  const partners = savedProfiles.filter((p) => p.id !== activeInput.id);
+  const partnerChart = useMemo<FullChartResult | undefined>(() => {
+    const p = partners.find((x) => x.id === partnerId);
+    return p ? castBirthChart(p) : undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [partnerId, savedProfiles]);
+
+  const text = useMemo(
+    () =>
+      buildChartText(chart, {
+        focus,
+        reply,
+        sections,
+        question,
+        partner: focus.includes('marriage') ? partnerChart : undefined,
+        here: { lat: location.lat, lng: location.lng, timezone: location.timezone, label: location.label },
+      }),
+    [chart, focus, reply, sections, question, partnerChart, location]
+  );
+  const lines = text.split('\n').length;
+  const approxTokens = Math.round(text.length / 4);
+  const onCount = Object.values(sections).filter(Boolean).length;
+
+  const toggle = (k: keyof AiSections, v: boolean) => setSections((s) => ({ ...s, [k]: v }));
+  const setAll = (v: boolean) =>
+    setSections(Object.fromEntries(Object.keys(DEFAULT_AI_SECTIONS).map((k) => [k, v])) as unknown as AiSections);
+
+  const copy = async () => {
+    await Clipboard.setStringAsync(text);
+    setCopied(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), 2200);
+  };
+  const share = () => {
+    Share.share({ message: text, title: `${chart.input.name} — Jathagam` }).catch(() => {});
+  };
+
+  const Chip = ({ active, onPress, children }: { active: boolean; onPress: () => void; children: string }) => (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      style={[styles.chip, { backgroundColor: active ? accent : theme.bgSubtle, borderColor: active ? accent : theme.border }]}
+    >
+      <Text style={{ color: active ? '#FFF' : theme.textPrimary, fontSize: 13, fontWeight: '700' }}>{children}</Text>
+    </Pressable>
+  );
+
+  return (
+    <View style={[styles.root, { backgroundColor: theme.bgCanvas }]}>
+      <LinearGradient colors={heroColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 10 }]}>
+        <View style={styles.heroTop}>
+          <Pressable onPress={() => router.back()} style={styles.circle} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
+            <ChevronLeft size={22} color="#FFF" />
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.heroTitle}>{t('AI ஜோதிட ப்ராம்ப்ட்', 'AI Astrology Prompt')}</Text>
+            <Text style={styles.heroSub} numberOfLines={1}>
+              {chart.input.name} · {chart.ascendant.en} · {chart.moonSign.en}
+            </Text>
+          </View>
+          <View style={styles.heroIcon}>
+            <Sparkles size={20} color="#FFF" />
+          </View>
+        </View>
+
+        {/* Step navigation */}
+        <View style={styles.steps}>
+          {STEPS.map((s, i) => {
+            const active = tab === i;
+            const Icon = s.icon;
+            return (
+              <Pressable
+                key={s.en}
+                onPress={() => goTab(i)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                style={[styles.stepBtn, { backgroundColor: active ? '#FFFFFF' : 'rgba(255,255,255,0.16)' }]}
+              >
+                <Icon size={15} color={active ? accentDeep : '#FFF'} />
+                <Text style={{ color: active ? accentDeep : '#FFF', fontSize: 12.5, fontWeight: '800' }}>
+                  {i + 1}. {lang === 'ta' ? s.ta : s.en}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </LinearGradient>
+
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={[styles.body, { paddingBottom: 120 + insets.bottom }]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {tab === 0 ? (
+          <Reveal key="t0" distance={10}>
+            <View style={{ gap: 14 }}>
+              <Card style={styles.card}>
+                <View style={styles.rowHead}>
+                  <Text style={[styles.step, { color: theme.textPrimary, flex: 1 }]}>{t('எதைப் பற்றி கேட்க?', 'What do you want to ask?')}</Text>
+                  <View style={[styles.countPill, { backgroundColor: theme.bgSubtle }]}>
+                    <Text style={{ color: accent, fontSize: 12, fontWeight: '800' }}>
+                      {focus.length} {t('தேர்வு', 'selected')}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={[styles.hint, { color: theme.textMuted }]}>
+                  {t('ஒன்று அல்லது பல தலைப்புகளைத் தொடவும்.', 'Tap one or more life areas.')}
+                </Text>
+                <View style={styles.topicGrid}>
+                  {TOPICS.map((tp) => {
+                    const on = focus.includes(tp.id);
+                    const [c1, c2] = theme.tiles[tp.tone];
+                    const Icon = tp.icon;
+                    return (
+                      <Pressable
+                        key={tp.id}
+                        onPress={() => toggleTopic(tp.id)}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: on }}
+                        style={styles.topicCell}
+                      >
+                        {on ? (
+                          <LinearGradient colors={[c1, c2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.topic}>
+                            <View style={[styles.topicIcon, { backgroundColor: 'rgba(255,255,255,0.25)' }]}>
+                              <Icon size={19} color="#FFF" strokeWidth={2.2} />
+                            </View>
+                            <View style={{ flex: 1 }}>
+                              <Text style={[styles.topicName, { color: '#FFF' }]} numberOfLines={1}>{lang === 'ta' ? tp.ta : tp.en}</Text>
+                              <Text style={[styles.topicSub, { color: 'rgba(255,255,255,0.85)' }]} numberOfLines={1}>{lang === 'ta' ? tp.subTa : tp.subEn}</Text>
+                            </View>
+                            <Check size={16} color="#FFF" strokeWidth={3} />
+                          </LinearGradient>
+                        ) : (
+                          <View style={[styles.topic, { backgroundColor: theme.bgSubtle, borderColor: theme.border, borderWidth: 1 }]}>
+                            <View style={[styles.topicIcon, { backgroundColor: c1 + '26' }]}>
+                              <Icon size={19} color={c1} strokeWidth={2.2} />
+                            </View>
+                            <View style={{ flex: 1 }}>
+                              <Text style={[styles.topicName, { color: theme.textPrimary }]} numberOfLines={1}>{lang === 'ta' ? tp.ta : tp.en}</Text>
+                              <Text style={[styles.topicSub, { color: theme.textMuted }]} numberOfLines={1}>{lang === 'ta' ? tp.subTa : tp.subEn}</Text>
+                            </View>
+                          </View>
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <TextInput
+                  value={question}
+                  onChangeText={setQuestion}
+                  placeholder={t('உங்கள் குறிப்பிட்ட கேள்வி (விருப்பம்)…', 'Your own question (optional)…')}
+                  placeholderTextColor={theme.textMuted}
+                  multiline
+                  style={[styles.input, { backgroundColor: theme.bgSubtle, borderColor: theme.border, color: theme.textPrimary }]}
+                />
+              </Card>
+
+              {focus.includes('marriage') && partners.length > 0 ? (
+                <Card style={styles.card}>
+                  <View style={styles.rowHead}>
+                    <Heart size={16} color={theme.rose} fill={theme.rose} />
+                    <Text style={[styles.step, { color: theme.textPrimary }]}>{t('துணையின் ஜாதகம் சேர்', 'Add partner chart')}</Text>
+                  </View>
+                  <Text style={[styles.hint, { color: theme.textMuted }]}>
+                    {t('சேமித்த ஜாதகத்தை தேர்ந்தெடுத்தால் பொருத்த ஆய்வு சேரும்.', 'Pick a saved chart to include a compatibility section.')}
+                  </Text>
+                  <View style={styles.chipWrap}>
+                    {partners.map((p) => (
+                      <Chip key={p.id} active={p.id === partnerId} onPress={() => setPartnerId(p.id === partnerId ? null : p.id)}>
+                        {p.name}
+                      </Chip>
+                    ))}
+                  </View>
+                </Card>
+              ) : null}
+
+              <Card style={styles.card}>
+                <Text style={[styles.step, { color: theme.textPrimary }]}>{t('பதில் மொழி', 'Answer language')}</Text>
+                <View style={styles.chipWrap}>
+                  {([['ta', 'தமிழ்'], ['both', 'தமிழ் + English'], ['en', 'English']] as const).map(([id, label]) => (
+                    <Chip key={id} active={reply === id} onPress={() => setReply(id)}>
+                      {label}
+                    </Chip>
+                  ))}
+                </View>
+                <View style={[styles.note, { backgroundColor: theme.bgSubtle }]}>
+                  <Text style={[styles.hint, { color: theme.textMuted }]}>
+                    {t(
+                      'தமிழ் ஜோதிட முறைப்படி, எதிர்மறையையும் மறைக்காமல் நேர்மையாக சொல்லும்படி AI-க்கு கட்டளை தானாக சேரும்.',
+                      'The prompt automatically tells the AI to follow Tamil Jyotish and to be frank, without hiding negatives.'
+                    )}
+                  </Text>
+                </View>
+              </Card>
+            </View>
+          </Reveal>
+        ) : null}
+
+        {tab === 1 ? (
+          <Reveal key="t1" distance={10}>
+            <View style={{ gap: 14 }}>
+              <Card style={styles.card}>
+                <Text style={[styles.overline, { color: theme.textMuted }]}>{t('எப்போதும் சேரும்', 'ALWAYS INCLUDED')}</Text>
+                <View style={styles.chipWrap}>
+                  {CORE_ITEMS.map((c) => (
+                    <View key={c.en} style={[styles.coreChip, { backgroundColor: theme.greenSoft }]}>
+                      <Check size={12} color={theme.green} strokeWidth={3} />
+                      <Text style={{ color: theme.green, fontSize: 12, fontWeight: '700' }}>{lang === 'ta' ? c.ta : c.en}</Text>
+                    </View>
+                  ))}
+                </View>
+              </Card>
+
+              <Card style={styles.card}>
+                <View style={styles.rowHead}>
+                  <Text style={[styles.step, { color: theme.textPrimary, flex: 1 }]}>
+                    {t('கூடுதல் பகுதிகள்', 'Optional sections')} · {onCount}/{SECTION_ROWS.length}
+                  </Text>
+                  <Pressable onPress={() => setAll(onCount < SECTION_ROWS.length)} hitSlop={8} accessibilityRole="button">
+                    <Text style={{ color: accent, fontSize: 12.5, fontWeight: '800' }}>
+                      {onCount < SECTION_ROWS.length ? t('அனைத்தும்', 'Select all') : t('நீக்கு', 'Clear')}
+                    </Text>
+                  </Pressable>
+                </View>
+                <Text style={[styles.hint, { color: theme.textMuted }]}>
+                  {t(
+                    'தேர்ந்த தலைப்புகளுக்குத் தேவையான பகுதிகள் (பாவாதிபதிகள், காரகர்கள், தோஷம், வர்க்கங்கள்) தானாகச் சேரும்.',
+                    'Sections your chosen topics need (house lords, karakas, doshas, divisional charts) are added automatically.'
+                  )}
+                </Text>
+                {SECTION_ROWS.map((r, i) => (
+                  <View key={r.key} style={[styles.sectionRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.rowHead}>
+                        <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{lang === 'ta' ? r.ta : r.en}</Text>
+                        {r.hot ? (
+                          <View style={[styles.newTag, { backgroundColor: theme.amberSoft }]}>
+                            <Text style={{ color: theme.amber, fontSize: 9.5, fontWeight: '800' }}>{t('புதிது', 'NEW')}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      <Text style={[styles.rowSub, { color: theme.textMuted }]}>{lang === 'ta' ? r.subTa : r.subEn}</Text>
+                    </View>
+                    <Switch
+                      value={sections[r.key]}
+                      onValueChange={(v) => toggle(r.key, v)}
+                      trackColor={{ true: accent, false: theme.border }}
+                      accessibilityLabel={lang === 'ta' ? r.ta : r.en}
+                    />
+                  </View>
+                ))}
+              </Card>
+            </View>
+          </Reveal>
+        ) : null}
+
+        {tab === 2 ? (
+          <Reveal key="t2" distance={10}>
+            <View style={{ gap: 14 }}>
+              <View style={styles.statRow}>
+                {[
+                  { v: String(lines), l: t('வரிகள்', 'Lines') },
+                  { v: `~${approxTokens}`, l: t('டோக்கன்', 'Tokens') },
+                  { v: `${onCount}/${SECTION_ROWS.length}`, l: t('பகுதிகள்', 'Sections') },
+                ].map((s) => (
+                  <Card key={s.l} style={styles.stat}>
+                    <Text style={[styles.statVal, { color: accent }]}>{s.v}</Text>
+                    <Text style={[styles.rowSub, { color: theme.textMuted }]}>{s.l}</Text>
+                  </Card>
+                ))}
+              </View>
+              <Card style={styles.card}>
+                <Text style={[styles.overline, { color: theme.textMuted }]}>{t('முன்னோட்டம்', 'PREVIEW')}</Text>
+                <View style={[styles.preview, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]}>
+                  <ScrollView nestedScrollEnabled style={{ maxHeight: 420 }}>
+                    <Text selectable style={[styles.mono, { color: theme.textPrimary }]}>{text}</Text>
+                  </ScrollView>
+                </View>
+                <Text style={[styles.hint, { color: theme.textMuted }]}>
+                  {t('நகலெடுத்து ChatGPT / Claude / Gemini-யில் ஒட்டுங்கள்.', 'Copy, then paste into ChatGPT, Claude or Gemini.')}
+                </Text>
+              </Card>
+            </View>
+          </Reveal>
+        ) : null}
+      </ScrollView>
+
+      {/* Sticky action bar */}
+      <View style={[styles.bar, { backgroundColor: theme.bgSurface, borderTopColor: theme.border, paddingBottom: insets.bottom + 12 }]}>
+        {tab > 0 ? (
+          <Pressable onPress={() => goTab(tab - 1)} style={[styles.sideBtn, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
+            <ChevronLeft size={20} color={accent} />
+          </Pressable>
+        ) : null}
+        {tab < 2 ? (
+          <Pressable onPress={() => goTab(tab + 1)} style={{ flex: 1 }} accessibilityRole="button">
+            <LinearGradient colors={heroColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.mainBtn}>
+              <Text style={styles.mainText}>{t('அடுத்து', 'Next')}: {lang === 'ta' ? STEPS[tab + 1].ta : STEPS[tab + 1].en}</Text>
+              <ChevronRight size={18} color="#FFF" />
+            </LinearGradient>
+          </Pressable>
+        ) : (
+          <>
+            <Pressable onPress={copy} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={t('நகலெடு', 'Copy')}>
+              <LinearGradient colors={copied ? theme.gradientSuccess : heroColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.mainBtn}>
+                {copied ? <Check size={18} color="#FFF" strokeWidth={3} /> : <Copy size={18} color="#FFF" />}
+                <Text style={styles.mainText}>{copied ? t('நகலெடுக்கப்பட்டது!', 'Copied!') : t('ப்ராம்ப்ட் நகலெடு', 'Copy prompt')}</Text>
+              </LinearGradient>
+            </Pressable>
+            <Pressable onPress={share} style={[styles.sideBtn, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]} accessibilityRole="button" accessibilityLabel={t('பகிர்', 'Share')}>
+              <Share2 size={19} color={accent} />
+            </Pressable>
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  hero: { paddingHorizontal: 16, paddingBottom: 14, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, gap: 14 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  circle: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  heroIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  heroTitle: { color: '#FFF', fontSize: 19, fontWeight: '800' },
+  heroSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12.5, marginTop: 1 },
+  steps: { flexDirection: 'row', gap: 8 },
+  stepBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, borderRadius: 14, paddingHorizontal: 6 },
+  body: { padding: 16, gap: 14 },
+  card: { padding: 16, gap: 12 },
+  step: { fontSize: 15, fontWeight: '800' },
+  overline: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 },
+  hint: { fontSize: 12, lineHeight: 17 },
+  note: { borderRadius: 12, padding: 10 },
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  countPill: { borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 },
+  topicGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  topicCell: { width: '48.6%' },
+  topic: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, padding: 10, minHeight: 60 },
+  topicIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  topicName: { fontSize: 13, fontWeight: '800' },
+  topicSub: { fontSize: 10.5, fontWeight: '500', marginTop: 1 },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderWidth: 1, borderRadius: 99, paddingHorizontal: 15, minHeight: 40, justifyContent: 'center' },
+  coreChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 99, paddingHorizontal: 11, paddingVertical: 6 },
+  input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13.5, minHeight: 72, textAlignVertical: 'top' },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
+  rowTitle: { fontSize: 14, fontWeight: '700' },
+  rowSub: { fontSize: 11.5, marginTop: 1 },
+  newTag: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
+  statRow: { flexDirection: 'row', gap: 10 },
+  stat: { flex: 1, padding: 12, alignItems: 'center' },
+  statVal: { fontSize: 20, fontWeight: '800' },
+  preview: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, padding: 12 },
+  mono: { fontSize: 11, lineHeight: 16, fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }) },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  mainBtn: { minHeight: 52, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  mainText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
+  sideBtn: { width: 52, height: 52, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+});

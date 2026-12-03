@@ -40,7 +40,7 @@ export default function DedicatedChartsScreen() {
   ];
 
   const dignityTone = (d: string) =>
-    d === 'Exalted' || d === 'Own' || d === 'Moolatrikona'
+    d === 'Exalted' || d === 'Own sign' || d === 'Moolatrikona'
       ? theme.green
       : d === 'Debilitated' || d === 'Enemy'
         ? theme.rose
@@ -49,7 +49,7 @@ export default function DedicatedChartsScreen() {
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
       <View style={[styles.navHeader, { borderBottomColor: theme.border }]}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
+        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
           <ChevronLeft size={22} color={theme.accentBlue} />
           <Text style={[styles.backText, { color: theme.accentBlue }]}>{t('பின்', 'Back')}</Text>
         </Pressable>
@@ -204,7 +204,7 @@ export default function DedicatedChartsScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   navHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  backBtn: { flexDirection: 'row', alignItems: 'center', width: 64 },
+  backBtn: { flexDirection: 'row', alignItems: 'center', width: 64, minHeight: 44 },
   backText: { fontSize: 15, fontWeight: '600' },
   headerTitle: { fontSize: 16, fontWeight: '800' },
   container: { padding: 16, gap: 14 },

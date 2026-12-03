@@ -1,5 +1,5 @@
 import { AshtakavargaResult, computeAshtakavarga } from './ashtakavarga';
-import { AyanamsaType, GRAHAS, GrahaId, NAKSHATRAS, PlanetId, RASIS } from './constants';
+import { AyanamsaType, GRAHAS, NAKSHATRAS, PlanetId, RASIS } from './constants';
 import { computeVimshottariDasha, VimshottariResult } from './dasha';
 import { computeAllShodasavarga, DivisionalChartResult } from './divisional';
 import {

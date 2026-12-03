@@ -90,7 +90,7 @@ export function PlaceAutocomplete({ label, value, onSelect, placeholder, onFocus
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.label, { color: theme.textMuted }]}>{label}</Text>
+      {label ? <Text style={[styles.label, { color: theme.textMuted }]}>{label}</Text> : null}
       <View
         style={[
           styles.inputBox,

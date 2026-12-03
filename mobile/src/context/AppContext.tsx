@@ -70,7 +70,15 @@ export interface ThemePalette {
   gradientCard: [string, string];
   gradientSuccess: [string, string];
   gradientHero: [string, string, string];
+  /** [face, raised edge] per Home tile, tuned for each theme */
+  tiles: Record<TileKey, [string, string]>;
+  brideTone: [string, string];
+  groomTone: [string, string];
+  verdictMatch: [string, string];
+  verdictCaution: [string, string];
 }
+
+export type TileKey = 'blue' | 'orange' | 'purple' | 'green' | 'pink' | 'sky' | 'red' | 'cyan' | 'violet';
 
 // Light: clean cool-white canvas with a vivid indigo-violet primary and saffron-gold accent
 export const LIGHT_THEME: ThemePalette = {
@@ -80,8 +88,8 @@ export const LIGHT_THEME: ThemePalette = {
   border: '#E1E6F0',
   textPrimary: '#14172B',
   textMuted: '#6A7090',
-  accentBlue: '#4A9BEA', // primary brand accent (light sky blue)
-  accentBlueSoft: '#E6F2FD',
+  accentBlue: '#2F7FD6', // primary brand accent (deeper blue)
+  accentBlueSoft: '#E3EEFB',
   gold: '#D98E0B', // saffron-gold secondary accent
   goldSoft: '#FDF1D6',
   green: '#16A36B',
@@ -90,11 +98,20 @@ export const LIGHT_THEME: ThemePalette = {
   amberSoft: '#FDEFD2',
   rose: '#E23D4B',
   roseSoft: '#FDE4E7',
-  indigo: '#7BA6F2',
-  gradientPrimary: ['#6FB7F8', '#4A9BEA'],
+  indigo: '#5B8FE6',
+  gradientPrimary: ['#4A94EA', '#2F6FCB'],
   gradientCard: ['#FFFFFF', '#F7F8FD'],
   gradientSuccess: ['#2EBE86', '#1A9A87'],
-  gradientHero: ['#79BDF9', '#58A5F0', '#4A90E0'],
+  gradientHero: ['#559DEB', '#3A84DC', '#2D6BC2'],
+  tiles: {
+    blue: ['#1E8CFF', '#1569C4'], orange: ['#FF9A1F', '#C9740F'], purple: ['#B455E0', '#8A33B5'],
+    green: ['#2FC25B', '#1F9244'], pink: ['#FF7FC8', '#D9559F'], sky: ['#5B9BF8', '#3F78D0'],
+    red: ['#E8613A', '#B5441F'], cyan: ['#1DB1F2', '#1384B8'], violet: ['#8F7CF5', '#6C58D0'],
+  },
+  brideTone: ['#E5527E', '#B02A5C'],
+  groomTone: ['#2FA37A', '#1B7C7C'],
+  verdictMatch: ['#1F9D6B', '#127A74'],
+  verdictCaution: ['#E0910F', '#C2570F'],
 };
 
 // Dark: deep midnight blue with luminous violet and warm gold
@@ -105,7 +122,7 @@ export const DARK_THEME: ThemePalette = {
   border: '#2D3344',
   textPrimary: '#F3F4FB',
   textMuted: '#9A9FBD',
-  accentBlue: '#6DB4FA',
+  accentBlue: '#5AA5F4',
   accentBlueSoft: '#1D2F46',
   gold: '#FFC35E',
   goldSoft: '#3A2E14',
@@ -115,11 +132,20 @@ export const DARK_THEME: ThemePalette = {
   amberSoft: '#3A2A0B',
   rose: '#FF6B7A',
   roseSoft: '#3D1520',
-  indigo: '#8DBBF7',
-  gradientPrimary: ['#5FAAF5', '#4A8FDD'],
+  indigo: '#7AA9EE',
+  gradientPrimary: ['#4388DF', '#336DBA'],
   gradientCard: ['#171B26', '#121620'],
   gradientSuccess: ['#3DD598', '#2BA6A0'],
-  gradientHero: ['#5AA3EB', '#4A8DD8', '#3D78BF'],
+  gradientHero: ['#3F85DA', '#3472C4', '#2A5FA8'],
+  tiles: {
+    blue: ['#2F7FD6', '#1F5CA0'], orange: ['#D9822A', '#9C5A14'], purple: ['#9547BD', '#6C2D8C'],
+    green: ['#2A9F52', '#1B7038'], pink: ['#D96AA8', '#A44580'], sky: ['#4C86D6', '#335FA0'],
+    red: ['#C85430', '#8F3515'], cyan: ['#1E96CC', '#14688F'], violet: ['#7664D4', '#5446A6'],
+  },
+  brideTone: ['#B8456B', '#7E2848'],
+  groomTone: ['#238A68', '#175E5E'],
+  verdictMatch: ['#1C7F58', '#0F5F5B'],
+  verdictCaution: ['#B7740C', '#8F430C'],
 };
 
 interface AppContextValue {
@@ -138,6 +164,8 @@ interface AppContextValue {
   selectProfile: (profile: SavedProfile) => void;
   addFamilyProfile: (input: BirthInput, relation: FamilyRelation, markOnboarded?: boolean) => void;
   deleteProfile: (id: string) => void;
+  /** Replace the saved details of an existing chart (keeps its id). */
+  updateProfile: (id: string, input: BirthInput, relation: FamilyRelation) => void;
   skipOnboarding: () => void;
   savedProfiles: SavedProfile[];
   /** Current location used for panchangam / calendar / muhurtham (not the birth place). */
@@ -260,6 +288,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const updateProfile = (id: string, input: BirthInput, relation: FamilyRelation) => {
+    const updated: SavedProfile = { ...input, id, relation };
+    setSavedProfiles((prev) => {
+      const next = prev.map((x) => (x.id === id ? updated : x));
+      AsyncStorage.setItem('vinnoli_profiles', JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+    if (activeInput.id === id) {
+      setActiveInput(updated);
+      setChart(castBirthChart(updated));
+      AsyncStorage.setItem('vinnoli_active_profile', JSON.stringify(updated)).catch(() => {});
+    }
+  };
+
   const deleteProfile = (id: string) => {
     setSavedProfiles((prev) => {
       const next = prev.filter((x) => x.id !== id);
@@ -298,6 +340,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         selectProfile,
         addFamilyProfile,
         deleteProfile,
+        updateProfile,
         skipOnboarding,
         savedProfiles,
         location,

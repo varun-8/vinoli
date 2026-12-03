@@ -15,7 +15,6 @@ import {
   getSunriseSunset,
   getTropicalPlanetLongitude,
   localDateOf,
-  localDateTimeToUtc,
   normalizeDeg,
 } from './ephemeris';
 

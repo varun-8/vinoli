@@ -18,7 +18,7 @@ export default function TemplesScreen() {
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
       <View style={[styles.navHeader, { borderBottomColor: theme.border }]}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
+        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
           <ChevronLeft size={22} color={theme.accentBlue} />
           <Text style={[styles.backText, { color: theme.accentBlue }]}>{t('முகப்பு', 'Home')}</Text>
         </Pressable>
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  backBtn: { flexDirection: 'row', alignItems: 'center', width: 64 },
+  backBtn: { flexDirection: 'row', alignItems: 'center', width: 64, minHeight: 44 },
   backText: { fontSize: 15, fontWeight: '600' },
   headerTitle: { fontSize: 16, fontWeight: '700' },
   container: { padding: 16, gap: 14, paddingBottom: 48 },

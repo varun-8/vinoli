@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, LayoutChangeEvent, Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Easing, LayoutChangeEvent, Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Text } from './AppText';
 import { useVinnoli } from '../context/AppContext';
 
@@ -248,5 +248,63 @@ export function Badge({ label, color, bg }: { label: string; color: string; bg: 
     <View style={{ backgroundColor: bg, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 }}>
       <Text style={{ color, fontSize: 11, fontWeight: '700' }}>{label}</Text>
     </View>
+  );
+}
+
+export type StateKind = 'empty' | 'error' | 'loading';
+
+/**
+ * One consistent look for empty / error / loading messages across screens.
+ * `compact` renders a single-line inline notice (e.g. under a form field).
+ */
+export function StateView({
+  kind,
+  title,
+  message,
+  actionLabel,
+  onAction,
+  compact,
+}: {
+  kind: StateKind;
+  title?: string;
+  message?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  compact?: boolean;
+}) {
+  const { theme } = useVinnoli();
+  const tone = kind === 'error' ? theme.rose : kind === 'loading' ? theme.accentBlue : theme.textMuted;
+  const bg = kind === 'error' ? theme.roseSoft : theme.accentBlueSoft;
+
+  if (compact) {
+    return (
+      <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
+        {kind === 'loading' ? <ActivityIndicator size="small" color={tone} /> : null}
+        <Text style={{ color: tone, fontSize: 12.5, fontWeight: '600', textAlign: 'center', flexShrink: 1 }}>{message ?? title}</Text>
+      </View>
+    );
+  }
+
+  return (
+    <Card style={{ padding: 20, alignItems: 'center', gap: 8 }}>
+      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+        {kind === 'loading' ? (
+          <ActivityIndicator size="small" color={tone} />
+        ) : (
+          <Text style={{ fontSize: 20, color: tone, fontWeight: '800' }}>{kind === 'error' ? '!' : '∅'}</Text>
+        )}
+      </View>
+      {title ? <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800', textAlign: 'center' }}>{title}</Text> : null}
+      {message ? <Text style={{ color: theme.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 19 }}>{message}</Text> : null}
+      {actionLabel && onAction ? (
+        <Pressable
+          onPress={onAction}
+          accessibilityRole="button"
+          style={{ minHeight: 44, paddingHorizontal: 18, justifyContent: 'center', borderRadius: 99, backgroundColor: bg, marginTop: 4 }}
+        >
+          <Text style={{ color: tone === theme.textMuted ? theme.accentBlue : tone, fontWeight: '800', fontSize: 13 }}>{actionLabel}</Text>
+        </Pressable>
+      ) : null}
+    </Card>
   );
 }

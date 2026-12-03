@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "vedic:sync": "node scripts/sync-vedic.mjs",
+    "vedic:check": "node scripts/sync-vedic.mjs --check",
+    "prebuild": "node scripts/sync-vedic.mjs --check"
   },
   "dependencies": {
     "astronomy-engine": "^2.1.19",

@@ -353,7 +353,7 @@ export default function PanchangamScreen() {
             <View style={[styles.grabber, { backgroundColor: theme.border }]} />
             <View style={styles.modalHead}>
               <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>{t('கௌரி நல்ல நேரம்', 'Gowri Nalla Neram')}</Text>
-              <Pressable onPress={() => setGowriModalOpen(false)} hitSlop={12}>
+              <Pressable onPress={() => setGowriModalOpen(false)} hitSlop={14} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel={t('மூடு', 'Close')}>
                 <X size={22} color={theme.textMuted} />
               </Pressable>
             </View>
