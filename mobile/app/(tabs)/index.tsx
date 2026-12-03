@@ -48,7 +48,7 @@ const QUICK: Tile[] = [
 ];
 
 export default function HomeScreen() {
-  const { lang, theme, t, location, openLocationPicker, activeInput, savedProfiles, selectProfile } = useVinnoli();
+  const { lang, theme, t, location, openLocationPicker, activeInput, savedProfiles, selectProfile, ayanamsa } = useVinnoli();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -78,13 +78,13 @@ export default function HomeScreen() {
   const recent = useMemo(() => {
     return savedProfiles.slice(0, 6).map((p) => {
       try {
-        const c = castBirthChart(p);
+        const c = castBirthChart({ ...p, ayanamsa });
         return { p, moon: lang === 'ta' ? c.moonSign.ta : c.moonSign.en, lagna: lang === 'ta' ? c.ascendant.ta : c.ascendant.en };
       } catch {
         return { p, moon: '—', lagna: '—' };
       }
     });
-  }, [savedProfiles, lang]);
+  }, [savedProfiles, lang, ayanamsa]);
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>

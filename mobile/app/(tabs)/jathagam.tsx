@@ -36,7 +36,7 @@ function Badge({ icon: Icon, color }: { icon: IconType; color: string }) {
 }
 
 export default function JathagamScreen() {
-  const { theme, t, lang, activeInput, chart, savedProfiles, selectProfile, deleteProfile, addFamilyProfile } = useVinnoli();
+  const { theme, t, lang, activeInput, chart, savedProfiles, selectProfile, deleteProfile, addFamilyProfile, ayanamsa } = useVinnoli();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
@@ -57,7 +57,7 @@ export default function JathagamScreen() {
 
   const summary = (p: SavedProfile | null) => {
     if (!p) return [];
-    const c = p.id === activeInput.id ? chart : castBirthChart(p);
+    const c = p.id === activeInput.id ? chart : castBirthChart({ ...p, ayanamsa });
     return [
       `${t('ராசி', 'Rasi')}: ${L(c.moonSign.ta, c.moonSign.en)}`,
       `${t('லக்னம்', 'Lagna')}: ${L(c.ascendant.ta, c.ascendant.en)}`,

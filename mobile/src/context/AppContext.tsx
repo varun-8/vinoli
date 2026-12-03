@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BirthInput, castBirthChart, FullChartResult } from '../vedic/chart';
-import { Lang } from '../vedic/constants';
+import { AyanamsaType, Lang } from '../vedic/constants';
+import { AYANAMSA_OPTIONS, DEFAULT_AYANAMSA } from '../services/ayanamsa';
 
 export type FamilyRelation = 'self' | 'spouse' | 'father' | 'mother' | 'child' | 'other';
 export type ViewMode = 'user' | 'astrologer';
@@ -157,6 +158,9 @@ interface AppContextValue {
   setLang: (l: Lang) => void;
   dark: boolean;
   toggleDark: () => void;
+  /** Calculation method (ayanamsa) used for every Jathagam and match. */
+  ayanamsa: AyanamsaType;
+  setAyanamsa: (a: AyanamsaType) => void;
   theme: ThemePalette;
   t: (ta: string, en: string) => string;
   activeInput: SavedProfile;
@@ -187,7 +191,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>('ta');
   const [dark, setDark] = useState(true);
   const [activeInput, setActiveInput] = useState<SavedProfile>(DEFAULT_BIRTH_INPUT);
-  const [chart, setChart] = useState<FullChartResult>(() => castBirthChart(DEFAULT_BIRTH_INPUT));
+  const [ayanamsa, setAyanamsaState] = useState<AyanamsaType>(DEFAULT_AYANAMSA);
+  const chart = useMemo<FullChartResult>(() => castBirthChart({ ...activeInput, ayanamsa }), [activeInput, ayanamsa]);
   const [location, setLocationState] = useState<AppLocation>(DEFAULT_LOCATION);
   const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
@@ -202,13 +207,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (vm === 'user' || vm === 'astrologer') setViewModeState(vm);
         const l = await AsyncStorage.getItem('vinnoli_lang');
         if (l === 'ta' || l === 'en') setLangState(l);
+        const ay = await AsyncStorage.getItem('vinnoli_ayanamsa');
+        if (AYANAMSA_OPTIONS.some((o) => o.id === ay)) setAyanamsaState(ay as AyanamsaType);
         const d = await AsyncStorage.getItem('vinnoli_dark');
         if (d === '0') setDark(false);
         const p = await AsyncStorage.getItem('vinnoli_active_profile');
         if (p) {
           const parsed = JSON.parse(p) as SavedProfile;
           setActiveInput(parsed);
-          setChart(castBirthChart(parsed));
         }
         const loc = await AsyncStorage.getItem('vinnoli_location');
         if (loc) {
@@ -238,6 +244,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem('vinnoli_lang', l).catch(() => {});
   };
 
+  const setAyanamsa = (a: AyanamsaType) => {
+    setAyanamsaState(a);
+    AsyncStorage.setItem('vinnoli_ayanamsa', a).catch(() => {});
+  };
+
   const toggleDark = () => {
     setDark((prev) => {
       const next = !prev;
@@ -261,7 +272,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const selectProfile = (profile: SavedProfile) => {
     setActiveInput(profile);
-    setChart(castBirthChart(profile));
     AsyncStorage.setItem('vinnoli_active_profile', JSON.stringify(profile)).catch(() => {});
   };
 
@@ -272,7 +282,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       relation,
     };
     setActiveInput(newProf);
-    setChart(castBirthChart(newProf));
     AsyncStorage.setItem('vinnoli_active_profile', JSON.stringify(newProf)).catch(() => {});
 
     setSavedProfiles((prev) => {
@@ -297,7 +306,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
     if (activeInput.id === id) {
       setActiveInput(updated);
-      setChart(castBirthChart(updated));
       AsyncStorage.setItem('vinnoli_active_profile', JSON.stringify(updated)).catch(() => {});
     }
   };
@@ -333,6 +341,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setLang,
         dark,
         toggleDark,
+        ayanamsa,
+        setAyanamsa,
         theme,
         t,
         activeInput,

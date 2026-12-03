@@ -277,7 +277,7 @@ function Pop({ delay, children }: { delay: number; children: React.ReactNode }) 
 type Who = 'bride' | 'groom';
 
 export default function PoruthamScreen() {
-  const { lang, theme, t, savedProfiles } = useVinnoli();
+  const { lang, theme, t, savedProfiles, ayanamsa } = useVinnoli();
   const insets = useSafeAreaInsets();
 
   const [brideName, setBrideName] = useState('');
@@ -359,8 +359,8 @@ export default function PoruthamScreen() {
       return;
     }
     setErrorMsg('');
-    const bIn: BirthInput = { name: bride, gender: 'female', date: brideDate, time: brideTime, place: bridePlace.label, lat: bridePlace.lat, lng: bridePlace.lng, timezone: bridePlace.timezone, ayanamsa: 'lahiri' };
-    const gIn: BirthInput = { name: groom, gender: 'male', date: groomDate, time: groomTime, place: groomPlace.label, lat: groomPlace.lat, lng: groomPlace.lng, timezone: groomPlace.timezone, ayanamsa: 'lahiri' };
+    const bIn: BirthInput = { name: bride, gender: 'female', date: brideDate, time: brideTime, place: bridePlace.label, lat: bridePlace.lat, lng: bridePlace.lng, timezone: bridePlace.timezone, ayanamsa };
+    const gIn: BirthInput = { name: groom, gender: 'male', date: groomDate, time: groomTime, place: groomPlace.label, lat: groomPlace.lat, lng: groomPlace.lng, timezone: groomPlace.timezone, ayanamsa };
     const res = computeFullMarriageMatch(bIn, gIn);
     saveMatch({
       bride: bIn,

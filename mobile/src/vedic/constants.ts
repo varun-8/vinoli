@@ -2,7 +2,7 @@
 // Portable across Next.js Web, Node.js API, and React Native (Expo)
 
 export type Lang = 'ta' | 'en';
-export type AyanamsaType = 'lahiri' | 'raman' | 'kp';
+export type AyanamsaType = 'lahiri' | 'raman' | 'kp' | 'fagan';
 
 export type GrahaId = 'La' | 'Su' | 'Mo' | 'Ma' | 'Me' | 'Ju' | 'Ve' | 'Sa' | 'Ra' | 'Ke';
 export type PlanetId = Exclude<GrahaId, 'La'>;

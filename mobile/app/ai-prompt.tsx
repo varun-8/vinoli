@@ -82,7 +82,7 @@ const STEPS = [
 ] as const;
 
 export default function AiPromptScreen() {
-  const { theme, t, lang, chart, location, savedProfiles, activeInput } = useVinnoli();
+  const { theme, t, lang, chart, location, savedProfiles, activeInput, ayanamsa } = useVinnoli();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -124,9 +124,9 @@ export default function AiPromptScreen() {
   const partners = savedProfiles.filter((p) => p.id !== activeInput.id);
   const partnerChart = useMemo<FullChartResult | undefined>(() => {
     const p = partners.find((x) => x.id === partnerId);
-    return p ? castBirthChart(p) : undefined;
+    return p ? castBirthChart({ ...p, ayanamsa }) : undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [partnerId, savedProfiles]);
+  }, [partnerId, savedProfiles, ayanamsa]);
 
   const text = useMemo(
     () =>

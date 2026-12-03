@@ -1,6 +1,6 @@
 {
   "name": "mobile",
-  "version": "1.0.0",
+  "version": "1.21.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/hind-madurai": "^0.4.1",
@@ -45,7 +45,8 @@
     "typecheck": "tsc --noEmit",
     "lint:styles": "node ../scripts/unused-styles.mjs app src",
     "check": "npm run typecheck && npm run lint && npm run lint:styles && node ../scripts/sync-vedic.mjs --check",
-    "vedic:sync": "node ../scripts/sync-vedic.mjs"
+    "vedic:sync": "node ../scripts/sync-vedic.mjs",
+    "version:sync": "node ../scripts/sync-version.mjs"
   },
   "private": true
 }

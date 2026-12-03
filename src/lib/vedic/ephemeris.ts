@@ -26,6 +26,9 @@ export function getAyanamsa(jd: number, type: AyanamsaType = 'lahiri'): number {
   if (type === 'kp') {
     return 23.8535 + precessionDeg;
   }
+  if (type === 'fagan') {
+    return 24.7405 + precessionDeg; // Fagan–Bradley (24°02'31" at 1950.0)
+  }
   // Lahiri (Chitrapaksha)
   return 23.8571667 + precessionDeg;
 }

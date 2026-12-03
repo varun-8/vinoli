@@ -5,9 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Constants from 'expo-constants';
 import { Href, useRouter } from 'expo-router';
-import { Calculator, ChevronLeft, ChevronRight, Info, Languages, MapPin, Moon, Plus, Users } from 'lucide-react-native';
+import { Calculator, Check, ChevronLeft, ChevronRight, Info, Languages, MapPin, Moon, Plus, Star, Users } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
 import { Card, PressScale, Reveal, Segmented } from '../src/components/ui';
+import { AYANAMSA_OPTIONS } from '../src/services/ayanamsa';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -55,7 +56,7 @@ const Divider = () => {
 
 /** App settings: appearance, language, location, charts and about. */
 export default function SettingsScreen() {
-  const { theme, t, lang, setLang, dark, toggleDark, location, openLocationPicker, activeInput, chart, savedProfiles } = useVinnoli();
+  const { theme, t, lang, setLang, dark, toggleDark, location, openLocationPicker, activeInput, chart, savedProfiles, ayanamsa, setAyanamsa } = useVinnoli();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const rel = RELATION_LABELS[activeInput.relation] || RELATION_LABELS.other;
@@ -146,12 +147,58 @@ export default function SettingsScreen() {
           </Group>
         </Reveal>
 
-        <Reveal delay={170}>
-          <Group label={t('கணக்கீட்டு முறை', 'CALCULATION')}>
-            <Row icon={Calculator} color={theme.gold} title={t('அயனாம்சம்', 'Ayanamsa')} sub={t('லாஹிரி (சித்ரபட்சம்) · முழு ராசி பாவம்', 'Lahiri (Chitrapaksha) · whole-sign houses')} right={<View />} />
-            <Divider />
-            <Row icon={Info} color={theme.textMuted} title={t('பொருத்தம்', 'Porutham')} sub={t('தமிழ் 10 பொருத்தம் · ரஜ்ஜு & வேதை கட்டாயம்', 'Tamil 10-porutham · Rajju & Vedhai mandatory')} right={<View />} />
+        <Reveal delay={170} style={{ gap: 8 }}>
+          <Group label={t('கணக்கீட்டு முறை (அயனாம்சம்)', 'CALCULATION METHOD (AYANAMSA)')}>
+            {AYANAMSA_OPTIONS.map((o, i) => {
+              const on = ayanamsa === o.id;
+              return (
+                <View key={o.id}>
+                  {i > 0 ? <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.border, marginLeft: 54 }} /> : null}
+                  <Pressable
+                    onPress={() => setAyanamsa(o.id)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                    style={[styles.opt, on && { backgroundColor: theme.accentBlueSoft }]}
+                  >
+                    <View style={[styles.radio, { borderColor: on ? theme.accentBlue : theme.border, backgroundColor: on ? theme.accentBlue : 'transparent' }]}>
+                      {on ? <Check size={13} color="#FFF" strokeWidth={3.4} /> : null}
+                    </View>
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{t(o.ta, o.en)}</Text>
+                      {o.tamilNadu || o.popular ? (
+                        <View style={styles.tags}>
+                          {o.tamilNadu ? (
+                            <View style={[styles.tag, { backgroundColor: theme.greenSoft }]}>
+                              <Check size={11} color={theme.green} strokeWidth={3.2} />
+                              <Text style={{ color: theme.green, fontSize: 11, fontWeight: '800' }}>{t('தமிழ்நாடு · பரிந்துரைக்கப்பட்டது', 'Tamil Nadu · Recommended')}</Text>
+                            </View>
+                          ) : null}
+                          {o.popular ? (
+                            <View style={[styles.tag, { backgroundColor: theme.amberSoft }]}>
+                              <Star size={11} color={theme.amber} fill={theme.amber} />
+                              <Text style={{ color: theme.amber, fontSize: 11, fontWeight: '800' }}>{t('பிரபலம்', 'Popular')}</Text>
+                            </View>
+                          ) : null}
+                        </View>
+                      ) : null}
+                      <Text style={[styles.rowSub, { color: theme.textMuted }]}>{t(o.descTa, o.descEn)}</Text>
+                    </View>
+                  </Pressable>
+                </View>
+              );
+            })}
           </Group>
+          <Text style={[styles.note, { color: theme.textMuted }]}>
+            {t(
+              'இது ஜாதகம், பொருத்தம் ஆகியவற்றுக்குப் பொருந்தும். நாட்காட்டி & பஞ்சாங்கம் எப்போதும் லஹிரி (திருக்கணிதம்) முறையில் கணிக்கப்படும். தமிழ்நாட்டில் இயல்பு: லஹிரி.',
+              'Applies to Jathagam and Porutham. The calendar and almanac always use Lahiri (Thirukanitha). Default for Tamil Nadu: Lahiri.'
+            )}
+          </Text>
+          <Card style={{ overflow: 'hidden' }}>
+            <Row icon={Info} color={theme.textMuted} title={t('பொருத்தம்', 'Porutham')} sub={t('தமிழ் 10 பொருத்தம் · ரஜ்ஜு & வேதை கட்டாயம்', 'Tamil 10-porutham · Rajju & Vedhai mandatory')} right={<View />} />
+            <Divider />
+            <Row icon={Calculator} color={theme.gold} title={t('பாவ முறை', 'House system')} sub={t('முழு ராசி பாவம்', 'Whole-sign houses')} right={<View />} />
+          </Card>
         </Reveal>
 
         <Reveal delay={210}>
@@ -181,6 +228,10 @@ const styles = StyleSheet.create({
   pMeta: { color: 'rgba(255,255,255,0.82)', fontSize: 12.5, fontWeight: '600', marginTop: 1 },
   group: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8, paddingHorizontal: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 13, minHeight: 60 },
+  opt: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingHorizontal: 14, paddingVertical: 14 },
+  radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 },
   langRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 12 },
   badge: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   rowTitle: { fontSize: 15, fontWeight: '800' },

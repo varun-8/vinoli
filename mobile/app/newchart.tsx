@@ -6,7 +6,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { BookmarkCheck, ChevronLeft, PencilLine, RotateCcw } from 'lucide-react-native';
 import { FamilyRelation, RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
-import { AyanamsaType } from '../src/vedic/constants';
 import { DatePickerField, TimePickerField } from '../src/components/DateTimePickerField';
 import { PlaceAutocomplete, PlaceOption } from '../src/components/PlaceAutocomplete';
 import { Card, PressScale, Reveal, Segmented, StateView } from '../src/components/ui';
@@ -22,7 +21,7 @@ function Label({ children }: { children: string }) {
 }
 
 export default function NewChartScreen() {
-  const { lang, theme, t, addFamilyProfile, updateProfile, savedProfiles } = useVinnoli();
+  const { lang, theme, t, addFamilyProfile, updateProfile, savedProfiles, ayanamsa } = useVinnoli();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id: editId } = useLocalSearchParams<{ id?: string }>();
@@ -34,7 +33,6 @@ export default function NewChartScreen() {
   const [genderTouched, setGenderTouched] = useState(!!editing);
   const [date, setDate] = useState(editing?.date ?? '1996-08-22');
   const [time, setTime] = useState(editing?.time ?? '09:15');
-  const [ayanamsa, setAyanamsa] = useState<AyanamsaType>((editing?.ayanamsa as AyanamsaType) ?? 'lahiri');
   const [place, setPlace] = useState<PlaceOption | null>(
     editing ? { label: editing.place, lat: editing.lat, lng: editing.lng, timezone: editing.timezone } : null
   );
@@ -53,8 +51,7 @@ export default function NewChartScreen() {
       gender !== (editing.gender ?? 'other') ||
       date !== editing.date ||
       time !== editing.time ||
-      place?.label !== editing.place ||
-      ayanamsa !== (editing.ayanamsa ?? 'lahiri'));
+      place?.label !== editing.place);
 
   const pickRelation = (r: FamilyRelation) => {
     setRelation(r);
@@ -68,7 +65,6 @@ export default function NewChartScreen() {
     setGender((editing.gender as Gender | undefined) ?? 'other');
     setDate(editing.date);
     setTime(editing.time);
-    setAyanamsa((editing.ayanamsa as AyanamsaType) ?? 'lahiri');
     setPlace({ label: editing.place, lat: editing.lat, lng: editing.lng, timezone: editing.timezone });
     setErrorMsg('');
   };
@@ -205,22 +201,6 @@ export default function NewChartScreen() {
                   setPlace(p);
                   if (p) setErrorMsg('');
                 }}
-              />
-            </Card>
-          </Reveal>
-
-          {/* Method */}
-          <Reveal delay={110} style={{ zIndex: 1 }}>
-            <Card style={styles.card}>
-              <Label>{t('அயனாம்சம்', 'AYANAMSA')}</Label>
-              <Segmented
-                options={[
-                  { id: 'lahiri', label: t('லஹிரி', 'Lahiri') },
-                  { id: 'kp', label: t('கே.பி', 'KP') },
-                  { id: 'raman', label: t('ராமன்', 'Raman') },
-                ]}
-                value={ayanamsa}
-                onChange={setAyanamsa}
               />
             </Card>
           </Reveal>

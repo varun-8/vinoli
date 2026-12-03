@@ -6,6 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { Activity, CalendarDays, ChevronLeft, ChevronRight, Clock, Crown, Globe2, Grid, Hourglass, LayoutDashboard, MapPin, Moon, Orbit, Pencil, ScrollText, Sparkles, Star, TrendingUp } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
+import { AYANAMSA_OPTIONS } from '../src/services/ayanamsa';
 import { Card, PressScale, Reveal } from '../src/components/ui';
 import { PlanetsTab } from '../src/components/chart/PlanetsTab';
 import { DashaTab } from '../src/components/chart/DashaTab';
@@ -67,7 +68,7 @@ export default function JathagamDetail() {
       value: activeInput.place,
       sub: `${activeInput.lat.toFixed(3)}°, ${activeInput.lng.toFixed(3)}° · ${activeInput.timezone}`,
     },
-    { icon: Globe2, color: theme.indigo, label: t('அயனாம்சம்', 'Ayanamsa'), value: (activeInput.ayanamsa || 'lahiri').toUpperCase() },
+    { icon: Globe2, color: theme.indigo, label: t('அயனாம்சம்', 'Ayanamsa'), value: (AYANAMSA_OPTIONS.find((o) => o.id === chart.input.ayanamsa) ?? AYANAMSA_OPTIONS[0]).en },
   ];
 
   const dm = chart.dasha.currentMahadasha;
