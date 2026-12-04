@@ -10,9 +10,6 @@ import { Reveal } from '../../src/components/ui';
 import { CalendarSwitch } from '../../src/components/calendar/CalendarSwitch';
 import { CalendarHeader } from '../../src/components/calendar/CalendarHeader';
 import { DayGrid } from '../../src/components/calendar/DayGrid';
-import { DaySummary } from '../../src/components/calendar/DaySummary';
-import { MonthAgenda } from '../../src/components/calendar/MonthAgenda';
-import { ShubhaMuhurtham } from '../../src/components/calendar/ShubhaMuhurtham';
 import { DaySheet } from '../../src/components/calendar/DaySheet';
 import { DayData, MonthCell, VRATAM_META, VratamType, localDateStr, pad } from '../../src/components/calendar/meta';
 import { useToday } from '../../src/components/calendar/useToday';
@@ -187,18 +184,6 @@ export default function TamilCalendarScreen() {
           <View {...swipe.panHandlers}>
           <DayGrid cells={monthCells} todayStr={todayStr} selectedDate={selectedDate} holidayMap={holidayMap} onSelect={openDay} />
           </View>
-        </Reveal>
-
-        <Reveal key={`sum-${selectedDate}`} distance={12} duration={320}>
-          <DaySummary day={day} onPress={() => setSheetOpen(true)} />
-        </Reveal>
-
-        <Reveal key={`agenda-${year}-${month}-${holidays.length}`} delay={40} distance={10} duration={300}>
-          <MonthAgenda cells={monthCells} holidayMap={holidayMap} onOpenDay={openDay} />
-        </Reveal>
-
-        <Reveal key={`shubha-${year}-${month}`} delay={60} distance={10} duration={320}>
-          <ShubhaMuhurtham year={year} month={month} onOpenDay={openDay} />
         </Reveal>
       </ScrollView>
 
