@@ -175,36 +175,6 @@ export default function JathagamScreen() {
 
         <Text style={[styles.switchHint, { color: theme.textMuted }]}>{t('விருப்பங்களுக்கு ஜாதகத்தை அழுத்திப் பிடிக்கவும்', 'Hold a chart for options')}</Text>
 
-        {/* Quick tools */}
-        <Reveal key={`a-${activeInput.id}`} delay={80} distance={12} style={{ gap: 10 }}>
-          <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('கருவிகள்', 'TOOLS')}</Text>
-          <View style={styles.toolRow}>
-            {actions.map((a) => (
-              <View key={a.route} style={styles.toolCell}>
-                <PressScale onPress={() => router.push(a.route as Href)} scaleTo={0.95}>
-                  <Card style={styles.tool}>
-                    <LinearGradient colors={theme.tiles[a.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.toolIcon}>
-                      <a.icon size={22} color="#FFF" strokeWidth={2.2} />
-                    </LinearGradient>
-                    <Text style={[styles.toolTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-                      {L(a.ta, a.en)}
-                    </Text>
-                    <Text style={[styles.toolSub, { color: theme.textMuted }]} numberOfLines={2}>
-                      {L(a.subTa, a.subEn)}
-                    </Text>
-                  </Card>
-                </PressScale>
-              </View>
-            ))}
-          </View>
-        </Reveal>
-
-        {/* AI prompt */}
-        <Reveal key={`ai-${activeInput.id}`} delay={90} distance={12} style={{ gap: 10 }}>
-          <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('AI உதவி', 'ASK AI')}</Text>
-          <AiExportCard />
-        </Reveal>
-
         {/* Active chart hero */}
         <Reveal key={activeInput.id} delay={60} distance={14}>
           <PressScale onPress={() => router.push('/jathagam-detail' as Href)} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={t('முழு விவரங்கள்', 'Full details')}>
@@ -266,6 +236,36 @@ export default function JathagamScreen() {
               </View>
             </LinearGradient>
           </PressScale>
+        </Reveal>
+
+        {/* AI prompt */}
+        <Reveal key={`ai-${activeInput.id}`} delay={90} distance={12} style={{ gap: 10 }}>
+          <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('AI உதவி', 'ASK AI')}</Text>
+          <AiExportCard />
+        </Reveal>
+
+        {/* Quick tools */}
+        <Reveal key={`a-${activeInput.id}`} delay={80} distance={12} style={{ gap: 10 }}>
+          <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('கருவிகள்', 'TOOLS')}</Text>
+          <View style={styles.toolRow}>
+            {actions.map((a) => (
+              <View key={a.route} style={styles.toolCell}>
+                <PressScale onPress={() => router.push(a.route as Href)} scaleTo={0.95}>
+                  <Card style={styles.tool}>
+                    <LinearGradient colors={theme.tiles[a.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.toolIcon}>
+                      <a.icon size={22} color="#FFF" strokeWidth={2.2} />
+                    </LinearGradient>
+                    <Text style={[styles.toolTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                      {L(a.ta, a.en)}
+                    </Text>
+                    <Text style={[styles.toolSub, { color: theme.textMuted }]} numberOfLines={2}>
+                      {L(a.subTa, a.subEn)}
+                    </Text>
+                  </Card>
+                </PressScale>
+              </View>
+            ))}
+          </View>
         </Reveal>
 
         {/* Overview + 3D strength map */}
