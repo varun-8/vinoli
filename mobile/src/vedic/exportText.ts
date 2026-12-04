@@ -1,5 +1,6 @@
 import { computeLiveTransits, FullChartResult } from './chart';
 import { RASIS } from './constants';
+import { localDateOf } from './ephemeris';
 import { computePanchangam, getTamilCalendarExtras } from './panchangam';
 import { evaluateSevvaiDosha } from './porutham';
 import { getRecommendedTemples } from './remedies';
@@ -346,6 +347,8 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   });
   const today = opts.today ?? new Date();
   const inp = chart.input;
+  // Calendar "today" where the person lives now (not the UTC date, which is a day behind before 5:30 AM IST).
+  const todayStr = localDateOf(today, opts.here?.timezone ?? inp.timezone);
   const reply = opts.reply ?? 'ta';
   const L: string[] = [];
   const h = (title: string) => {
@@ -428,7 +431,7 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   L.push(
     `- ${inp.name}, ${inp.gender ?? 'gender not specified'}, born ${inp.date} ${inp.unknownTime ? '(time unknown)' : inp.time} (${inp.timezone}), ${inp.place}`,
     `- Lagna ${chart.ascendant.en} · Moon sign ${chart.moonSign.en}`,
-    `- Today: ${today.toISOString().slice(0, 10)}`
+    `- Today: ${todayStr}`
   );
 
   // ---------- Planets ----------
@@ -508,7 +511,7 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   if (sec.transits) {
     try {
       const tr = computeLiveTransits(chart.moonSign.index, chart.ascendant.index, today, inp.ayanamsa || 'lahiri');
-      h(`GOCHARA — TRANSITS ON ${today.toISOString().slice(0, 10)}`);
+      h(`GOCHARA — TRANSITS ON ${todayStr}`);
       L.push('Planet | Sign | From natal Moon | From Lagna | Retro');
       L.push('--- | --- | --- | --- | ---');
       tr.filter((x) => sec.transits && (rel.has(x.id as string) || ['Sa', 'Ju', 'Ra', 'Ke'].includes(x.id as string))).forEach((x) => L.push(`${x.en} | ${x.signEn} | ${x.houseFromMoon} | ${x.houseFromLagna} | ${x.retrograde ? 'R' : '—'}`));
@@ -531,7 +534,7 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   if (sec.today) {
     try {
       const here = opts.here ?? { lat: inp.lat, lng: inp.lng, timezone: inp.timezone };
-      const ds = today.toISOString().slice(0, 10);
+      const ds = localDateOf(today, here.timezone);
       const pn = computePanchangam(ds, here.lat, here.lng, here.timezone);
       h(`TODAY'S PANCHANGAM (${ds})`);
       L.push(`${pn.vara.en} · Tithi ${pn.tithi.en} · Nakshatra ${pn.nakshatra.en} · Rahu Kalam ${pn.rahuKalam.start}–${pn.rahuKalam.end} · Yamagandam ${pn.yamagandam.start}–${pn.yamagandam.end}`);

@@ -108,7 +108,8 @@ export function isCombust(planet: PlanetId, lon: number, sunLon: number): boolea
 // ---- Tamil-tradition Sevvai (Kuja) Dosham exceptions (vidhi-vilakku) --------------------------------
 // Source: Tamil almanac articles (e.g. Vikatan Sakthi "செவ்வாய் தோஷம் விதிவிலக்குகள்"):
 //  • Cancer / Leo Lagna – no dosham whatever the house
-//  • Mars in Aries, Scorpio (own), Capricorn (exalted), friendly Cancer, Leo, Sagittarius, Pisces; also Aquarius
+//  • Mars in Aries, Scorpio (own), Capricorn (exalted), Cancer, Leo, Pisces; also Aquarius (the source's "6 signs" + Leo/Aquarius rule;
+//    Sagittarius only cancels the 8th-house case below)
 //  • House-wise (from Lagna): 2nd in Gemini/Virgo · 4th in Aries/Scorpio · 7th in Cancer/Capricorn ·
 //    8th in Sagittarius/Pisces · 12th in Taurus/Libra · 8th/12th with Mars in Aries, Leo or Scorpio
 //  • Mars conjunct Jupiter / Moon / Mercury / Sun / Saturn / Ketu, or aspected by Jupiter, Mercury, Sun, Saturn, Ketu

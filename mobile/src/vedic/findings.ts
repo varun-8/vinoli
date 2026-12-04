@@ -43,7 +43,14 @@ export function computeTarabala(janmaNakIdx: number, transitMoonNakIdx: number):
 
 export interface ShaniPhaseResult {
   active: boolean;
-  phaseCode: 'none' | 'sade-sati-rising' | 'sade-sati-peak' | 'sade-sati-setting' | 'ashtama-shani' | 'kandaka-shani';
+  phaseCode:
+    | 'none'
+    | 'sade-sati-rising'
+    | 'sade-sati-peak'
+    | 'sade-sati-setting'
+    | 'ardhashtama-shani'
+    | 'ashtama-shani'
+    | 'kandaka-shani';
   titleEn: string;
   titleTa: string;
   houseFromMoon: number;
@@ -98,7 +105,19 @@ export function computeShaniTransitPhase(natalMoonSign: number, transitSaturnSig
       noteTa: 'ராசிக்கு 8-ல் சனி; உடல் நலம் மற்றும் பயணங்களில் கவனம் தேவை.',
     };
   }
-  if (house === 4 || house === 7 || house === 10) {
+  // 4th from Moon is Ardhashtama Shani (as in the Notes → Saturn tab); 7th and 10th are Kandaka Shani.
+  if (house === 4) {
+    return {
+      active: true,
+      phaseCode: 'ardhashtama-shani',
+      titleEn: 'Ardhashtama Shani (4th from Moon)',
+      titleTa: 'அர்த்தாஷ்டம சனி (4-ம் இடம்)',
+      houseFromMoon: house,
+      noteEn: 'Saturn transits 4th from Moon; look after peace of mind, home and mother, and avoid hasty property decisions.',
+      noteTa: 'ராசிக்கு 4-ல் சனி; மன அமைதி, வீடு, தாயார் நலனில் கவனம் தேவை; அவசர சொத்து முடிவுகளைத் தவிர்க்கவும்.',
+    };
+  }
+  if (house === 7 || house === 10) {
     return {
       active: true,
       phaseCode: 'kandaka-shani',
