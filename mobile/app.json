@@ -2,7 +2,7 @@
   "expo": {
     "name": "Vinnoli",
     "slug": "vinnoli",
-    "version": "1.85.0",
+    "version": "1.86.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "vinnoli",
@@ -54,10 +54,14 @@
           "android": {
             "enableProguardInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
-            "buildArchs": ["arm64-v8a", "armeabi-v7a"]
+            "buildArchs": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ]
           }
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true

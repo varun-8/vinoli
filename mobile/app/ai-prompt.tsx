@@ -4,7 +4,7 @@ import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { Href, useRouter } from 'expo-router';
 import { Check, ChevronLeft, ChevronRight, Copy, Share2 } from 'lucide-react-native';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { useVinnoli } from '../src/context/AppContext';
@@ -378,6 +378,14 @@ export default function AiPromptScreen() {
                   ))}
                 </View>
               </LinearGradient>
+              <Pressable onPress={() => router.push('/ai-chat' as Href)} accessibilityRole="button" style={[styles.askNow, { borderColor: theme.border, backgroundColor: theme.bgSurface }]}>
+                <Text style={{ fontSize: 20 }}>💬</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800' }}>{t('நேரடியாக AI-யிடம் கேள்', 'Ask an AI directly')}</Text>
+                  <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 1 }}>{t('உங்கள் API key / சர்வர் மூலம் — அமைப்புகளில் சேர்க்கவும்', 'Using your own API key or endpoint — set it in Settings')}</Text>
+                </View>
+                <ChevronRight size={18} color={theme.textMuted} />
+              </Pressable>
 
               <Card style={styles.card}>
                 <Text style={[styles.overline, { color: theme.textMuted }]}>👀 {t('முன்னோட்டம்', 'PREVIEW')}</Text>
@@ -452,6 +460,7 @@ const styles = StyleSheet.create({
   stepBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, borderRadius: 14, paddingHorizontal: 6 },
   body: { padding: 16, gap: 14 },
   card: { padding: 16, gap: 12 },
+  askNow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, padding: 14 },
   step: { fontSize: 15, fontWeight: '800' },
   overline: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 },
   hint: { fontSize: 12, lineHeight: 17 },

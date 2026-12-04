@@ -1,0 +1,116 @@
+import { useCallback, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
+
+export type AiProvider = 'anthropic' | 'openai' | 'custom';
+
+export interface AiConfig {
+  provider: AiProvider;
+  apiKey: string;
+  model: string;
+  /** Base URL of an OpenAI-compatible endpoint (used by 'openai' and 'custom'). */
+  endpoint: string;
+}
+
+export const PROVIDER_DEFAULTS: Record<AiProvider, { model: string; endpoint: string; label: string }> = {
+  anthropic: { model: 'claude-sonnet-5-5', endpoint: 'https://api.anthropic.com/v1', label: 'Claude' },
+  openai: { model: 'gpt-4o-mini', endpoint: 'https://api.openai.com/v1', label: 'OpenAI' },
+  custom: { model: '', endpoint: '', label: 'Custom endpoint' },
+};
+
+export const EMPTY_AI_CONFIG: AiConfig = { provider: 'anthropic', apiKey: '', model: '', endpoint: '' };
+
+const KEY_SECRET = 'vinnoli_ai_key';
+const KEY_META = 'vinnoli_ai_meta';
+
+/** The API key lives in the device keystore; the non-secret settings live in AsyncStorage. */
+export async function loadAiConfig(): Promise<AiConfig> {
+  try {
+    const [apiKey, meta] = await Promise.all([SecureStore.getItemAsync(KEY_SECRET), AsyncStorage.getItem(KEY_META)]);
+    const m = meta ? (JSON.parse(meta) as Partial<AiConfig>) : {};
+    return { ...EMPTY_AI_CONFIG, ...m, apiKey: apiKey ?? '' };
+  } catch {
+    return EMPTY_AI_CONFIG;
+  }
+}
+
+export async function saveAiConfig(c: AiConfig): Promise<void> {
+  const { apiKey, ...meta } = c;
+  await AsyncStorage.setItem(KEY_META, JSON.stringify(meta));
+  if (apiKey.trim()) await SecureStore.setItemAsync(KEY_SECRET, apiKey.trim());
+  else await SecureStore.deleteItemAsync(KEY_SECRET);
+}
+
+/** A custom endpoint may be open (no key); the hosted providers need one. */
+export const isAiReady = (c: AiConfig) => (c.provider === 'custom' ? c.endpoint.trim().length > 0 : c.apiKey.trim().length > 0);
+
+export function useAiConfig() {
+  const [config, setConfig] = useState<AiConfig>(EMPTY_AI_CONFIG);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void loadAiConfig().then((c) => {
+      if (alive) {
+        setConfig(c);
+        setLoaded(true);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const save = useCallback(async (c: AiConfig) => {
+    await saveAiConfig(c);
+    setConfig(c);
+  }, []);
+  return { config, loaded, save };
+}
+
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+const trimSlash = (s: string) => s.trim().replace(/\/+$/, '');
+
+/** One non-streaming chat completion against the configured provider. Throws an Error with a readable message. */
+export async function askAi(config: AiConfig, system: string, turns: ChatTurn[], signal?: AbortSignal): Promise<string> {
+  const def = PROVIDER_DEFAULTS[config.provider];
+  const model = config.model.trim() || def.model;
+  const base = trimSlash(config.endpoint || def.endpoint);
+  const isClaude = config.provider === 'anthropic';
+  const url = isClaude ? `${base}/messages` : base.endsWith('/chat/completions') ? base : `${base}/chat/completions`;
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  if (isClaude) {
+    headers['x-api-key'] = config.apiKey.trim();
+    headers['anthropic-version'] = '2023-06-01';
+  } else if (config.apiKey.trim()) headers.authorization = `Bearer ${config.apiKey.trim()}`;
+
+  const body = isClaude
+    ? { model, max_tokens: 2048, system, messages: turns }
+    : { model, messages: [{ role: 'system', content: system }, ...turns] };
+
+  let res: Response;
+  try {
+    res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal });
+  } catch {
+    throw new Error('Network error — check your connection and endpoint address.');
+  }
+  const raw = await res.text();
+  let json: any = null;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    /* not JSON */
+  }
+  if (!res.ok) {
+    const msg = json?.error?.message || json?.message || raw.slice(0, 160);
+    if (res.status === 401 || res.status === 403) throw new Error(`The key was rejected (${res.status}). ${msg}`);
+    throw new Error(`${res.status}: ${msg}`);
+  }
+  const text = isClaude
+    ? (json?.content ?? []).filter((b: { type: string }) => b.type === 'text').map((b: { text: string }) => b.text).join('\n')
+    : json?.choices?.[0]?.message?.content;
+  if (!text) throw new Error('The endpoint replied without any text.');
+  return String(text).trim();
+}

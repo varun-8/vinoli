@@ -1,83 +1,190 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { Text } from '../src/components/AppText';
+import { Image, LayoutAnimation, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import Constants from 'expo-constants';
 import { Href, useRouter } from 'expo-router';
-import { Check, ChevronLeft, ChevronRight, Star } from 'lucide-react-native';
+import { Bot, Calculator, Check, ChevronDown, ChevronLeft, ChevronRight, Info, MapPin, Palette, Users } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
-import { Card, PressScale, Reveal, Segmented } from '../src/components/ui';
+import { Reveal, Segmented } from '../src/components/ui';
 import { AYANAMSA_OPTIONS } from '../src/services/ayanamsa';
-import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
+import { AiConfig, AiProvider, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/services/aiConfig';
 import { ensureResourcesInstalled, getResourceStatus, InstalledResourceState } from '../src/services/resources';
 
-function Row({ emoji, title, sub, right, value, onPress }: { emoji: string; title: string; sub?: string; right?: React.ReactNode; value?: string; onPress?: () => void }) {
+type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+
+/** One collapsible section: a quiet header with the current value, and its content below when open. */
+function Section({ icon: Icon, title, summary, open, onToggle, children }: { icon: IconType; title: string; summary?: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
   const { theme } = useVinnoli();
-  const body = (
-    <View style={styles.row}>
-      <View style={[styles.badge, { backgroundColor: theme.bgSubtle }]}>
-        <Text style={styles.badgeEmoji}>{emoji}</Text>
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{title}</Text>
-        {sub ? (
-          <Text style={[styles.rowSub, { color: theme.textMuted }]} numberOfLines={2}>
-            {sub}
+  return (
+    <View style={[styles.section, { borderColor: theme.border }]}>
+      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.head}>
+        <Icon size={20} color={theme.textPrimary} strokeWidth={1.8} />
+        <Text style={[styles.headTitle, { color: theme.textPrimary }]}>{title}</Text>
+        {summary ? (
+          <Text style={[styles.headSum, { color: theme.textMuted }]} numberOfLines={1}>
+            {summary}
           </Text>
         ) : null}
-      </View>
-      {value ? (
-        <View style={[styles.valuePill, { backgroundColor: theme.bgSubtle }]}>
-          <Text style={[styles.valueTxt, { color: theme.textPrimary }]} numberOfLines={1}>
-            {value}
-          </Text>
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
+          <ChevronDown size={18} color={theme.textMuted} />
         </View>
-      ) : null}
+      </Pressable>
+      {open ? <View style={[styles.body, { borderTopColor: theme.border }]}>{children}</View> : null}
+    </View>
+  );
+}
+
+function Line({ label, value, onPress, right }: { label: string; value?: string; onPress?: () => void; right?: React.ReactNode }) {
+  const { theme } = useVinnoli();
+  const inner = (
+    <View style={styles.line}>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.lineLabel, { color: theme.textPrimary }]}>{label}</Text>
+        {value ? <Text style={[styles.lineValue, { color: theme.textMuted }]}>{value}</Text> : null}
+      </View>
       {right ?? (onPress ? <ChevronRight size={18} color={theme.textMuted} /> : null)}
     </View>
   );
   return onPress ? (
     <Pressable onPress={onPress} accessibilityRole="button">
-      {body}
+      {inner}
     </Pressable>
   ) : (
-    body
+    inner
   );
 }
 
-function Group({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, hint, ...p }: { label: string; hint?: string } & React.ComponentProps<typeof TextInput>) {
   const { theme } = useVinnoli();
   return (
-    <View style={{ gap: 8 }}>
-      <View style={styles.groupHead}>
-        <View style={[styles.groupBar, { backgroundColor: theme.accentBlue }]} />
-        <Text style={[styles.group, { color: theme.textMuted }]}>{label}</Text>
-      </View>
-      <Card style={{ overflow: 'hidden' }}>{children}</Card>
+    <View style={{ gap: 6 }}>
+      <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>{label}</Text>
+      <TextInput
+        autoCapitalize="none"
+        autoCorrect={false}
+        placeholderTextColor={theme.textMuted}
+        {...p}
+        style={[styles.input, { color: theme.textPrimary, borderColor: theme.border, backgroundColor: theme.bgSubtle }]}
+      />
+      {hint ? <Text style={[styles.hint, { color: theme.textMuted }]}>{hint}</Text> : null}
     </View>
   );
 }
 
-const Divider = () => {
-  const { theme } = useVinnoli();
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.border, marginLeft: 66 }} />;
-};
+/** AI assistant: provider, key (kept in the device keystore), model and optional endpoint. */
+function AiSettings() {
+  const { theme, t } = useVinnoli();
+  const router = useRouter();
+  const { config, loaded, save } = useAiConfig();
+  const [draft, setDraft] = useState<AiConfig>(config);
+  const [showKey, setShowKey] = useState(false);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (loaded) setDraft(config);
+  }, [loaded, config]);
 
-/** App settings: appearance, language, location, charts and about. */
+  const def = PROVIDER_DEFAULTS[draft.provider];
+  const set = (patch: Partial<AiConfig>) => {
+    setSaved(false);
+    setDraft((d) => ({ ...d, ...patch }));
+  };
+  const keyless = draft.provider === 'custom';
+
+  return (
+    <View style={{ gap: 16 }}>
+      <Segmented<AiProvider>
+        value={draft.provider}
+        onChange={(p) => set({ provider: p })}
+        options={[
+          { id: 'anthropic', label: 'Claude' },
+          { id: 'openai', label: 'OpenAI' },
+          { id: 'custom', label: t('சர்வர்', 'Custom') },
+        ]}
+      />
+      {draft.provider !== 'anthropic' ? (
+        <Field
+          label={draft.provider === 'custom' ? t('சர்வர் முகவரி', 'Endpoint URL') : t('முகவரி (விருப்பம்)', 'Endpoint URL (optional)')}
+          value={draft.endpoint}
+          onChangeText={(v) => set({ endpoint: v })}
+          placeholder={draft.provider === 'custom' ? 'https://your-server/v1' : def.endpoint}
+          keyboardType="url"
+          hint={t('OpenAI முறையிலான /chat/completions முகவரி', 'An OpenAI-compatible base URL (ends before /chat/completions)')}
+        />
+      ) : null}
+      <View style={{ gap: 6 }}>
+        <Field
+          label={keyless ? t('API key (விருப்பம்)', 'API key (optional)') : 'API key'}
+          value={draft.apiKey}
+          onChangeText={(v) => set({ apiKey: v })}
+          placeholder={draft.provider === 'anthropic' ? 'sk-ant-…' : 'sk-…'}
+          secureTextEntry={!showKey}
+        />
+        <Pressable onPress={() => setShowKey((s) => !s)} hitSlop={8} accessibilityRole="button">
+          <Text style={{ color: theme.accentBlue, fontSize: 12.5, fontWeight: '700' }}>{showKey ? t('மறை', 'Hide key') : t('key-ஐக் காட்டு', 'Show key')}</Text>
+        </Pressable>
+      </View>
+      <Field label={t('மாடல்', 'Model')} value={draft.model} onChangeText={(v) => set({ model: v })} placeholder={def.model || 'model-name'} />
+      <Text style={[styles.hint, { color: theme.textMuted }]}>
+        {t('key இந்தச் சாதனத்தின் பாதுகாப்பான சேமிப்பில் இருக்கும்; நீங்கள் தேர்ந்த சேவைக்கு மட்டுமே அனுப்பப்படும். கேள்விகளுடன் உங்கள் ஜாதக விவரங்களும் செல்லும்.', 'The key is kept in this device’s secure storage and is sent only to the service you chose. Your chart data goes along with each question.')}
+      </Text>
+      <View style={styles.btnRow}>
+        <Pressable
+          onPress={async () => {
+            await save({ ...draft, apiKey: draft.apiKey.trim() });
+            setSaved(true);
+          }}
+          accessibilityRole="button"
+          style={[styles.btn, { backgroundColor: theme.textPrimary }]}
+        >
+          <Text style={[styles.btnText, { color: theme.bgCanvas }]}>{saved ? t('சேமிக்கப்பட்டது ✓', 'Saved ✓') : t('சேமி', 'Save')}</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => router.push('/ai-chat' as Href)}
+          disabled={!isAiReady(draft) || !saved}
+          accessibilityRole="button"
+          style={[styles.btn, { borderWidth: 1, borderColor: theme.border, opacity: isAiReady(draft) && saved ? 1 : 0.4 }]}
+        >
+          <Text style={[styles.btnText, { color: theme.textPrimary }]}>{t('AI-யிடம் கேள்', 'Try chat')}</Text>
+        </Pressable>
+      </View>
+      {draft.apiKey ? (
+        <Pressable
+          onPress={async () => {
+            const cleared = { ...draft, apiKey: '' };
+            setDraft(cleared);
+            await save(cleared);
+            setSaved(false);
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+        >
+          <Text style={{ color: theme.rose, fontSize: 13, fontWeight: '700' }}>{t('key-ஐ நீக்கு', 'Remove saved key')}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** App settings: quiet, collapsible sections. */
 export default function SettingsScreen() {
   const { theme, t, lang, setLang, dark, toggleDark, location, openLocationPicker, activeInput, chart, savedProfiles, ayanamsa, setAyanamsa } = useVinnoli();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const rel = RELATION_LABELS[activeInput.relation] || RELATION_LABELS.other;
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
+  const { config } = useAiConfig();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const toggle = (id: string) => {
+    LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity'));
+    setOpenId((cur) => (cur === id ? null : id));
+  };
+
   const [resState, setResState] = useState<InstalledResourceState | null>(null);
   const [syncingRes, setSyncingRes] = useState(false);
-
   useEffect(() => {
     void getResourceStatus().then(setResState);
   }, []);
-
   const refreshResources = async () => {
     if (syncingRes) return;
     setSyncingRes(true);
@@ -86,197 +193,103 @@ export default function SettingsScreen() {
     setSyncingRes(false);
   };
 
+  const ayan = AYANAMSA_OPTIONS.find((o) => o.id === ayanamsa) ?? AYANAMSA_OPTIONS[0];
+
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
       <View style={styles.bar}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('பின்செல்', 'Back')} style={[styles.barBtn, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-          <ChevronLeft size={22} color={theme.textPrimary} />
+        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('பின்செல்', 'Back')} style={styles.barBtn}>
+          <ChevronLeft size={26} color={theme.textPrimary} />
         </Pressable>
         <Text style={[styles.title, { color: theme.textPrimary }]}>{t('அமைப்புகள்', 'Settings')}</Text>
       </View>
 
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Math.max(insets.bottom, 12) + 32 }]} showsVerticalScrollIndicator={false}>
         <Reveal>
-          <PressScale onPress={() => router.push('/jathagam-detail' as Href)} scaleTo={0.985} accessibilityRole="button">
-            <LinearGradient colors={skyColors('Sa')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.profile}>
-              <SkyCardBackground planet="Sa" />
-              <View style={styles.pTop}>
-                <View style={styles.avatar}>
-                  <Text style={styles.initial}>{(activeInput.name || '?').trim().charAt(0).toUpperCase()}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.pLabel}>{t('செயலில் உள்ள ஜாதகம்', 'ACTIVE CHART')}</Text>
-                  <Text style={styles.pName} numberOfLines={1}>
-                    {activeInput.name}
-                  </Text>
-                  <Text style={styles.pMeta} numberOfLines={1}>
-                    {L(rel.ta, rel.en)} · {activeInput.date}
-                  </Text>
-                </View>
-                <ChevronRight size={20} color="#FFF" />
-              </View>
-              <View style={styles.pChips}>
-                {[
-                  { k: `🌙 ${t('ராசி', 'Rasi')}`, v: L(chart.moonSign.ta, chart.moonSign.en) },
-                  { k: `✨ ${t('லக்னம்', 'Lagna')}`, v: L(chart.ascendant.ta, chart.ascendant.en) },
-                  { k: `⭐ ${t('நட்சத்திரம்', 'Star')}`, v: L(chart.nakshatra.ta, chart.nakshatra.en) },
-                ].map((c) => (
-                  <View key={c.k} style={styles.pChip}>
-                    <Text style={styles.pChipK}>{c.k}</Text>
-                    <Text style={styles.pChipV} numberOfLines={1} adjustsFontSizeToFit>
-                      {c.v}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            </LinearGradient>
-          </PressScale>
-        </Reveal>
-
-        <Reveal delay={50}>
-          <Group label={t('தோற்றம் & மொழி', 'APPEARANCE & LANGUAGE')}>
-            <Row
-              emoji="🌙"
-              title={t('இருள் தோற்றம்', 'Dark mode')}
-              sub={t('கண்களுக்கு இதமான இருள் நிறம்', 'Easier on the eyes at night')}
-              right={<Switch value={dark} onValueChange={toggleDark} trackColor={{ true: theme.accentBlue, false: theme.bgSubtle }} />}
-            />
-            <Divider />
-            <View style={styles.langRow}>
-              <View style={[styles.badge, { backgroundColor: theme.bgSubtle }]}>
-                <Text style={styles.badgeEmoji}>🌐</Text>
-              </View>
-              <View style={{ flex: 1, gap: 8 }}>
-                <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{t('மொழி', 'Language')}</Text>
-                <Segmented<'ta' | 'en'>
-                  value={lang}
-                  onChange={setLang}
-                  options={[
-                    { id: 'ta', label: 'தமிழ்' },
-                    { id: 'en', label: 'English' },
-                  ]}
-                />
-              </View>
+          <Pressable onPress={() => router.push('/jathagam-detail' as Href)} accessibilityRole="button" style={[styles.profile, { borderColor: theme.border }]}>
+            <View style={[styles.avatar, { backgroundColor: theme.textPrimary }]}>
+              <Text style={[styles.initial, { color: theme.bgCanvas }]}>{(activeInput.name || '?').trim().charAt(0).toUpperCase()}</Text>
             </View>
-          </Group>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.pName, { color: theme.textPrimary }]} numberOfLines={1}>
+                {activeInput.name}
+              </Text>
+              <Text style={[styles.pMeta, { color: theme.textMuted }]} numberOfLines={1}>
+                {L(rel.ta, rel.en)} · {L(chart.moonSign.ta, chart.moonSign.en)} · {L(chart.ascendant.ta, chart.ascendant.en)}
+              </Text>
+            </View>
+            <ChevronRight size={18} color={theme.textMuted} />
+          </Pressable>
         </Reveal>
 
-        <Reveal delay={90}>
-          <Group label={t('இடம்', 'LOCATION')}>
-            <Row
-              emoji="📍"
-              title={t('தற்போதைய இடம்', 'Current location')}
-              sub={`${location.label} · ${location.timezone}`}
-              onPress={openLocationPicker}
-            />
-          </Group>
-          <Text style={[styles.note, { color: theme.textMuted }]}>{t('பஞ்சாங்கம், நாட்காட்டி, முகூர்த்தம் இந்த இடத்தைப் பயன்படுத்தும்.', 'Panchangam, calendar and muhurtham use this location.')}</Text>
-        </Reveal>
+        <Reveal delay={40} style={{ gap: 10 }}>
+          <Section icon={Palette} title={t('தோற்றம்', 'Appearance')} summary={`${dark ? t('இருள்', 'Dark') : t('ஒளி', 'Light')} · ${lang === 'ta' ? 'தமிழ்' : 'English'}`} open={openId === 'look'} onToggle={() => toggle('look')}>
+            <Line label={t('இருள் தோற்றம்', 'Dark mode')} right={<Switch value={dark} onValueChange={toggleDark} trackColor={{ true: theme.textPrimary, false: theme.bgSubtle }} />} />
+            <View style={{ gap: 8, paddingTop: 4 }}>
+              <Text style={[styles.lineLabel, { color: theme.textPrimary }]}>{t('மொழி', 'Language')}</Text>
+              <Segmented<'ta' | 'en'>
+                value={lang}
+                onChange={setLang}
+                options={[
+                  { id: 'ta', label: 'தமிழ்' },
+                  { id: 'en', label: 'English' },
+                ]}
+              />
+            </View>
+          </Section>
 
-        <Reveal delay={130}>
-          <Group label={t('ஜாதகங்கள்', 'CHARTS')}>
-            <Row
-              emoji="👥"
-              title={t('என் ஜாதகங்கள்', 'My charts')}
-              sub={t(`${savedProfiles.length} சேமிக்கப்பட்டவை`, `${savedProfiles.length} saved on this device`)}
-              onPress={() => router.push('/(tabs)/jathagam' as Href)}
-            />
-            <Divider />
-            <Row emoji="➕" title={t('புதிய ஜாதகம்', 'Add a new chart')} sub={t('பெயர், தேதி, நேரம், ஊர்', 'Name, date, time and place')} onPress={() => router.push('/newchart' as Href)} />
-          </Group>
-        </Reveal>
+          <Section icon={MapPin} title={t('இடம்', 'Location')} summary={location.label.split(',')[0]} open={openId === 'loc'} onToggle={() => toggle('loc')}>
+            <Line label={location.label} value={location.timezone} onPress={openLocationPicker} />
+            <Text style={[styles.hint, { color: theme.textMuted }]}>{t('பஞ்சாங்கம், நாட்காட்டி, முகூர்த்தம் இந்த இடத்தைப் பயன்படுத்தும்.', 'Panchangam, calendar and muhurtham use this location.')}</Text>
+          </Section>
 
-        <Reveal delay={170} style={{ gap: 10 }}>
-          <View style={styles.groupHead}>
-            <View style={[styles.groupBar, { backgroundColor: theme.accentBlue }]} />
-            <Text style={[styles.group, { color: theme.textMuted }]}>{t('கணக்கீட்டு முறை (அயனாம்சம்)', 'CALCULATION METHOD (AYANAMSA)')}</Text>
-          </View>
-          <View style={{ gap: 10 }}>
+          <Section icon={Users} title={t('ஜாதகங்கள்', 'Charts')} summary={t(`${savedProfiles.length} சேமிப்பு`, `${savedProfiles.length} saved`)} open={openId === 'charts'} onToggle={() => toggle('charts')}>
+            <Line label={t('என் ஜாதகங்கள்', 'My charts')} onPress={() => router.push('/(tabs)/jathagam' as Href)} />
+            <Line label={t('புதிய ஜாதகம்', 'Add a new chart')} onPress={() => router.push('/newchart' as Href)} />
+          </Section>
+
+          <Section icon={Calculator} title={t('கணக்கீடு', 'Calculation')} summary={ayan.en} open={openId === 'calc'} onToggle={() => toggle('calc')}>
             {AYANAMSA_OPTIONS.map((o) => {
               const on = ayanamsa === o.id;
               return (
-                <Pressable
-                  key={o.id}
-                  onPress={() => setAyanamsa(o.id)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                  style={[styles.opt, { backgroundColor: on ? theme.accentBlueSoft : theme.bgSurface, borderColor: on ? theme.accentBlue : theme.border, borderWidth: on ? 1.5 : 1 }]}
-                >
-                  <View style={[styles.radio, { borderColor: on ? theme.accentBlue : theme.border, backgroundColor: on ? theme.accentBlue : 'transparent' }]}>
-                    {on ? <Check size={13} color="#FFF" strokeWidth={3.4} /> : null}
+                <Pressable key={o.id} onPress={() => setAyanamsa(o.id)} accessibilityRole="radio" accessibilityState={{ selected: on }} style={styles.line}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.lineLabel, { color: theme.textPrimary }]}>
+                      {t(o.ta, o.en)}
+                      {o.tamilNadu ? <Text style={{ color: theme.green, fontSize: 12 }}>{`  ${t('பரிந்துரை', 'recommended')}`}</Text> : null}
+                    </Text>
+                    <Text style={[styles.lineValue, { color: theme.textMuted }]}>{t(o.descTa, o.descEn)}</Text>
                   </View>
-                  <View style={{ flex: 1, gap: 5 }}>
-                    <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{t(o.ta, o.en)}</Text>
-                    {o.tamilNadu || o.popular ? (
-                      <View style={styles.tags}>
-                        {o.tamilNadu ? (
-                          <View style={[styles.tag, { backgroundColor: theme.greenSoft }]}>
-                            <Check size={11} color={theme.green} strokeWidth={3.2} />
-                            <Text style={{ color: theme.green, fontSize: 11, fontWeight: '800' }}>{t('தமிழ்நாடு · பரிந்துரைக்கப்பட்டது', 'Tamil Nadu · Recommended')}</Text>
-                          </View>
-                        ) : null}
-                        {o.popular ? (
-                          <View style={[styles.tag, { backgroundColor: theme.amberSoft }]}>
-                            <Star size={11} color={theme.amber} fill={theme.amber} />
-                            <Text style={{ color: theme.amber, fontSize: 11, fontWeight: '800' }}>{t('பிரபலம்', 'Popular')}</Text>
-                          </View>
-                        ) : null}
-                      </View>
-                    ) : null}
-                    <Text style={[styles.rowSub, { color: theme.textMuted }]}>{t(o.descTa, o.descEn)}</Text>
-                  </View>
+                  {on ? <Check size={20} color={theme.textPrimary} strokeWidth={2.6} /> : null}
                 </Pressable>
               );
             })}
-          </View>
-          <Text style={[styles.note, { color: theme.textMuted }]}>
-            {t(
-              'இது ஜாதகம், பொருத்தம் ஆகியவற்றுக்குப் பொருந்தும். நாட்காட்டி & பஞ்சாங்கம் எப்போதும் லஹிரி (திருக்கணிதம்) முறையில் கணிக்கப்படும். தமிழ்நாட்டில் இயல்பு: லஹிரி.',
-              'Applies to Jathagam and Porutham. The calendar and almanac always use Lahiri (Thirukanitha). Default for Tamil Nadu: Lahiri.'
-            )}
-          </Text>
-          <Group label={t('பயன்படுத்தும் முறைகள்', 'METHODS IN USE')}>
-            <Row emoji="💍" title={t('பொருத்தம்', 'Porutham')} sub={t('ரஜ்ஜு & வேதை கட்டாயம்', 'Rajju & Vedhai mandatory')} value={t('தமிழ் 10', 'Tamil 10')} />
-            <Divider />
-            <Row emoji="🧮" title={t('பாவ முறை', 'House system')} value={t('முழு ராசி', 'Whole-sign')} />
-            <Divider />
-            <Row emoji="📜" title={t('பஞ்சாங்கம்', 'Almanac')} value={t('லஹிரி · திருக்கணிதம்', 'Lahiri · Thirukanitha')} />
-          </Group>
-        </Reveal>
+            <Text style={[styles.hint, { color: theme.textMuted }]}>
+              {t('ஜாதகம், பொருத்தத்திற்கு மட்டும். நாட்காட்டி & பஞ்சாங்கம் எப்போதும் லஹிரி.', 'Applies to Jathagam and Porutham. Calendar and almanac always use Lahiri.')}
+            </Text>
+          </Section>
 
-        <Reveal delay={230}>
-          <Group label={t('பற்றி', 'ABOUT')}>
+          <Section icon={Bot} title={t('AI உதவியாளர்', 'AI assistant')} summary={isAiReady(config) ? PROVIDER_DEFAULTS[config.provider].label : t('அமைக்கவில்லை', 'Not set')} open={openId === 'ai'} onToggle={() => toggle('ai')}>
+            <AiSettings />
+          </Section>
+
+          <Section icon={Info} title={t('பற்றி', 'About')} summary={`v${Constants.expoConfig?.version ?? '1.0.0'}`} open={openId === 'about'} onToggle={() => toggle('about')}>
             <View style={styles.about}>
               <Image source={require('../assets/images/icon.png')} style={styles.logo} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.rowTitle, { color: theme.textPrimary, fontSize: 17 }]}>Vinnoli</Text>
-                <Text style={[styles.rowSub, { color: theme.textMuted }]}>{t('தமிழ் ஜோதிடம் & பஞ்சாங்கம்', 'Vedic astrology & almanac')}</Text>
-              </View>
-              <View style={[styles.valuePill, { backgroundColor: theme.bgSubtle }]}>
-                <Text style={[styles.valueTxt, { color: theme.textPrimary }]}>v{Constants.expoConfig?.version ?? '1.0.0'}</Text>
+                <Text style={[styles.lineLabel, { color: theme.textPrimary, fontSize: 17 }]}>Vinnoli</Text>
+                <Text style={[styles.lineValue, { color: theme.textMuted }]}>{t('தமிழ் ஜோதிடம் & பஞ்சாங்கம்', 'Vedic astrology & almanac')}</Text>
               </View>
             </View>
-            <Divider />
-            <Row
-              emoji="📦"
-              title={t('கூடுதல் வளங்கள்', 'Downloaded Resources')}
-              sub={
-                syncingRes
-                  ? t('பதிவிறக்குகிறது…', 'Downloading resources…')
-                  : resState
-                    ? t(
-                        `நிறுவப்பட்டது · v${resState.version} (${Math.round(resState.totalBytes / 1024)} KB)`,
-                        `Installed · v${resState.version} (${Math.round(resState.totalBytes / 1024)} KB)`,
-                      )
-                    : t('நிறுவிய பின் பதிவிறக்கப்படும் (தட்டவும்)', 'Downloads after install (tap to sync)')
-              }
-              value={syncingRes ? '…' : resState ? t('தயார்', 'Ready') : t('ஒத்திசை', 'Sync')}
+            <Line
+              label={t('கூடுதல் வளங்கள்', 'Downloaded resources')}
+              value={syncingRes ? t('பதிவிறக்குகிறது…', 'Downloading…') : resState ? `v${resState.version} · ${Math.round(resState.totalBytes / 1024)} KB` : t('தட்டி ஒத்திசைக்கவும்', 'Tap to sync')}
               onPress={refreshResources}
             />
-          </Group>
-          <Text style={[styles.note, { color: theme.textMuted }]}>
-            {t('ஜோதிடக் கணிப்புகள் பாரம்பரிய முறைப்படி வழிகாட்டுதலுக்காக மட்டுமே; முக்கிய முடிவுகளுக்கு அனுபவமுள்ள ஜோதிடரை அணுகவும். உங்கள் தரவு இந்தச் சாதனத்திலேயே இருக்கும்.', 'Predictions follow traditional methods and are for guidance only; consult an experienced astrologer for major decisions. Your data stays on this device.')}
-          </Text>
+            <Text style={[styles.hint, { color: theme.textMuted }]}>
+              {t('கணிப்புகள் வழிகாட்டுதலுக்காக மட்டுமே; முக்கிய முடிவுகளுக்கு அனுபவமுள்ள ஜோதிடரை அணுகவும். உங்கள் தரவு இந்தச் சாதனத்திலேயே இருக்கும்.', 'Predictions are for guidance only; consult an experienced astrologer for major decisions. Your data stays on this device.')}
+            </Text>
+          </Section>
         </Reveal>
       </ScrollView>
     </View>
@@ -285,37 +298,29 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10 },
-  barBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
-  title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.5 },
-  container: { padding: 16, gap: 18 },
-  profile: { borderRadius: 28, padding: 18, gap: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,233,168,0.22)' },
-  pTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  pChips: { flexDirection: 'row', gap: 8 },
-  pChip: { flex: 1, backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10, gap: 1 },
-  pChipK: { color: 'rgba(255,255,255,0.65)', fontSize: 10, fontWeight: '700', letterSpacing: 0.4 },
-  pChipV: { color: '#FFF', fontSize: 14, fontWeight: '800' },
-  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
-  groupBar: { width: 3, height: 13, borderRadius: 2 },
-  valuePill: { borderRadius: 99, paddingHorizontal: 11, paddingVertical: 5, maxWidth: 150 },
-  valueTxt: { fontSize: 12, fontWeight: '800' },
-  about: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
-  logo: { width: 48, height: 48, borderRadius: 16 },
-  avatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
-  initial: { color: '#FFF', fontSize: 24, fontWeight: '800' },
-  pLabel: { color: 'rgba(255,255,255,0.72)', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 },
-  pName: { color: '#FFF', fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
-  pMeta: { color: 'rgba(255,255,255,0.82)', fontSize: 12.5, fontWeight: '600', marginTop: 1 },
-  group: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 13, minHeight: 60 },
-  opt: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingHorizontal: 14, paddingVertical: 14, borderRadius: 20 },
-  radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  tag: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 },
-  langRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 12 },
-  badge: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  badgeEmoji: { fontSize: 19 },
-  rowTitle: { fontSize: 15, fontWeight: '800' },
-  rowSub: { fontSize: 12, lineHeight: 17, marginTop: 1 },
-  note: { fontSize: 11.5, lineHeight: 17, paddingHorizontal: 6, marginTop: 8 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingTop: 6, paddingBottom: 8 },
+  barBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.6 },
+  container: { padding: 16, gap: 16 },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1, borderRadius: 22, padding: 16 },
+  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  initial: { fontSize: 21, fontWeight: '800' },
+  pName: { fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
+  pMeta: { fontSize: 12.5, fontWeight: '500', marginTop: 2 },
+  section: { borderWidth: 1, borderRadius: 22, overflow: 'hidden' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, minHeight: 62 },
+  headTitle: { fontSize: 16, fontWeight: '700' },
+  headSum: { flex: 1, textAlign: 'right', fontSize: 13, fontWeight: '500' },
+  body: { borderTopWidth: StyleSheet.hairlineWidth, padding: 16, gap: 14 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  lineLabel: { fontSize: 15, fontWeight: '700' },
+  lineValue: { fontSize: 12.5, lineHeight: 18, marginTop: 1 },
+  hint: { fontSize: 12, lineHeight: 18 },
+  fieldLabel: { fontSize: 12.5, fontWeight: '700' },
+  input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, minHeight: 50, fontSize: 15, fontWeight: '600' },
+  btnRow: { flexDirection: 'row', gap: 10 },
+  btn: { flex: 1, minHeight: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  btnText: { fontSize: 15, fontWeight: '800' },
+  about: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  logo: { width: 48, height: 48, borderRadius: 14 },
 });

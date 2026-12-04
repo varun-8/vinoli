@@ -1,6 +1,6 @@
 {
   "name": "mobile",
-  "version": "1.85.0",
+  "version": "1.86.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/hind-madurai": "^0.4.1",
@@ -20,6 +20,7 @@
     "expo-linking": "~58.0.17",
     "expo-location": "~58.0.24",
     "expo-router": "~58.0.34",
+    "expo-secure-store": "~58.0.3",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
     "expo-symbols": "~58.0.5",

@@ -9,6 +9,7 @@ import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCard
 import { useVinnoli } from '../src/context/AppContext';
 import { MobileVedicChart } from '../src/components/MobileVedicChart';
 import { NAKSHATRAS } from '../src/vedic/constants';
+import { FamilyMatch } from '../src/components/chart/FamilyMatch';
 import { SwipeDeck } from '../src/components/SwipeDeck';
 import { Card, Reveal, SectionLabel, Segmented } from '../src/components/ui';
 
@@ -205,6 +206,10 @@ export default function DedicatedChartsScreen() {
             </Reveal>
           </>
         ) : null}
+
+        <Reveal delay={80}>
+          <FamilyMatch />
+        </Reveal>
       </ScrollView>
     </View>
   );
