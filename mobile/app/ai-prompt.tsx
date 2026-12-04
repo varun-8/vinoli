@@ -5,66 +5,43 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Baby,
-  Briefcase,
-  CalendarClock,
-  Coins,
-  Flower2,
-  GraduationCap,
-  Heart,
-  HeartPulse,
-  Home,
-  ListChecks,
-  MessagesSquare,
-  Plane,
-  ScanText,
-  Scale,
-  Store,
-  Users,
-  Share2,
-  Sparkles,
-} from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, Copy, Share2 } from 'lucide-react-native';
+import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { useVinnoli } from '../src/context/AppContext';
 import { castBirthChart, FullChartResult } from '../src/vedic/chart';
 import { AiFocus, AiReplyLang, AiSections, buildChartText, DEFAULT_AI_SECTIONS, requiredSections } from '../src/vedic/exportText';
 import { Card, Reveal } from '../src/components/ui';
 
 type TileKey = keyof ReturnType<typeof useVinnoli>['theme']['tiles'];
-type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
-const TOPICS: { id: AiFocus; icon: IconType; tone: TileKey; ta: string; en: string; subTa: string; subEn: string }[] = [
-  { id: 'general', icon: Sparkles, tone: 'violet', ta: 'பொது பலன்', en: 'Overall', subTa: 'குணம், வாழ்க்கை', subEn: 'Life themes' },
-  { id: 'career', icon: Briefcase, tone: 'blue', ta: 'தொழில்', en: 'Career', subTa: 'வேலை, உயர்வு', subEn: 'Job & growth' },
-  { id: 'business', icon: Store, tone: 'orange', ta: 'வியாபாரம்', en: 'Business', subTa: 'சொந்தத் தொழில்', subEn: 'Self-employment' },
-  { id: 'finance', icon: Coins, tone: 'green', ta: 'பணம்', en: 'Wealth', subTa: 'வருமானம், கடன்', subEn: 'Money & debts' },
-  { id: 'marriage', icon: Heart, tone: 'pink', ta: 'திருமணம்', en: 'Marriage', subTa: 'துணை, காலம்', subEn: 'Spouse & timing' },
-  { id: 'children', icon: Baby, tone: 'sky', ta: 'குழந்தைகள்', en: 'Children', subTa: 'புத்திர பாக்கியம்', subEn: 'Progeny' },
-  { id: 'family', icon: Users, tone: 'cyan', ta: 'குடும்பம்', en: 'Family', subTa: 'பெற்றோர், உடன்பிறப்பு', subEn: 'Parents & siblings' },
-  { id: 'health', icon: HeartPulse, tone: 'red', ta: 'ஆரோக்கியம்', en: 'Health', subTa: 'உடல் நலம்', subEn: 'Weak areas' },
-  { id: 'education', icon: GraduationCap, tone: 'purple', ta: 'கல்வி', en: 'Education', subTa: 'படிப்பு, தேர்வு', subEn: 'Studies & exams' },
-  { id: 'property', icon: Home, tone: 'green', ta: 'சொத்து & வீடு', en: 'Property', subTa: 'நிலம், வாகனம்', subEn: 'Home & vehicle' },
-  { id: 'foreign', icon: Plane, tone: 'cyan', ta: 'வெளிநாடு', en: 'Foreign', subTa: 'பயணம், குடியேற்றம்', subEn: 'Travel & settle' },
-  { id: 'legal', icon: Scale, tone: 'red', ta: 'வழக்கு & எதிரி', en: 'Legal & enemies', subTa: 'தகராறு, விபத்து', subEn: 'Disputes & risks' },
-  { id: 'spiritual', icon: Flower2, tone: 'violet', ta: 'ஆன்மீகம்', en: 'Spiritual', subTa: 'தெய்வம், பரிகாரம்', subEn: 'Deity & practice' },
-  { id: 'timing', icon: CalendarClock, tone: 'orange', ta: '5 ஆண்டு கணிப்பு', en: '5-year forecast', subTa: 'தசை & கோசாரம்', subEn: 'Dasha & transits' },
+const TOPICS: { id: AiFocus; emoji: string; tone: TileKey; ta: string; en: string; subTa: string; subEn: string }[] = [
+  { id: 'general', emoji: '✨', tone: 'violet', ta: 'பொது பலன்', en: 'Overall', subTa: 'குணம், வாழ்க்கை', subEn: 'Life themes' },
+  { id: 'career', emoji: '💼', tone: 'blue', ta: 'தொழில்', en: 'Career', subTa: 'வேலை, உயர்வு', subEn: 'Job & growth' },
+  { id: 'business', emoji: '🏪', tone: 'orange', ta: 'வியாபாரம்', en: 'Business', subTa: 'சொந்தத் தொழில்', subEn: 'Self-employment' },
+  { id: 'finance', emoji: '💰', tone: 'green', ta: 'பணம்', en: 'Wealth', subTa: 'வருமானம், கடன்', subEn: 'Money & debts' },
+  { id: 'marriage', emoji: '💍', tone: 'pink', ta: 'திருமணம்', en: 'Marriage', subTa: 'துணை, காலம்', subEn: 'Spouse & timing' },
+  { id: 'children', emoji: '👶', tone: 'sky', ta: 'குழந்தைகள்', en: 'Children', subTa: 'புத்திர பாக்கியம்', subEn: 'Progeny' },
+  { id: 'family', emoji: '👨‍👩‍👧', tone: 'cyan', ta: 'குடும்பம்', en: 'Family', subTa: 'பெற்றோர், உடன்பிறப்பு', subEn: 'Parents & siblings' },
+  { id: 'health', emoji: '🩺', tone: 'red', ta: 'ஆரோக்கியம்', en: 'Health', subTa: 'உடல் நலம்', subEn: 'Weak areas' },
+  { id: 'education', emoji: '🎓', tone: 'purple', ta: 'கல்வி', en: 'Education', subTa: 'படிப்பு, தேர்வு', subEn: 'Studies & exams' },
+  { id: 'property', emoji: '🏠', tone: 'green', ta: 'சொத்து & வீடு', en: 'Property', subTa: 'நிலம், வாகனம்', subEn: 'Home & vehicle' },
+  { id: 'foreign', emoji: '✈️', tone: 'cyan', ta: 'வெளிநாடு', en: 'Foreign', subTa: 'பயணம், குடியேற்றம்', subEn: 'Travel & settle' },
+  { id: 'legal', emoji: '⚖️', tone: 'red', ta: 'வழக்கு & எதிரி', en: 'Legal & enemies', subTa: 'தகராறு, விபத்து', subEn: 'Disputes & risks' },
+  { id: 'spiritual', emoji: '🪷', tone: 'violet', ta: 'ஆன்மீகம்', en: 'Spiritual', subTa: 'தெய்வம், பரிகாரம்', subEn: 'Deity & practice' },
+  { id: 'timing', emoji: '🔮', tone: 'orange', ta: '5 ஆண்டு கணிப்பு', en: '5-year forecast', subTa: 'தசை & கோசாரம்', subEn: 'Dasha & transits' },
 ];
 
-const SECTION_ROWS: { key: keyof AiSections; ta: string; en: string; subTa: string; subEn: string; hot?: boolean }[] = [
-  { key: 'birthPanchangam', ta: 'பிறந்த நாள் பஞ்சாங்கம்', en: 'Birth panchangam', subTa: 'திதி, யோகம், கரணம், தமிழ் தேதி', subEn: 'Tithi, yoga, karana, Tamil date', hot: true },
-  { key: 'houseLords', ta: 'அனைத்து 12 பாவங்கள்', en: 'All 12 houses', subTa: 'அணைத்தால் தலைப்புக்குத் தேவையானவை மட்டும்', subEn: 'Off: only the houses this topic needs', hot: true },
-  { key: 'karakas', ta: 'ஜைமினி காரகர்கள்', en: 'Jaimini karakas', subTa: 'ஆத்மகாரகன், தாரகாரகன்…', subEn: 'Atmakaraka, Darakaraka…', hot: true },
-  { key: 'doshas', ta: 'தோஷ பரிசோதனை', en: 'Dosha checks', subTa: 'செவ்வாய் தோஷம், சனி கட்டம்', subEn: 'Sevvai dosham, Sade Sati', hot: true },
-  { key: 'transits', ta: 'கோசாரம் (இன்று)', en: 'Gochara (today)', subTa: 'இன்றைய கிரக நிலை, சந்திரனிலிருந்து', subEn: "Today's transits from Moon & Lagna", hot: true },
-  { key: 'today', ta: 'இன்றைய பஞ்சாங்கம்', en: "Today's panchangam", subTa: 'ராகு காலம், அபிஜித்…', subEn: 'Rahu Kalam, Abhijit…', hot: true },
-  { key: 'remedies', ta: 'பரிகார கோவில்கள்', en: 'Remedy temples', subTa: 'நவகிரக பரிகாரம்', subEn: 'Navagraha parihara suggestions', hot: true },
-  { key: 'dashaTimeline', ta: 'தசா காலவரிசை', en: 'Dasha timeline', subTa: 'மகா தசை + புக்திகள்', subEn: 'Mahadashas + current Bhuktis' },
-  { key: 'vargas', ta: 'அனைத்து வர்க்கங்கள்', en: 'All 20 divisional charts', subTa: 'D1–D60 (அணைத்தால் தலைப்புக்குத் தேவையானவை)', subEn: 'D1–D60 (off: only the charts this topic uses)' },
-  { key: 'ashtakavarga', ta: 'அஷ்டகவர்க்கம்', en: 'Ashtakavarga', subTa: 'சர்வாஷ்டகவர்க்க பிந்துக்கள்', subEn: 'Sarvashtakavarga bindus' },
+const SECTION_ROWS: { key: keyof AiSections; emoji: string; ta: string; en: string; subTa: string; subEn: string; hot?: boolean }[] = [
+  { key: 'birthPanchangam', emoji: '🗓️', ta: 'பிறந்த நாள் பஞ்சாங்கம்', en: 'Birth panchangam', subTa: 'திதி, யோகம், கரணம், தமிழ் தேதி', subEn: 'Tithi, yoga, karana, Tamil date', hot: true },
+  { key: 'houseLords', emoji: '🏛️', ta: 'அனைத்து 12 பாவங்கள்', en: 'All 12 houses', subTa: 'அணைத்தால் தலைப்புக்குத் தேவையானவை மட்டும்', subEn: 'Off: only the houses this topic needs', hot: true },
+  { key: 'karakas', emoji: '🧿', ta: 'ஜைமினி காரகர்கள்', en: 'Jaimini karakas', subTa: 'ஆத்மகாரகன், தாரகாரகன்…', subEn: 'Atmakaraka, Darakaraka…', hot: true },
+  { key: 'doshas', emoji: '🔴', ta: 'தோஷ பரிசோதனை', en: 'Dosha checks', subTa: 'செவ்வாய் தோஷம், சனி கட்டம்', subEn: 'Sevvai dosham, Sade Sati', hot: true },
+  { key: 'transits', emoji: '🪐', ta: 'கோசாரம் (இன்று)', en: 'Gochara (today)', subTa: 'இன்றைய கிரக நிலை, சந்திரனிலிருந்து', subEn: "Today's transits from Moon & Lagna", hot: true },
+  { key: 'today', emoji: '🌅', ta: 'இன்றைய பஞ்சாங்கம்', en: "Today's panchangam", subTa: 'ராகு காலம், அபிஜித்…', subEn: 'Rahu Kalam, Abhijit…', hot: true },
+  { key: 'remedies', emoji: '🛕', ta: 'பரிகார கோவில்கள்', en: 'Remedy temples', subTa: 'நவகிரக பரிகாரம்', subEn: 'Navagraha parihara suggestions', hot: true },
+  { key: 'dashaTimeline', emoji: '⏳', ta: 'தசா காலவரிசை', en: 'Dasha timeline', subTa: 'மகா தசை + புக்திகள்', subEn: 'Mahadashas + current Bhuktis' },
+  { key: 'vargas', emoji: '🔢', ta: 'அனைத்து வர்க்கங்கள்', en: 'All 20 divisional charts', subTa: 'D1–D60 (அணைத்தால் தலைப்புக்குத் தேவையானவை)', subEn: 'D1–D60 (off: only the charts this topic uses)' },
+  { key: 'ashtakavarga', emoji: '📊', ta: 'அஷ்டகவர்க்கம்', en: 'Ashtakavarga', subTa: 'சர்வாஷ்டகவர்க்க பிந்துக்கள்', subEn: 'Sarvashtakavarga bindus' },
 ];
 
 const CORE_ITEMS = [
@@ -76,9 +53,9 @@ const CORE_ITEMS = [
 ];
 
 const STEPS = [
-  { ta: 'கேள்வி', en: 'Ask', icon: MessagesSquare },
-  { ta: 'சேர்', en: 'Include', icon: ListChecks },
-  { ta: 'நகலெடு', en: 'Copy', icon: ScanText },
+  { ta: 'கேள்வி', en: 'Ask', emoji: '💬' },
+  { ta: 'சேர்', en: 'Include', emoji: '🧩' },
+  { ta: 'நகலெடு', en: 'Copy', emoji: '📋' },
 ] as const;
 
 export default function AiPromptScreen() {
@@ -171,7 +148,8 @@ export default function AiPromptScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas }]}>
-      <LinearGradient colors={heroColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 10 }]}>
+      <LinearGradient colors={skyColors('Ju')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 10 }]}>
+        <SkyCardBackground planet="Ju" />
         <View style={styles.heroTop}>
           <Pressable onPress={() => router.back()} style={styles.circle} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
             <ChevronLeft size={22} color="#FFF" />
@@ -183,7 +161,7 @@ export default function AiPromptScreen() {
             </Text>
           </View>
           <View style={styles.heroIcon}>
-            <Sparkles size={20} color="#FFF" />
+            <Text style={{ fontSize: 20 }}>🤖</Text>
           </View>
         </View>
 
@@ -191,7 +169,6 @@ export default function AiPromptScreen() {
         <View style={styles.steps}>
           {STEPS.map((s, i) => {
             const active = tab === i;
-            const Icon = s.icon;
             return (
               <Pressable
                 key={s.en}
@@ -200,7 +177,7 @@ export default function AiPromptScreen() {
                 accessibilityState={{ selected: active }}
                 style={[styles.stepBtn, { backgroundColor: active ? '#FFFFFF' : 'rgba(255,255,255,0.16)' }]}
               >
-                <Icon size={15} color={active ? accentDeep : '#FFF'} />
+                <Text style={{ fontSize: 14 }}>{s.emoji}</Text>
                 <Text style={{ color: active ? accentDeep : '#FFF', fontSize: 12.5, fontWeight: '800' }}>
                   {i + 1}. {lang === 'ta' ? s.ta : s.en}
                 </Text>
@@ -235,7 +212,6 @@ export default function AiPromptScreen() {
                   {TOPICS.map((tp) => {
                     const on = focus.includes(tp.id);
                     const [c1, c2] = theme.tiles[tp.tone];
-                    const Icon = tp.icon;
                     return (
                       <Pressable
                         key={tp.id}
@@ -247,7 +223,7 @@ export default function AiPromptScreen() {
                         {on ? (
                           <LinearGradient colors={[c1, c2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.topic}>
                             <View style={[styles.topicIcon, { backgroundColor: 'rgba(255,255,255,0.25)' }]}>
-                              <Icon size={19} color="#FFF" strokeWidth={2.2} />
+                              <Text style={styles.topicEmoji}>{tp.emoji}</Text>
                             </View>
                             <View style={{ flex: 1 }}>
                               <Text style={[styles.topicName, { color: '#FFF' }]} numberOfLines={1}>{lang === 'ta' ? tp.ta : tp.en}</Text>
@@ -258,7 +234,7 @@ export default function AiPromptScreen() {
                         ) : (
                           <View style={[styles.topic, { backgroundColor: theme.bgSubtle, borderColor: theme.border, borderWidth: 1 }]}>
                             <View style={[styles.topicIcon, { backgroundColor: c1 + '26' }]}>
-                              <Icon size={19} color={c1} strokeWidth={2.2} />
+                              <Text style={styles.topicEmoji}>{tp.emoji}</Text>
                             </View>
                             <View style={{ flex: 1 }}>
                               <Text style={[styles.topicName, { color: theme.textPrimary }]} numberOfLines={1}>{lang === 'ta' ? tp.ta : tp.en}</Text>
@@ -283,7 +259,7 @@ export default function AiPromptScreen() {
               {focus.includes('marriage') && partners.length > 0 ? (
                 <Card style={styles.card}>
                   <View style={styles.rowHead}>
-                    <Heart size={16} color={theme.rose} fill={theme.rose} />
+                    <Text style={{ fontSize: 16 }}>💞</Text>
                     <Text style={[styles.step, { color: theme.textPrimary }]}>{t('துணையின் ஜாதகம் சேர்', 'Add partner chart')}</Text>
                   </View>
                   <Text style={[styles.hint, { color: theme.textMuted }]}>
@@ -357,7 +333,7 @@ export default function AiPromptScreen() {
                   <View key={r.key} style={[styles.sectionRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
                     <View style={{ flex: 1 }}>
                       <View style={styles.rowHead}>
-                        <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{lang === 'ta' ? r.ta : r.en}</Text>
+                        <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{r.emoji} {lang === 'ta' ? r.ta : r.en}</Text>
                         {required.has(r.key) ? (
                           <View style={[styles.newTag, { backgroundColor: theme.greenSoft }]}>
                             <Text style={{ color: theme.green, fontSize: 9.5, fontWeight: '800' }}>{t('தானாக', 'AUTO')}</Text>
@@ -385,9 +361,9 @@ export default function AiPromptScreen() {
             <View style={{ gap: 14 }}>
               <View style={styles.statRow}>
                 {[
-                  { v: String(lines), l: t('வரிகள்', 'Lines') },
-                  { v: `~${approxTokens}`, l: t('டோக்கன்', 'Tokens') },
-                  { v: `${onCount}/${SECTION_ROWS.length}`, l: t('பகுதிகள்', 'Sections') },
+                  { v: String(lines), l: `📄 ${t('வரிகள்', 'Lines')}` },
+                  { v: `~${approxTokens}`, l: `🔤 ${t('டோக்கன்', 'Tokens')}` },
+                  { v: `${onCount}/${SECTION_ROWS.length}`, l: `🧩 ${t('பகுதிகள்', 'Sections')}` },
                 ].map((s) => (
                   <Card key={s.l} style={styles.stat}>
                     <Text style={[styles.statVal, { color: accent }]}>{s.v}</Text>
@@ -445,7 +421,7 @@ export default function AiPromptScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  hero: { paddingHorizontal: 16, paddingBottom: 14, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, gap: 14 },
+  hero: { overflow: 'hidden', paddingHorizontal: 16, paddingBottom: 14, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, gap: 14 },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   circle: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   heroIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
@@ -465,6 +441,7 @@ const styles = StyleSheet.create({
   topicCell: { width: '48.6%' },
   topic: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, padding: 10, minHeight: 60 },
   topicIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  topicEmoji: { fontSize: 18 },
   topicName: { fontSize: 13, fontWeight: '800' },
   topicSub: { fontSize: 10.5, fontWeight: '500', marginTop: 1 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
