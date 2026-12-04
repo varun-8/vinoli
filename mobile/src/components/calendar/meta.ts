@@ -73,7 +73,29 @@ export const VRATAM_EMOJI: Record<VratamType, string> = {
   chaturthi: '🐘',
 };
 
-export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export const WEEKDAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export const WEEKDAYS_TA = ['ஞா', 'தி', 'செ', 'பு', 'வி', 'வெ', 'ச'];
+
+/** Moon-phase emoji for a tithi (index 0–14 within the paksha; amavasya is index 15). */
+export function moonPhaseEmoji(tithiIdx: number, shukla: boolean): string {
+  if (!shukla) return tithiIdx >= 15 ? '🌑' : tithiIdx <= 3 ? '🌖' : tithiIdx <= 9 ? '🌗' : '🌘';
+  return tithiIdx >= 14 ? '🌕' : tithiIdx <= 4 ? '🌒' : tithiIdx <= 9 ? '🌓' : '🌔';
+}
+
+/** Tamil month → season/deity emoji used in headers. */
+export const SECTION_EMOJI = {
+  panchangam: '📜',
+  sun: '☀️',
+  moon: '🌙',
+  avoid: '⚠️',
+  good: '✨',
+  tamil: '🪷',
+  star: '⭐',
+  soolam: '🧭',
+  event: '🪔',
+  muhurtham: '🌸',
+  chandrashtamam: '🚫',
+} as const;
 
 export const pad = (n: number) => String(n).padStart(2, '0');
 export const localDateStr = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -89,6 +111,8 @@ export interface MonthCell {
   vratamType?: string;
   vratamTa?: string;
   festival?: boolean;
+  /** Computed Tamil festival names for the day. */
+  festivalNames?: { ta: string; en: string }[];
 }
 
 /** Everything the day summary card and the day sheet need about one date. */

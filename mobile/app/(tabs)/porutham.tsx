@@ -7,25 +7,16 @@ import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyC
 import Svg, { Circle } from 'react-native-svg';
 import {
   ArrowRight,
-  Baby,
   Check,
   ChevronDown,
-  Coins,
-  Crown,
-  Flame,
   Heart,
-  HeartPulse,
   History,
   Hourglass,
-  Link2,
   Minus,
-  Moon,
   Pencil,
   ScrollText,
   Sparkles,
-  ShieldCheck,
   Trash2,
-  Users,
   X as XIcon,
 } from 'lucide-react-native';
 import { useVinnoli } from '../../src/context/AppContext';
@@ -39,20 +30,19 @@ import { deleteMatch, loadMatchHistory, MatchRecord, saveMatch } from '../../src
 import type { BirthInput } from '../../src/vedic/chart';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
 /** What each porutham stands for, in plain words. */
-const PORUTHAM_META: Record<string, { icon: IconType; en: string; ta: string }> = {
-  dinam: { icon: HeartPulse, en: 'Health & longevity', ta: 'ஆரோக்கியம், ஆயுள்' },
-  ganam: { icon: Users, en: 'Temperament', ta: 'குணம், மனப்பொருத்தம்' },
-  mahendram: { icon: Baby, en: 'Children & growth', ta: 'சந்ததி, வளர்ச்சி' },
-  'sthree-dheergam': { icon: Coins, en: 'Prosperity of the wife', ta: 'மனைவி நலம், செல்வம்' },
-  yoni: { icon: Flame, en: 'Intimacy & harmony', ta: 'தாம்பத்யம்' },
-  rasi: { icon: Moon, en: 'Moon-sign harmony', ta: 'ராசி இணக்கம்' },
-  rasiyathipathi: { icon: Crown, en: 'Rasi lords friendship', ta: 'ராசி அதிபதி நட்பு' },
-  vasyam: { icon: Link2, en: 'Mutual attraction', ta: 'ஈர்ப்பு, வசியம்' },
-  rajju: { icon: ShieldCheck, en: 'Strength of the marriage', ta: 'மாங்கல்ய பலம்' },
-  vedhai: { icon: ShieldCheck, en: 'Free from obstruction', ta: 'தடையின்மை' },
+const PORUTHAM_META: Record<string, { emoji: string; en: string; ta: string }> = {
+  dinam: { emoji: '🩺', en: 'Health & longevity', ta: 'ஆரோக்கியம், ஆயுள்' },
+  ganam: { emoji: '🧘', en: 'Temperament', ta: 'குணம், மனப்பொருத்தம்' },
+  mahendram: { emoji: '👶', en: 'Children & growth', ta: 'சந்ததி, வளர்ச்சி' },
+  'sthree-dheergam': { emoji: '💰', en: 'Prosperity of the wife', ta: 'மனைவி நலம், செல்வம்' },
+  yoni: { emoji: '💞', en: 'Intimacy & harmony', ta: 'தாம்பத்யம்' },
+  rasi: { emoji: '🌙', en: 'Moon-sign harmony', ta: 'ராசி இணக்கம்' },
+  rasiyathipathi: { emoji: '👑', en: 'Rasi lords friendship', ta: 'ராசி அதிபதி நட்பு' },
+  vasyam: { emoji: '🧲', en: 'Mutual attraction', ta: 'ஈர்ப்பு, வசியம்' },
+  rajju: { emoji: '📿', en: 'Strength of the marriage', ta: 'மாங்கல்ய பலம்' },
+  vedhai: { emoji: '🛡️', en: 'Free from obstruction', ta: 'தடையின்மை' },
 };
 
 const splitName = (full: string) => {
@@ -492,10 +482,10 @@ export default function PoruthamScreen() {
   const doshamClear = result?.dosham?.filter((d) => d.status === 'match').length ?? 0;
   const sandhiStatus: CheckStatus = result?.dashaSandhi?.status ?? 'match';
   const poruthamStatus: CheckStatus = result ? (result.verdictEn === 'Highly Recommended' || result.verdictEn === 'Recommended' ? 'match' : result.verdictEn === 'Moderate' ? 'partial' : 'mismatch') : 'match';
-  const tiles: { id: typeof tab; icon: IconType; ta: string; en: string; value: string; status: CheckStatus }[] = [
-    { id: 'porutham', icon: Heart, ta: '10 பொருத்தம்', en: '10 Porutham', value: `${result?.totalScore ?? 0}/10`, status: poruthamStatus },
-    { id: 'dosham', icon: Flame, ta: 'தோஷம்', en: 'Dosham', value: `${doshamClear}/${result?.dosham?.length ?? 3} ${t('தெளிவு', 'clear')}`, status: doshamStatus },
-    { id: 'sandhi', icon: Hourglass, ta: 'தசா சந்தி', en: 'Dasa Sandhi', value: sandhiStatus === 'match' ? t('நிலையானது', 'Steady') : sandhiStatus === 'partial' ? t('கவனம்', 'Caution') : t('காத்திருக்கவும்', 'Wait'), status: sandhiStatus },
+  const tiles: { id: typeof tab; emoji: string; ta: string; en: string; value: string; status: CheckStatus }[] = [
+    { id: 'porutham', emoji: '💞', ta: '10 பொருத்தம்', en: '10 Porutham', value: `${result?.totalScore ?? 0}/10`, status: poruthamStatus },
+    { id: 'dosham', emoji: '🔥', ta: 'தோஷம்', en: 'Dosham', value: `${doshamClear}/${result?.dosham?.length ?? 3} ${t('தெளிவு', 'clear')}`, status: doshamStatus },
+    { id: 'sandhi', emoji: '⏳', ta: 'தசா சந்தி', en: 'Dasa Sandhi', value: sandhiStatus === 'match' ? t('நிலையானது', 'Steady') : sandhiStatus === 'partial' ? t('கவனம்', 'Caution') : t('காத்திருக்கவும்', 'Wait'), status: sandhiStatus },
   ];
 
   return (
@@ -758,7 +748,7 @@ export default function PoruthamScreen() {
                       style={[styles.tile, { backgroundColor: on ? statusSoft(x.status) : theme.bgSurface, borderColor: on ? col : theme.border, borderWidth: on ? 2 : 1 }]}
                     >
                       <View style={[styles.tileIcon, { backgroundColor: on ? theme.bgSurface : statusSoft(x.status) }]}>
-                        <x.icon size={16} color={col} strokeWidth={2.4} />
+                        <Text style={styles.rowEmoji}>{x.emoji}</Text>
                       </View>
                       <Text style={{ color: theme.textMuted, fontSize: 10.5, fontWeight: '800' }} numberOfLines={1}>
                         {lang === 'ta' ? x.ta : x.en}
@@ -773,84 +763,62 @@ export default function PoruthamScreen() {
 
               {tab === 'porutham' ? (
                 <View style={{ gap: 16 }}>
-              {/* Mandatory pair */}
+              {/* All ten poruthams in one list: the two mandatory ones first, flagged. */}
               <Reveal delay={120} distance={12}>
-                <View style={{ gap: 10 }}>
-                  <View style={styles.rowHead}>
-                    <ShieldCheck size={15} color={theme.rose} />
-                    <Text style={[styles.overline, { color: theme.textMuted }]}>{t('கட்டாய பொருத்தங்கள்', 'MANDATORY — MUST PASS')}</Text>
-                  </View>
-                  {mandatory.map((it) => {
-                    const M = meta(it.id);
-                    return (
-                      <View key={it.id} style={[styles.mandCard, { backgroundColor: theme.bgSurface, borderColor: statusColor(it.status) + '55' }]}>
-                        <View style={[styles.mandBar, { backgroundColor: statusColor(it.status) }]} />
-                        <View style={[styles.mandIcon, { backgroundColor: statusSoft(it.status) }]}>
-                          <M.icon size={20} color={statusColor(it.status)} strokeWidth={2.2} />
-                        </View>
-                        <View style={{ flex: 1, gap: 3 }}>
-                          <View style={styles.mandTop}>
-                            <Text style={[styles.mandName, { color: theme.textPrimary }]} numberOfLines={1}>
-                              {nm(it).main}
-                            </Text>
-                            <View style={[styles.statusPill, { backgroundColor: statusSoft(it.status) }]}>
-                              {statusIcon(it.status, 12)}
-                              <Text style={{ color: statusColor(it.status), fontSize: 11, fontWeight: '800' }}>{statusLabel(it.status)}</Text>
+                <View style={{ gap: 18 }}>
+                  {([
+                    { key: 'mand', title: t('கட்டாய பொருத்தங்கள்', 'MANDATORY · MUST PASS'), emoji: '⚖️', list: mandatory },
+                    { key: 'other', title: t('மற்ற 8 பொருத்தங்கள்', 'THE OTHER 8 PORUTHAMS'), emoji: '✨', list: others },
+                  ] as const).map((sec) => (
+                    <View key={sec.key} style={{ gap: 8 }}>
+                      <Text style={[styles.overline, { color: theme.textMuted, paddingHorizontal: 2 }]}>
+                        {sec.emoji} {sec.title}
+                      </Text>
+                      <Card style={styles.listCard}>
+                        {sec.list.map((it, i) => {
+                          const open = openId === it.id || (sec.key === 'mand' && it.status !== 'match' && openId === null);
+                          const M = meta(it.id);
+                          const col = statusColor(it.status);
+                          return (
+                            <View key={it.id} style={i > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border } : undefined}>
+                              <Pressable
+                                onPress={() => setOpenId(openId === it.id ? '' : it.id)}
+                                accessibilityRole="button"
+                                accessibilityState={{ expanded: open }}
+                                style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: theme.bgSubtle }]}
+                              >
+                                <View style={[styles.gridIcon, { backgroundColor: statusSoft(it.status) }]}>
+                                  <Text style={styles.rowEmoji}>{M.emoji}</Text>
+                                </View>
+                                <View style={{ flex: 1 }}>
+                                  <Text style={[styles.listName, { color: theme.textPrimary }]} numberOfLines={1}>
+                                    {nm(it).main}
+                                  </Text>
+                                  <Text style={[styles.formHint, { color: theme.textMuted }]} numberOfLines={1}>
+                                    {lang === 'ta' ? M.ta : M.en}
+                                  </Text>
+                                </View>
+                                <View style={[styles.statusPill, { backgroundColor: statusSoft(it.status) }]}>
+                                  {statusIcon(it.status, 12)}
+                                  <Text style={{ color: col, fontSize: 11, fontWeight: '800' }}>{statusLabel(it.status)}</Text>
+                                </View>
+                                <ChevronDown size={16} color={theme.textMuted} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
+                              </Pressable>
+                              {open ? (
+                                <Reveal distance={4} duration={220}>
+                                  <View style={[styles.listNote, { backgroundColor: theme.bgSubtle, borderLeftColor: col }]}>
+                                    <Text style={[styles.itemNote, { color: theme.textPrimary }]}>{lang === 'ta' ? it.noteTa : it.noteEn}</Text>
+                                  </View>
+                                </Reveal>
+                              ) : null}
                             </View>
-                          </View>
-                          <Text style={[styles.itemNote, { color: theme.textMuted }]}>{lang === 'ta' ? it.noteTa : it.noteEn}</Text>
-                        </View>
-                      </View>
-                    );
-                  })}
+                          );
+                        })}
+                      </Card>
+                    </View>
+                  ))}
                 </View>
               </Reveal>
-
-              {/* Other 8 as an accordion list */}
-              <Reveal delay={170} distance={12}>
-                <View style={{ gap: 8 }}>
-                  <Text style={[styles.overline, { color: theme.textMuted, paddingHorizontal: 2 }]}>{t('மற்ற 8 பொருத்தங்கள்', 'THE OTHER 8 PORUTHAMS')}</Text>
-                  <Card style={styles.listCard}>
-                    {others.map((it, i) => {
-                      const open = openId === it.id;
-                      const M = meta(it.id);
-                      return (
-                        <View key={it.id} style={i > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border } : undefined}>
-                          <Pressable
-                            onPress={() => setOpenId(open ? null : it.id)}
-                            accessibilityRole="button"
-                            accessibilityState={{ expanded: open }}
-                            style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: theme.bgSubtle }]}
-                          >
-                            <View style={[styles.gridIcon, { backgroundColor: statusSoft(it.status) }]}>
-                              <M.icon size={17} color={statusColor(it.status)} strokeWidth={2.2} />
-                            </View>
-                            <View style={{ flex: 1 }}>
-                              <Text style={[styles.listName, { color: theme.textPrimary }]} numberOfLines={1}>
-                                {nm(it).main}
-                              </Text>
-                              <Text style={[styles.formHint, { color: theme.textMuted }]} numberOfLines={1}>
-                                {lang === 'ta' ? M.ta : M.en}
-                              </Text>
-                            </View>
-                            <View style={[styles.statusPill, { backgroundColor: statusSoft(it.status) }]}>
-                              {statusIcon(it.status, 12)}
-                              <Text style={{ color: statusColor(it.status), fontSize: 11, fontWeight: '800' }}>{statusLabel(it.status)}</Text>
-                            </View>
-                            <ChevronDown size={16} color={theme.textMuted} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
-                          </Pressable>
-                          {open ? (
-                            <Reveal distance={4} duration={220}>
-                              <Text style={[styles.itemNote, styles.listNote, { color: theme.textMuted, backgroundColor: theme.bgSubtle }]}>{lang === 'ta' ? it.noteTa : it.noteEn}</Text>
-                            </Reveal>
-                          ) : null}
-                        </View>
-                      );
-                    })}
-                  </Card>
-                </View>
-              </Reveal>
-
                 </View>
               ) : null}
 
@@ -1070,17 +1038,13 @@ const styles = StyleSheet.create({
   legendNum: { color: '#FFF', fontSize: 13, fontWeight: '800' },
   legendTxt: { color: 'rgba(255,255,255,0.85)', fontSize: 11.5, fontWeight: '700' },
   verdictText: { color: '#FFF', fontSize: 18, fontWeight: '800', textAlign: 'center', lineHeight: 25 },
-  mandCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, borderWidth: 1, padding: 14, paddingLeft: 18, overflow: 'hidden' },
-  mandBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5 },
-  mandIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  mandTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  mandName: { fontSize: 14, fontWeight: '800', flex: 1 },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 4 },
   listCard: { padding: 0, overflow: 'hidden' },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
   listName: { fontSize: 14, fontWeight: '800' },
-  listNote: { paddingHorizontal: 16, paddingVertical: 12 },
-  gridIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  listNote: { paddingHorizontal: 16, paddingVertical: 12, borderLeftWidth: 4 },
+  rowEmoji: { fontSize: 18 },
+  gridIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   doshaCard: { padding: 16, gap: 10 },
   doshaIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   doshaMain: { fontSize: 14, fontWeight: '700', lineHeight: 20 },

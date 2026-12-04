@@ -2,15 +2,10 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  AlertCircle,
-  Ban,
-  CalendarDays,
-  CheckCircle2,
   Clock,
   Compass,
   Moon,
   Sparkles,
-  Star,
   SunMedium,
   Sunrise,
   Sunset,
@@ -22,14 +17,14 @@ import { DayData, VRATAM_EMOJI, VratamType } from './meta';
 import { SHUBHA_ACTIVITIES, useRatingMeta } from './ShubhaMuhurtham';
 import { findMuhurthamDays, MUHURTHAM_RULES } from '../../vedic/muhurtham';
 
-type IconType = React.ComponentType<{ size?: number; color?: string }>;
-
-function SheetCard({ icon: HeadIcon, iconColor, title, children }: { icon: IconType; iconColor: string; title: string; children: React.ReactNode }) {
+function SheetCard({ emoji, title, children }: { emoji: string; title: string; children: React.ReactNode }) {
   const { theme } = useVinnoli();
   return (
     <View style={[styles.sCard, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
       <View style={styles.sCardHead}>
-        <HeadIcon size={20} color={iconColor} />
+        <View style={[styles.emojiBubble, { backgroundColor: theme.bgSubtle }]}>
+          <Text style={styles.emojiHead}>{emoji}</Text>
+        </View>
         <Text style={[styles.sCardTitle, { color: theme.textPrimary }]}>{title}</Text>
       </View>
       {children}
@@ -153,7 +148,7 @@ export function DaySheet({ visible, onClose, day }: { visible: boolean; onClose:
             showsVerticalScrollIndicator={false}
           >
             {shubha.length ? (
-              <SheetCard icon={Sparkles} iconColor={theme.green} title={t('சுப முகூர்த்தம்', 'Shubha Muhurtham')}>
+              <SheetCard emoji="🌸" title={t('சுப முகூர்த்தம்', 'Shubha Muhurtham')}>
                 <View style={{ gap: 12 }}>
                   {shubha.map(({ id, icon: Icon, res }) => {
                     const rm = ratingMeta(res.rating);
@@ -177,18 +172,51 @@ export function DaySheet({ visible, onClose, day }: { visible: boolean; onClose:
               </SheetCard>
             ) : null}
 
-            <SheetCard icon={Sparkles} iconColor={theme.accentBlue} title={t('பஞ்சாங்கம்', 'Panchangam')}>
+            <SheetCard emoji="🪷" title={t('தமிழ் நாள்காட்டி', 'Tamil calendar')}>
+              <View style={{ gap: 14 }}>
+                <KV label={t('தமிழ் தேதி', 'Tamil date')} value={`${extras.tamilMonthTa} ${extras.tamilDay} · ${p.vara.ta}`} />
+                <KV label={t('வருடம் (60 ஆண்டு சுழற்சி)', 'Samvatsara (60-year cycle)')} value={yearName} />
+                <KV label={t('ருது · அயனம்', 'Ritu · Ayana')} value={`${extras.rituTa} · ${extras.ayanaTa}`} />
+                <KV label={t('சந்திரன் இருக்கும் ராசி', 'Moon is in')} value={lang === 'ta' ? dt.moonRasi.ta : dt.moonRasi.en} />
+                <KV
+                  label={t('சூரியன் இருக்கும் நட்சத்திரம்', 'Sun is in nakshatra')}
+                  value={`${lang === 'ta' ? dt.sunNakshatra.ta : dt.sunNakshatra.en} · ${t('பாதம்', 'pada')} ${dt.sunNakshatra.pada}`}
+                />
+                <KV
+                  label={t('ஆண்டுக் கணக்கு', 'Eras')}
+                  value={t(
+                    `திருவள்ளுவர் ஆண்டு ${dt.eras.valluvar} · சகாப்தம் ${dt.eras.shaka} · கலி ${dt.eras.kali}`,
+                    `Thiruvalluvar ${dt.eras.valluvar} · Shaka ${dt.eras.shaka} · Kali ${dt.eras.kali}`
+                  )}
+                />
+                {dt.amritaSiddha || dt.agniNakshatram ? (
+                  <View style={styles.pillRow}>
+                    {dt.amritaSiddha ? (
+                      <View style={[styles.pill, { backgroundColor: theme.greenSoft }]}>
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: theme.green }}>✨ {t('அமிர்த சித்த யோகம்', 'Amrita Siddha Yogam')}</Text>
+                      </View>
+                    ) : null}
+                    {dt.agniNakshatram ? (
+                      <View style={[styles.pill, { backgroundColor: theme.roseSoft }]}>
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: theme.rose }}>🔥 {t('அக்னி நட்சத்திரம் (கத்தரி வெயில்)', 'Agni Nakshatram (Kathiri Veyil)')}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
+              </View>
+            </SheetCard>
+
+            <SheetCard emoji="📜" title={t('பஞ்சாங்கம்', 'Panchangam')}>
               <View style={{ gap: 14 }}>
                 <KV label={t('வாரம்', 'Vaaram')} value={p.vara.ta} />
                 <KV label={t('திதி', 'Tithi')} value={`${tithiLine}\n${endLine(dt.tithiEnd)}`} />
                 <KV label={t('நட்சத்திரம்', 'Nakshatra')} value={`${p.nakshatra.ta} (${p.nakshatra.en})\n${endLine(dt.nakshatraEnd)}`} />
                 <KV label={t('யோகம்', 'Yogam')} value={`${p.yoga.ta}\n${endLine(dt.yogaEnd)}`} />
                 <KV label={t('கரணம்', 'Karanam')} value={`${p.karana.ta}\n${endLine(dt.karanaEnd)}`} />
-                <KV label={t('ருது · அயனம்', 'Ritu · Ayana')} value={`${extras.rituTa} · ${extras.ayanaTa}`} />
               </View>
             </SheetCard>
 
-            <SheetCard icon={SunMedium} iconColor={theme.gold} title={t('சூரியன் & சந்திரன்', 'Sun & Moon')}>
+            <SheetCard emoji="🌗" title={t('சூரியன் & சந்திரன்', 'Sun & Moon')}>
               <View style={{ gap: 14 }}>
                 <TimeRow icon={<Sunrise size={16} color={theme.amber} />} label={t('சூரிய உதயம்', 'Sunrise')} time={p.sunrise.toUpperCase()} />
                 <TimeRow icon={<Sunset size={16} color={theme.rose} />} label={t('சூரிய அஸ்தமனம்', 'Sunset')} time={dt.sunset.toUpperCase()} />
@@ -198,7 +226,7 @@ export function DaySheet({ visible, onClose, day }: { visible: boolean; onClose:
               </View>
             </SheetCard>
 
-            <SheetCard icon={AlertCircle} iconColor={theme.amber} title={t('அசுப நேரங்கள்', 'Inauspicious times')}>
+            <SheetCard emoji="⚠️" title={t('அசுப நேரங்கள்', 'Inauspicious times')}>
               <View style={{ gap: 14 }}>
                 <TimeRow dot={theme.rose} label={t('ராகு காலம்', 'Rahu Kalam')} time={rng({ startTime: p.rahuKalam.start, endTime: p.rahuKalam.end })} />
                 <TimeRow dot={theme.amber} label={t('எமகண்டம்', 'Yamagandam')} time={rng({ startTime: p.yamagandam.start, endTime: p.yamagandam.end })} />
@@ -206,7 +234,7 @@ export function DaySheet({ visible, onClose, day }: { visible: boolean; onClose:
               </View>
             </SheetCard>
 
-            <SheetCard icon={CheckCircle2} iconColor={theme.green} title={t('சுப நேரங்கள்', 'Auspicious times')}>
+            <SheetCard emoji="✨" title={t('சுப நேரங்கள்', 'Auspicious times')}>
               <View style={{ gap: 14 }}>
                 <TimeRow
                   icon={<Sparkles size={16} color={theme.green} />}
@@ -238,7 +266,7 @@ export function DaySheet({ visible, onClose, day }: { visible: boolean; onClose:
               </Text>
             </View>
 
-            <SheetCard icon={Ban} iconColor={theme.rose} title={t('சந்திராஷ்டமம்', 'Chandrashtamam')}>
+            <SheetCard emoji="🚫" title={t('சந்திராஷ்டமம்', 'Chandrashtamam')}>
               <View style={{ gap: 8 }}>
                 <Text style={[styles.sText, { color: theme.textMuted }]}>
                   {t('ராசி', 'Rasi')}: {extras.chandrashtamamTa}
@@ -252,7 +280,7 @@ export function DaySheet({ visible, onClose, day }: { visible: boolean; onClose:
               </View>
             </SheetCard>
 
-            <SheetCard icon={Star} iconColor={theme.gold} title={t('உங்கள் தாரா பலம்', 'Your Tarabala')}>
+            <SheetCard emoji="⭐" title={t('உங்கள் தாரா பலம்', 'Your Tarabala')}>
               <View style={{ gap: 8 }}>
                 <View style={styles.pillRow}>
                   <View style={[styles.pill, { backgroundColor: tara.auspicious ? theme.greenSoft : tara.natureEn === 'Avoid' ? theme.roseSoft : theme.amberSoft }]}>
@@ -277,7 +305,7 @@ export function DaySheet({ visible, onClose, day }: { visible: boolean; onClose:
             </SheetCard>
 
             {meta || holidays.length > 0 || extras.tamilDay === 1 ? (
-              <SheetCard icon={CalendarDays} iconColor={theme.rose} title={t('நிகழ்வுகள் & விழாக்கள்', 'Events & festivals')}>
+              <SheetCard emoji="🪔" title={t('நிகழ்வுகள் & விழாக்கள்', 'Events & festivals')}>
                 <View style={{ gap: 10 }}>
                   {meta ? (
                     <View style={{ gap: 4 }}>
@@ -325,6 +353,8 @@ const styles = StyleSheet.create({
   inlineCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   compass: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   sCardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  emojiBubble: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  emojiHead: { fontSize: 18 },
   sCardTitle: { fontSize: 18, fontWeight: '800' },
   kvLabel: { fontSize: 13, fontWeight: '700' },
   kvValue: { fontSize: 15, fontWeight: '700', lineHeight: 22 },

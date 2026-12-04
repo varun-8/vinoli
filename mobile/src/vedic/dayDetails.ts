@@ -1,5 +1,5 @@
 import * as Astronomy from 'astronomy-engine';
-import { KARANA_NAMES, NAKSHATRAS, TITHI_NAMES, YOGA_NAMES } from './constants';
+import { KARANA_NAMES, NAKSHATRAS, RASIS, TITHI_NAMES, YOGA_NAMES } from './constants';
 import {
   getMoonrise,
   getSiderealPlanetPosition,
@@ -30,7 +30,20 @@ export interface DayDetails {
   yogaEnd: ElementEnd;
   karanaEnd: ElementEnd;
   festivals: { ta: string; en: string }[];
+  /** Sidereal sign the Moon occupies at sunrise (Chandra rasi of the day). */
+  moonRasi: { ta: string; en: string };
+  /** Nakshatra (and pada 1–4) the Sun is travelling through at sunrise. */
+  sunNakshatra: { ta: string; en: string; pada: number };
+  /** True during Agni Nakshatram (Kathiri Veyil): Sun from Bharani pada 3 to Rohini pada 1. */
+  agniNakshatram: boolean;
+  /** Amrita Siddha Yogam: a favourable weekday + nakshatra pairing at sunrise. */
+  amritaSiddha: boolean;
+  /** Year counts used in Tamil almanacs. */
+  eras: { shaka: number; kali: number; valluvar: number };
 }
+
+/** Weekday (0 = Sunday) → nakshatra index forming Amrita Siddha Yogam. */
+const AMRITA_SIDDHA_NAK = [12, 4, 0, 16, 7, 26, 3];
 
 function fmt(date: Date, tz: string, refDate: string): string {
   let s: string;
@@ -167,7 +180,22 @@ export function computeDayDetails(
   const yNext = YOGA_NAMES[(yogaIndex(sunrise) + 1) % 27];
   const kNext = karanaName((karanaRaw(sunrise) + 1) % 60);
 
+  const moonLon = getSiderealPlanetPosition('Mo', sunrise, 'lahiri').longitude;
+  const sunLon = getSiderealPlanetPosition('Su', sunrise, 'lahiri').longitude;
+  const moonRasi = RASIS[Math.floor(moonLon / 30) % 12];
+  const sunNakIdx = Math.floor(sunLon / NAK) % 27;
+  const sunPada = Math.floor((sunLon % NAK) / (NAK / 4)) + 1;
+  const [yy, mm] = dateStr.split('-').map(Number);
+  // The Tamil year turns over at Chithirai 1; Thai–Panguni (and early-January Margazhi) belong to the previous one.
+  const tamilStartYear = ctx.tamilMonthIdx >= 9 || (ctx.tamilMonthIdx === 8 && mm === 1) ? yy - 1 : yy;
+  const weekday = new Date(Date.UTC(yy, mm - 1, Number(dateStr.slice(8)))).getUTCDay();
+
   return {
+    moonRasi: { ta: moonRasi.ta, en: moonRasi.en },
+    sunNakshatra: { ta: NAKSHATRAS[sunNakIdx].ta, en: NAKSHATRAS[sunNakIdx].en, pada: sunPada },
+    agniNakshatram: sunLon >= 20 && sunLon < 43.3333,
+    amritaSiddha: nakIndex(sunrise) === AMRITA_SIDDHA_NAK[weekday],
+    eras: { shaka: tamilStartYear - 78, kali: tamilStartYear + 3101, valluvar: yy + 31 },
     moonrise: mr ? f(mr) : null,
     moonset: ms ? f(ms) : null,
     sunset: f(sunset),
