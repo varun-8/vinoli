@@ -13,11 +13,8 @@ import {
   Hourglass,
   NotebookText,
   MapPin,
-  Moon,
   Pencil,
   Plus,
-  Sparkles,
-  Star,
   Trash2,
   Undo2,
 } from 'lucide-react-native';
@@ -93,21 +90,28 @@ export default function JathagamScreen() {
   const editChart = (id: string) => router.push({ pathname: '/newchart', params: { id } } as Href);
 
   const rel = RELATION_LABELS[activeInput.relation] || RELATION_LABELS.other;
-  const facts: { icon: IconType; label: string; value: string; sub: string }[] = [
-    { icon: Moon, label: t('ராசி', 'Rasi'), value: L(chart.moonSign.ta, chart.moonSign.en), sub: t('சந்திரன்', 'Moon sign') },
-    { icon: Sparkles, label: t('லக்னம்', 'Lagna'), value: L(chart.ascendant.ta, chart.ascendant.en), sub: t('உதயம்', 'Ascendant') },
-    { icon: Star, label: t('நட்சத்திரம்', 'Star'), value: L(chart.nakshatra.ta, chart.nakshatra.en), sub: t(`பாதம் ${chart.nakshatra.pada}`, `Pada ${chart.nakshatra.pada}`) },
+  const facts: { emoji: string; label: string; value: string; sub: string }[] = [
+    { emoji: '🌙', label: t('ராசி', 'Rasi'), value: L(chart.moonSign.ta, chart.moonSign.en), sub: t('சந்திரன்', 'Moon sign') },
+    { emoji: '✨', label: t('லக்னம்', 'Lagna'), value: L(chart.ascendant.ta, chart.ascendant.en), sub: t('உதயம்', 'Ascendant') },
+    { emoji: '⭐', label: t('நட்சத்திரம்', 'Star'), value: L(chart.nakshatra.ta, chart.nakshatra.en), sub: t(`பாதம் ${chart.nakshatra.pada}`, `Pada ${chart.nakshatra.pada}`) },
   ];
-  const actions: { icon: IconType; ta: string; en: string; subTa: string; subEn: string; route: string; color: string }[] = [
-    { icon: Grid, ta: 'கட்டம்', en: 'Kattam', subTa: 'ராசி & நவாம்சம்', subEn: 'Rasi & Navamsa', route: '/charts', color: theme.accentBlue },
-    { icon: Compass, ta: 'பலகை', en: 'Palagai', subTa: 'கிரகங்களைத் தொடு', subEn: 'Tap planets', route: '/canvas', color: theme.gold },
-    { icon: NotebookText, ta: 'குறிப்புகள்', en: 'Notes', subTa: 'தசை ஆலோசனை', subEn: 'Dasha advice', route: '/notes', color: theme.rose },
+  const actions: { icon: IconType; ta: string; en: string; subTa: string; subEn: string; route: string; tone: 'blue' | 'orange' | 'red' }[] = [
+    { icon: Grid, ta: 'கட்டம்', en: 'Kattam', subTa: 'ராசி & நவாம்சம்', subEn: 'Rasi & Navamsa', route: '/charts', tone: 'blue' },
+    { icon: Compass, ta: 'பலகை', en: 'Palagai', subTa: 'கிரகங்களைத் தொடு', subEn: 'Tap planets', route: '/canvas', tone: 'orange' },
+    { icon: NotebookText, ta: 'குறிப்புகள்', en: 'Notes', subTa: 'தசை ஆலோசனை', subEn: 'Dasha advice', route: '/notes', tone: 'red' },
   ];
 
   const dm = chart.dasha.currentMahadasha;
   const dashaProgress = Math.min(1, Math.max(0, (nowMs - Date.parse(dm.startIso)) / (Date.parse(dm.endIso) - Date.parse(dm.startIso))));
   const yearsLeft = Math.max(0, (Date.parse(dm.endIso) - nowMs) / (365.25 * 864e5)).toFixed(1);
   const placeShort = activeInput.place.split(',')[0];
+  const nextDasha = chart.dasha.mahadashas.find((m) => Date.parse(m.startIso) >= Date.parse(dm.endIso) - 864e5);
+  const yogaCount = chart.yogas.filter((y) => y.present).length;
+  const insights = [
+    { emoji: '💪', text: L(chart.strongest.ta, chart.strongest.en), cap: t('பலமான கிரகம்', 'Strongest') },
+    { emoji: '🔱', text: String(yogaCount), cap: t('யோகங்கள்/தோஷங்கள்', 'Yogas & doshas') },
+    { emoji: '🎯', text: L(chart.weakest.ta, chart.weakest.en), cap: t('கவனம் தேவை', 'Needs care') },
+  ];
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
@@ -210,6 +214,7 @@ export default function JathagamScreen() {
                   <React.Fragment key={f.label}>
                     {i > 0 ? <View style={styles.factSep} /> : null}
                     <View style={styles.fact}>
+                      <Text style={styles.factEmoji}>{f.emoji}</Text>
                       <Text style={styles.factLabel}>{f.label}</Text>
                       <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
                         {f.value}
@@ -220,6 +225,23 @@ export default function JathagamScreen() {
                     </View>
                   </React.Fragment>
                 ))}
+              </View>
+
+              <View style={styles.insightRow}>
+                {insights.map((x) => (
+                  <View key={x.cap} style={styles.insight}>
+                    <Text style={styles.insightTxt} numberOfLines={1}>
+                      {x.emoji} {x.text}
+                    </Text>
+                    <Text style={styles.insightCap} numberOfLines={1}>
+                      {x.cap}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+              <View style={styles.openRow}>
+                <Text style={styles.openTxt}>{t('முழு ஜாதகம் காண', 'Open full Jathagam')}</Text>
+                <ChevronRight size={14} color="#FFE9A8" />
               </View>
             </LinearGradient>
           </PressScale>
@@ -252,6 +274,14 @@ export default function JathagamScreen() {
               <Text style={[styles.yearPct, { color: theme.textPrimary }]}>{Math.round(dashaProgress * 100)}%</Text>
               <Text style={[styles.yearTxt, { color: theme.textMuted }]}>{new Date(dm.endIso).getFullYear()}</Text>
             </View>
+            {nextDasha ? (
+              <View style={[styles.nextRow, { borderTopColor: theme.border }]}>
+                <Text style={[styles.nextTxt, { color: theme.textMuted }]}>
+                  ⏭️ {t('அடுத்த தசை', 'Next dasha')}: <Text style={{ color: theme.textPrimary, fontWeight: '800' }}>{L(nextDasha.lordTa, nextDasha.lordEn)}</Text>
+                </Text>
+                <Text style={[styles.nextTxt, { color: theme.textMuted }]}>{new Date(nextDasha.startIso).getFullYear()}</Text>
+              </View>
+            ) : null}
           </Card>
         </Reveal>
 
@@ -263,9 +293,9 @@ export default function JathagamScreen() {
               <View key={a.route} style={styles.toolCell}>
                 <PressScale onPress={() => router.push(a.route as Href)} scaleTo={0.95}>
                   <Card style={styles.tool}>
-                    <View style={[styles.toolIcon, { backgroundColor: a.color + '22' }]}>
-                      <a.icon size={22} color={a.color} strokeWidth={2.1} />
-                    </View>
+                    <LinearGradient colors={theme.tiles[a.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.toolIcon}>
+                      <a.icon size={22} color="#FFF" strokeWidth={2.2} />
+                    </LinearGradient>
                     <Text style={[styles.toolTitle, { color: theme.textPrimary }]} numberOfLines={1}>
                       {L(a.ta, a.en)}
                     </Text>
@@ -377,6 +407,15 @@ const styles = StyleSheet.create({
   factRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 20, paddingVertical: 14 },
   fact: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 6 },
   factSep: { width: StyleSheet.hairlineWidth, height: 38, backgroundColor: 'rgba(255,255,255,0.3)' },
+  factEmoji: { fontSize: 17, marginBottom: 1 },
+  insightRow: { flexDirection: 'row', gap: 8 },
+  insight: { flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 10, gap: 2 },
+  insightTxt: { color: '#FFF', fontSize: 13, fontWeight: '800' },
+  insightCap: { color: 'rgba(255,255,255,0.65)', fontSize: 10, fontWeight: '700' },
+  openRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: -4 },
+  openTxt: { color: '#FFE9A8', fontSize: 12.5, fontWeight: '800' },
+  nextRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  nextTxt: { fontSize: 12.5, fontWeight: '600' },
   factLabel: { color: 'rgba(255,255,255,0.65)', fontSize: 10.5, fontWeight: '700', letterSpacing: 0.4 },
   factValue: { color: '#FFF', fontSize: 16, fontWeight: '800' },
   factSub: { color: 'rgba(255,255,255,0.6)', fontSize: 10.5, fontWeight: '600' },
