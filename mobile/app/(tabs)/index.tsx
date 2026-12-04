@@ -16,11 +16,13 @@ import {
   Navigation,
   Settings,
   Sparkles,
-  Sunrise,
 } from 'lucide-react-native';
 import { RELATION_LABELS, SavedProfile, TileKey, useVinnoli } from '../../src/context/AppContext';
 import { castBirthChart } from '../../src/vedic/chart';
-import { computePanchangam } from '../../src/vedic/panchangam';
+import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
+import { computeTamilFestivals } from '../../src/vedic/dayDetails';
+import { moonPhaseEmoji, VRATAM_EMOJI, VratamType } from '../../src/components/calendar/meta';
+import { useToday } from '../../src/components/calendar/useToday';
 import { PressScale, Reveal } from '../../src/components/ui';
 import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
 
@@ -32,6 +34,8 @@ interface Tile {
   icon: IconType;
   route: string;
   tone: TileKey;
+  subTa?: string;
+  subEn?: string;
 }
 
 const FEATURED: (Tile & { subTa: string; subEn: string })[] = [
@@ -40,12 +44,12 @@ const FEATURED: (Tile & { subTa: string; subEn: string })[] = [
 ];
 
 const QUICK: Tile[] = [
-  { ta: 'நாட்காட்டி', en: 'Calendar', icon: CalendarDays, route: '/(tabs)/calendar', tone: 'orange' },
-  { ta: 'முகூர்த்தம்', en: 'Muhurtham', icon: CalendarCheck, route: '/muhurtham', tone: 'purple' },
-  { ta: 'பஞ்சாங்கம்', en: 'Almanac', icon: Calendar, route: '/(tabs)/panchangam', tone: 'green' },
-  { ta: 'பலகை', en: 'Palagai', icon: Compass, route: '/canvas', tone: 'sky' },
-  { ta: 'குறிப்புகள்', en: 'Notes', icon: NotebookText, route: '/notes', tone: 'red' },
-  { ta: 'திசைகாட்டி', en: 'Compass', icon: Navigation, route: '/compass', tone: 'violet' },
+  { ta: 'நாட்காட்டி', en: 'Calendar', icon: CalendarDays, route: '/(tabs)/calendar', tone: 'orange', subTa: 'தமிழ் நாட்கள்', subEn: 'Tamil days' },
+  { ta: 'முகூர்த்தம்', en: 'Muhurtham', icon: CalendarCheck, route: '/muhurtham', tone: 'purple', subTa: 'நல்ல நேரம்', subEn: 'Auspicious' },
+  { ta: 'பஞ்சாங்கம்', en: 'Almanac', icon: Calendar, route: '/(tabs)/panchangam', tone: 'green', subTa: 'தினசரி பஞ்சாங்கம்', subEn: 'Daily panchang' },
+  { ta: 'பலகை', en: 'Palagai', icon: Compass, route: '/canvas', tone: 'sky', subTa: 'வரைபலகை', subEn: 'Chart board' },
+  { ta: 'குறிப்புகள்', en: 'Notes', icon: NotebookText, route: '/notes', tone: 'red', subTa: 'தசை குறிப்பு', subEn: 'Dasha notes' },
+  { ta: 'திசைகாட்டி', en: 'Compass', icon: Navigation, route: '/compass', tone: 'violet', subTa: 'வாஸ்து திசை', subEn: 'Direction' },
 ];
 
 export default function HomeScreen() {
@@ -60,16 +64,18 @@ export default function HomeScreen() {
   const [gridW, setGridW] = useState(0);
   const tileW = Math.floor(((gridW || width - pad * 2) - gap * 2) / 3);
 
-  // Today's almanac highlights for the current location
+  // Today's almanac highlights for the current location; recomputed when the date rolls over.
+  const todayStr = useToday();
   const today = useMemo(() => {
-    const d = new Date();
-    const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     try {
-      return computePanchangam(ds, location.lat, location.lng, location.timezone);
+      const p = computePanchangam(todayStr, location.lat, location.lng, location.timezone);
+      const x = getTamilCalendarExtras(todayStr, location.lat, location.lng, location.timezone);
+      const festival = computeTamilFestivals(todayStr, location.lat, location.lng, location.timezone, x)[0];
+      return { p, x, festival };
     } catch {
       return null;
     }
-  }, [location.lat, location.lng, location.timezone]);
+  }, [todayStr, location.lat, location.lng, location.timezone]);
   const greeting = (() => {
     const h = new Date().getHours();
     return h < 12 ? t('காலை வணக்கம்', 'Good morning') : h < 17 ? t('மதிய வணக்கம்', 'Good afternoon') : t('மாலை வணக்கம்', 'Good evening');
@@ -137,24 +143,57 @@ export default function HomeScreen() {
               <LinearGradient colors={skyColors('Su')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.today}>
                 <SkyCardBackground planet="Su" />
                 <View style={styles.todayHead}>
-                  <Sunrise size={16} color="rgba(255,255,255,0.85)" />
-                  <Text style={styles.todayCap}>{t('இன்று', 'TODAY')} · {lang === 'ta' ? today.vara.ta : today.vara.en}</Text>
+                  <Text style={styles.todayCap}>{t('இன்று', 'TODAY')} · {lang === 'ta' ? today.p.vara.ta : today.p.vara.en}</Text>
                   <View style={{ flex: 1 }} />
-                  <ChevronRight size={16} color="rgba(255,255,255,0.85)" />
+                  <Text style={styles.todayMore}>{t('நாட்காட்டி', 'Calendar')}</Text>
+                  <ChevronRight size={15} color="rgba(255,255,255,0.85)" />
+                </View>
+                <View style={styles.todayDateRow}>
+                  <Text style={styles.todayDay}>{Number(todayStr.slice(8))}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.todayMonth} numberOfLines={1}>
+                      {new Date(todayStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                    </Text>
+                    <Text style={styles.todayTamil} numberOfLines={1}>
+                      {today.x.tamilMonthTa} {today.x.tamilDay} · {lang === 'ta' ? today.x.tamilYearTa : today.x.tamilYearEn}
+                    </Text>
+                  </View>
+                  <Text style={styles.todayMoon}>{moonPhaseEmoji(today.p.tithi.index, today.p.tithi.pakshaEn.startsWith('Shukla'))}</Text>
                 </View>
                 <Text style={styles.todayMain} numberOfLines={1}>
-                  {lang === 'ta' ? today.tithi.ta : today.tithi.en} · {lang === 'ta' ? today.nakshatra.ta : today.nakshatra.en}
+                  {lang === 'ta' ? today.p.tithi.ta : today.p.tithi.en} · {lang === 'ta' ? today.p.nakshatra.ta : today.p.nakshatra.en}
                 </Text>
+                {today.x.vratamType || today.festival ? (
+                  <View style={styles.todayBadges}>
+                    {today.x.vratamType ? (
+                      <View style={styles.todayBadge}>
+                        <Text style={styles.todayBadgeTxt}>
+                          {VRATAM_EMOJI[today.x.vratamType as VratamType]} {today.x.vratamTa}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {today.festival ? (
+                      <View style={styles.todayBadge}>
+                        <Text style={styles.todayBadgeTxt} numberOfLines={1}>
+                          🪔 {lang === 'ta' ? today.festival.ta : today.festival.en}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
                 <View style={styles.todayRow}>
                   <View style={styles.todayPill}>
-                    <Text style={styles.todayKey}>{t('ராகு காலம்', 'Rahu Kalam')}</Text>
-                    <Text style={styles.todayVal}>{today.rahuKalam.start} – {today.rahuKalam.end}</Text>
+                    <Text style={styles.todayKey}>🔴 {t('ராகு காலம்', 'Rahu Kalam')}</Text>
+                    <Text style={styles.todayVal}>{today.p.rahuKalam.start} – {today.p.rahuKalam.end}</Text>
                   </View>
                   <View style={styles.todayPill}>
-                    <Text style={styles.todayKey}>{t('அபிஜித்', 'Abhijit')}</Text>
-                    <Text style={styles.todayVal}>{today.abhijit.start} – {today.abhijit.end}</Text>
+                    <Text style={styles.todayKey}>✨ {t('அபிஜித்', 'Abhijit')}</Text>
+                    <Text style={styles.todayVal}>{today.p.abhijit.start} – {today.p.abhijit.end}</Text>
                   </View>
                 </View>
+                <Text style={styles.todaySun}>
+                  🌅 {today.p.sunrise.toUpperCase()}   🌇 {today.p.sunset.toUpperCase()}
+                </Text>
               </LinearGradient>
             </PressScale>
           </Reveal>
@@ -199,9 +238,14 @@ export default function HomeScreen() {
                     <LinearGradient colors={theme.tiles[tile.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.quickIcon}>
                       <tile.icon size={22} color="#FFF" strokeWidth={2.2} />
                     </LinearGradient>
-                    <Text style={[styles.quickLabel, { color: theme.textPrimary }]} numberOfLines={1}>
-                      {t(tile.ta, tile.en)}
-                    </Text>
+                    <View style={{ alignItems: 'center', gap: 1 }}>
+                      <Text style={[styles.quickLabel, { color: theme.textPrimary }]} numberOfLines={1}>
+                        {t(tile.ta, tile.en)}
+                      </Text>
+                      <Text style={[styles.quickSub, { color: theme.textMuted }]} numberOfLines={1}>
+                        {t(tile.subTa ?? '', tile.subEn ?? '')}
+                      </Text>
+                    </View>
                   </View>
                 </PressScale>
               </Reveal>
@@ -322,8 +366,18 @@ const styles = StyleSheet.create({
   locChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7, marginTop: 10, maxWidth: '100%' },
   locLine: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
   today: { borderRadius: 26, padding: 16, gap: 10, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,211,110,0.3)' },
-  todayHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  todayCap: { color: 'rgba(255,255,255,0.82)', fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
+  todayHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  todayMore: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '700' },
+  todayDateRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  todayDay: { color: '#FFF', fontSize: 52, fontWeight: '800', letterSpacing: -2, lineHeight: 56 },
+  todayMonth: { color: '#FFF', fontSize: 15, fontWeight: '800' },
+  todayTamil: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600', marginTop: 2 },
+  todayMoon: { fontSize: 38 },
+  todayBadges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  todayBadge: { backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '100%' },
+  todayBadgeTxt: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
+  todaySun: { color: 'rgba(255,255,255,0.85)', fontSize: 12.5, fontWeight: '700' },
+  todayCap: { color: 'rgba(255,255,255,0.88)', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8 },
   todayMain: { color: '#FFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
   todayRow: { flexDirection: 'row', gap: 8 },
   todayPill: { flex: 1, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 11, gap: 2 },
@@ -338,7 +392,8 @@ const styles = StyleSheet.create({
   featSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '600', marginTop: 1 },
   quick: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 6, gap: 9 },
   quickIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  quickLabel: { fontSize: 12.5, fontWeight: '800' },
+  quickLabel: { fontSize: 13, fontWeight: '800' },
+  quickSub: { fontSize: 10.5, fontWeight: '600' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },

@@ -15,41 +15,12 @@ import { MonthAgenda } from '../../src/components/calendar/MonthAgenda';
 import { ShubhaMuhurtham } from '../../src/components/calendar/ShubhaMuhurtham';
 import { DaySheet } from '../../src/components/calendar/DaySheet';
 import { DayData, MonthCell, VRATAM_META, VratamType, localDateStr, pad } from '../../src/components/calendar/meta';
+import { useToday } from '../../src/components/calendar/useToday';
 
 const FESTIVAL_KEYS = ['pongal', 'diwali|deepavali', 'ganesh|vinayag', 'navratri|navaratri', 'dussehra|vijayadashami|vijaya', 'shivaratri', 'puthandu|tamil new year'];
 const sameFestival = (a: string, b: string) => FESTIVAL_KEYS.some((k) => new RegExp(k, 'i').test(a) && new RegExp(k, 'i').test(b));
 
 const GREG_MONTHS_TA = ['ஜனவரி', 'பிப்ரவரி', 'மார்ச்', 'ஏப்ரல்', 'மே', 'ஜூன்', 'ஜூலை', 'ஆகஸ்ட்', 'செப்டம்பர்', 'அக்டோபர்', 'நவம்பர்', 'டிசம்பர்'];
-
-/** Today's date string that rolls over at local midnight and re-checks whenever the app returns to the foreground. */
-function useToday(): string {
-  const [today, setToday] = useState(() => localDateStr(new Date()));
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const sync = () => setToday(localDateStr(new Date()));
-    const schedule = () => {
-      if (timer) clearTimeout(timer);
-      const n = new Date();
-      const ms = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 2).getTime() - n.getTime();
-      timer = setTimeout(() => {
-        sync();
-        schedule();
-      }, ms);
-    };
-    schedule();
-    const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'active') {
-        sync();
-        schedule();
-      }
-    });
-    return () => {
-      if (timer) clearTimeout(timer);
-      sub.remove();
-    };
-  }, []);
-  return today;
-}
 
 export default function TamilCalendarScreen() {
   const { lang, theme, chart, location, openLocationPicker } = useVinnoli();
