@@ -69,21 +69,28 @@ export function parseIcs(text: string): Holiday[] {
 }
 
 const CACHE_KEY = 'vinnoli_holidays_v1';
-const TTL = 1000 * 60 * 60 * 24 * 7;
+const TTL = 1000 * 60 * 60 * 24; // refresh at most once a day
 let memo: Holiday[] | null = null;
+let memoAt = 0;
 
-/** Fetches India holidays/festivals (cached for a week). Resolves to [] when offline or blocked. */
-export async function loadIndiaHolidays(): Promise<Holiday[]> {
-  if (memo) return memo;
+/**
+ * India holidays/festivals. Served from memory/cache while fresh (under a day old), otherwise re-fetched;
+ * falls back to the last good copy when offline or blocked. Pass `force` to bypass the freshness check.
+ */
+export async function loadIndiaHolidays(force = false): Promise<Holiday[]> {
+  if (memo && !force && Date.now() - memoAt < TTL) return memo;
   try {
     const raw = await AsyncStorage.getItem(CACHE_KEY);
     if (raw) {
       const c = JSON.parse(raw) as { at: number; items: Holiday[] };
-      if (Date.now() - c.at < TTL && c.items.length) {
-        memo = c.items;
-        return memo;
+      if (c.items.length) {
+        if (!force && Date.now() - c.at < TTL) {
+          memo = c.items;
+          memoAt = c.at;
+          return memo;
+        }
+        memo = memo ?? c.items; // stale fallback, refreshed below
       }
-      memo = c.items; // stale fallback, refreshed below
     }
   } catch {
     // ignore
@@ -94,7 +101,8 @@ export async function loadIndiaHolidays(): Promise<Holiday[]> {
       const items = parseIcs(await res.text());
       if (items.length) {
         memo = items;
-        AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), items })).catch(() => {});
+        memoAt = Date.now();
+        AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ at: memoAt, items })).catch(() => {});
       }
     }
   } catch {

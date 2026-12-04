@@ -51,7 +51,7 @@ export function DayGrid({ cells, todayStr, selectedDate, holidayMap, onSelect }:
             <Pressable
               key={cell.dateStr}
               onPress={() => onSelect(cell.dateStr)}
-              style={styles.dayCell}
+              style={({ pressed }) => [styles.dayCell, pressed && { opacity: 0.6 }]}
               accessibilityRole="button"
               accessibilityLabel={`${cell.dateStr}${isToday ? ', today' : ''}`}
             >

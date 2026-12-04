@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, PanResponder, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVinnoli } from '../../src/context/AppContext';
 import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
@@ -21,25 +21,75 @@ const sameFestival = (a: string, b: string) => FESTIVAL_KEYS.some((k) => new Reg
 
 const GREG_MONTHS_TA = ['ஜனவரி', 'பிப்ரவரி', 'மார்ச்', 'ஏப்ரல்', 'மே', 'ஜூன்', 'ஜூலை', 'ஆகஸ்ட்', 'செப்டம்பர்', 'அக்டோபர்', 'நவம்பர்', 'டிசம்பர்'];
 
+/** Today's date string that rolls over at local midnight and re-checks whenever the app returns to the foreground. */
+function useToday(): string {
+  const [today, setToday] = useState(() => localDateStr(new Date()));
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const sync = () => setToday(localDateStr(new Date()));
+    const schedule = () => {
+      if (timer) clearTimeout(timer);
+      const n = new Date();
+      const ms = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 2).getTime() - n.getTime();
+      timer = setTimeout(() => {
+        sync();
+        schedule();
+      }, ms);
+    };
+    schedule();
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') {
+        sync();
+        schedule();
+      }
+    });
+    return () => {
+      if (timer) clearTimeout(timer);
+      sub.remove();
+    };
+  }, []);
+  return today;
+}
+
 export default function TamilCalendarScreen() {
   const { lang, theme, chart, location, openLocationPicker } = useVinnoli();
   const insets = useSafeAreaInsets();
 
-  const now = new Date();
-  const todayStr = localDateStr(now);
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth());
+  const todayStr = useToday();
+  const todayYear = Number(todayStr.slice(0, 4));
+  const todayMonth = Number(todayStr.slice(5, 7)) - 1;
+  const [year, setYear] = useState(todayYear);
+  const [month, setMonth] = useState(todayMonth);
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [holidays, setHolidays] = useState<Holiday[]>([]);
 
+  // Holiday feed: load on open, and re-check (once a day at most) whenever the app comes back to the foreground.
   useEffect(() => {
     let alive = true;
-    loadIndiaHolidays().then((h) => alive && setHolidays(h));
+    const load = () => loadIndiaHolidays().then((h) => alive && setHolidays(h));
+    load();
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && load());
     return () => {
       alive = false;
+      sub.remove();
     };
   }, []);
+
+  // When the date rolls over while viewing today, follow it to the new day.
+  const prevToday = useRef(todayStr);
+  useEffect(() => {
+    if (prevToday.current !== todayStr) {
+      const was = prevToday.current;
+      prevToday.current = todayStr;
+      setSelectedDate((sel) => {
+        if (sel !== was) return sel;
+        setYear(Number(todayStr.slice(0, 4)));
+        setMonth(Number(todayStr.slice(5, 7)) - 1);
+        return todayStr;
+      });
+    }
+  }, [todayStr]);
   const holidayMap = useMemo(() => holidaysByDate(holidays), [holidays]);
 
   const monthCells = useMemo(() => {
@@ -106,11 +156,24 @@ export default function TamilCalendarScreen() {
     setSelectedDate(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-01`);
   };
   const goToday = () => {
-    setYear(now.getFullYear());
-    setMonth(now.getMonth());
+    setYear(todayYear);
+    setMonth(todayMonth);
     setSelectedDate(todayStr);
   };
-  const viewingToday = year === now.getFullYear() && month === now.getMonth() && selectedDate === todayStr;
+  const viewingToday = year === todayYear && month === todayMonth && selectedDate === todayStr;
+
+  // Swipe the month grid sideways to change month.
+  const shiftRef = useRef(shiftMonth);
+  shiftRef.current = shiftMonth;
+  const swipe = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+      onPanResponderRelease: (_, g) => {
+        if (g.dx < -50) shiftRef.current(1);
+        else if (g.dx > 50) shiftRef.current(-1);
+      },
+    })
+  ).current;
 
   /** Step the selected day forward/back (used by the day sheet arrows), following month changes. */
   const shiftDay = (delta: number) => {
@@ -150,7 +213,9 @@ export default function TamilCalendarScreen() {
         </Reveal>
 
         <Reveal key={`${year}-${month}`} distance={8} duration={280}>
+          <View {...swipe.panHandlers}>
           <DayGrid cells={monthCells} todayStr={todayStr} selectedDate={selectedDate} holidayMap={holidayMap} onSelect={openDay} />
+          </View>
         </Reveal>
 
         <Reveal key={`sum-${selectedDate}`} distance={12} duration={320}>
