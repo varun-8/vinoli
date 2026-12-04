@@ -12,8 +12,9 @@ import { isAiEnabled, useAiConfig } from '../services/aiConfig';
 export function AiExportCard() {
   const { theme, t } = useVinnoli();
   const router = useRouter();
-  const { config } = useAiConfig();
+  const { config, loaded } = useAiConfig();
   const inApp = isAiEnabled(config);
+  if (!loaded) return null; // never flash the copy-prompt wording before the saved key is read
   return (
     <PressScale onPress={() => router.push(inApp ? '/ai-chat' : '/ai-prompt')} scaleTo={0.98}>
       <LinearGradient colors={theme.gradientPrimary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>

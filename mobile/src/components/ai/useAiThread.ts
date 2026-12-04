@@ -72,6 +72,16 @@ export function useAiThread(config: AiConfig, sample: (title: string) => string)
     [busy, run, turns]
   );
 
+  /** Stop waiting for the reply; the question stays so it can be retried. */
+  const stop = useCallback(() => {
+    abort.current?.abort();
+    setBusy(false);
+  }, []);
+
+  const retry = useCallback(() => {
+    if (turns.length && turns[turns.length - 1].role === 'user') void run(turns);
+  }, [run, turns]);
+
   const reset = useCallback(() => {
     abort.current?.abort();
     setTurns([]);
@@ -79,5 +89,5 @@ export function useAiThread(config: AiConfig, sample: (title: string) => string)
     setBusy(false);
   }, []);
 
-  return { turns, busy, error, start, ask, reset };
+  return { turns, busy, error, start, ask, reset, stop, retry };
 }

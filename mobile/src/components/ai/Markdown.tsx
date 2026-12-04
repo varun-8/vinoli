@@ -112,7 +112,7 @@ export function Markdown({ text }: { text: string }) {
       </Text>
     );
   }
-  return <View style={{ gap: 9 }}>{out}</View>;
+  return <View style={{ gap: 7 }}>{out}</View>;
 }
 
 function Table({ rows, theme }: { rows: string[][]; theme: Theme }) {
@@ -136,9 +136,9 @@ const styles = StyleSheet.create({
   hBar: { width: 3, height: 16, borderRadius: 2 },
   h1: { fontSize: 17, fontWeight: '800', letterSpacing: -0.3, lineHeight: 24, flex: 1 },
   h2: { fontSize: 15.5, fontWeight: '800', lineHeight: 22, flex: 1 },
-  body: { fontSize: 15, lineHeight: 23 },
+  body: { fontSize: 14.5, lineHeight: 21 },
   basis: { fontSize: 12.5, lineHeight: 18, fontStyle: 'italic' },
-  callout: { borderLeftWidth: 3, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11 },
+  callout: { borderLeftWidth: 3, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 },
   row: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   dot: { width: 5, height: 5, borderRadius: 3, marginTop: 10 },
   num: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginTop: 1 },

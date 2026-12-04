@@ -1,14 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useRouter } from 'expo-router';
-import { ArrowUp, ChevronLeft, Plus, Settings2 } from 'lucide-react-native';
+import { ArrowUp, ChevronLeft, Plus, RotateCcw, Settings2, Square } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
 import { isAiEnabled, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/services/aiConfig';
 import { useAiThread } from '../src/components/ai/useAiThread';
 import { AnswerCard } from '../src/components/ai/AnswerCard';
+import { Thinking } from '../src/components/ai/Thinking';
 import { AiFocus, AiSections, buildChartText, DEFAULT_AI_SECTIONS, requiredSections } from '../src/vedic/exportText';
 import { FullChartResult } from '../src/vedic/chart';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
@@ -112,6 +113,14 @@ export default function AiChatScreen() {
     setTopic(null);
   };
 
+  const phrases = [
+    t('லக்னத்தைப் பார்க்கிறது…', 'Reading your lagna…'),
+    t('பாவ அதிபதிகளை எடைபோடுகிறது…', 'Weighing the house lords…'),
+    t('நடப்பு தசையைப் பார்க்கிறது…', 'Checking the running dasha…'),
+    t('யோகங்களைத் தேடுகிறது…', 'Looking for yogas…'),
+    t('எளிமையாக எழுதுகிறது…', 'Writing it in plain words…'),
+  ];
+
   const subtitle = testing
     ? t('சோதனை முறை · மாதிரி பதில்கள்', 'Test mode · sample replies')
     : live
@@ -157,29 +166,25 @@ export default function AiChatScreen() {
           <Reveal style={{ gap: 18 }}>
             <LinearGradient colors={skyColors('Ju')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.hero}>
               <SkyCardBackground planet="Ju" />
-              <Text style={styles.heroCap}>{t('உங்கள் ஜாதகம்', 'YOUR CHART')}</Text>
-              <Text style={styles.heroName} numberOfLines={1}>
-                {chart.input.name}
-              </Text>
-              <Text style={styles.heroMeta} numberOfLines={1}>
-                {lang === 'ta' ? `${chart.ascendant.ta} லக்னம் · ${chart.moonSign.ta} ராசி · ${chart.nakshatra.ta}` : `${chart.ascendant.en} lagna · ${chart.moonSign.en} moon · ${chart.nakshatra.en}`}
-              </Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.heroName} numberOfLines={1}>
+                  {chart.input.name}
+                </Text>
+                <Text style={styles.heroMeta} numberOfLines={1}>
+                  {lang === 'ta' ? `${chart.ascendant.ta} லக்னம் · ${chart.moonSign.ta} ராசி · ${chart.nakshatra.ta}` : `${chart.ascendant.en} lagna · ${chart.moonSign.en} moon · ${chart.nakshatra.en}`}
+                </Text>
+              </View>
+              <Text style={{ fontSize: 22 }}>🔮</Text>
             </LinearGradient>
-            <View style={{ gap: 4 }}>
-              <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>{t('எதைப் பற்றிய பலன்?', 'Choose a reading')}</Text>
-              <Text style={[styles.emptyText, { color: theme.textMuted }]}>{t('தேர்ந்தெடுத்தால் முழு ஜாதகத் தரவுடன் இங்கேயே பலன் வரும்.', 'Tap a topic and your full chart data is read here, inside the app.')}</Text>
-            </View>
+            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>{t('எதைப் பற்றிய பலன்?', 'Choose a reading')}</Text>
             <View style={styles.grid}>
               {TOPICS.map((tp) => (
                 <View key={tp.id} style={styles.cell}>
                   <PressScale onPress={() => startTopic(tp)} scaleTo={0.96}>
                     <View style={[styles.tile, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
                       <Text style={styles.tileEmoji}>{tp.emoji}</Text>
-                      <Text style={[styles.tileTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                      <Text style={[styles.tileTitle, { color: theme.textPrimary }]} numberOfLines={2}>
                         {title(tp)}
-                      </Text>
-                      <Text style={[styles.tileSub, { color: theme.textMuted }]} numberOfLines={1}>
-                        {lang === 'ta' ? tp.subTa : tp.subEn}
                       </Text>
                     </View>
                   </PressScale>
@@ -209,18 +214,16 @@ export default function AiChatScreen() {
                 </Reveal>
               )
             )}
-            {busy ? (
-              <View style={[styles.answer, { backgroundColor: theme.bgSurface, borderColor: theme.border, gap: 10 }]}>
-                <View style={styles.thinkRow}>
-                  <ActivityIndicator size="small" color={theme.textMuted} />
-                  <Text style={{ color: theme.textMuted, fontSize: 13, fontWeight: '600' }}>{t('ஜாதகத்தை ஆராய்கிறது…', 'Reading your chart…')}</Text>
-                </View>
-                {[0.9, 0.7, 0.8].map((w, i) => (
-                  <View key={i} style={{ height: 10, width: `${w * 100}%`, borderRadius: 5, backgroundColor: theme.bgSubtle }} />
-                ))}
+            {busy ? <Thinking phrases={phrases} /> : null}
+            {error ? (
+              <View style={[styles.errBox, { borderColor: theme.rose }]}>
+                <Text style={[styles.err, { color: theme.rose }]}>{error}</Text>
+                <Pressable onPress={thread.retry} accessibilityRole="button" style={styles.retry}>
+                  <RotateCcw size={14} color={theme.textPrimary} />
+                  <Text style={{ color: theme.textPrimary, fontSize: 13, fontWeight: '800' }}>{t('மீண்டும் முயல்', 'Try again')}</Text>
+                </Pressable>
               </View>
             ) : null}
-            {error ? <Text style={[styles.err, { color: theme.rose }]}>{error}</Text> : null}
             {!busy && turns.length > 0 && turns[turns.length - 1].role === 'assistant' ? (
               <View style={styles.followRow}>
                 {FOLLOW_UPS.map(([ta, en]) => (
@@ -244,15 +247,21 @@ export default function AiChatScreen() {
             placeholderTextColor={theme.textMuted}
             style={[styles.input, { color: theme.textPrimary, backgroundColor: theme.bgSubtle }]}
           />
-          <Pressable
-            onPress={() => send(draft)}
-            disabled={busy || !draft.trim()}
-            accessibilityRole="button"
-            accessibilityLabel={t('அனுப்பு', 'Send')}
-            style={[styles.send, { backgroundColor: theme.textPrimary, opacity: busy || !draft.trim() ? 0.3 : 1 }]}
-          >
-            <ArrowUp size={20} color={theme.bgCanvas} strokeWidth={2.6} />
-          </Pressable>
+          {busy ? (
+            <Pressable onPress={thread.stop} accessibilityRole="button" accessibilityLabel={t('நிறுத்து', 'Stop')} style={[styles.send, { backgroundColor: theme.textPrimary }]}>
+              <Square size={15} color={theme.bgCanvas} fill={theme.bgCanvas} />
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={() => send(draft)}
+              disabled={!draft.trim()}
+              accessibilityRole="button"
+              accessibilityLabel={t('அனுப்பு', 'Send')}
+              style={[styles.send, { backgroundColor: theme.textPrimary, opacity: draft.trim() ? 1 : 0.3 }]}
+            >
+              <ArrowUp size={20} color={theme.bgCanvas} strokeWidth={2.6} />
+            </Pressable>
+          )}
         </View>
       ) : null}
     </KeyboardAvoidingView>
@@ -265,31 +274,29 @@ const styles = StyleSheet.create({
   barBtn: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 17, fontWeight: '800' },
   sub: { fontSize: 12, fontWeight: '600', marginTop: 1 },
-  body: { padding: 16, gap: 14, flexGrow: 1 },
-  hero: { borderRadius: 26, padding: 20, gap: 4, overflow: 'hidden' },
-  heroCap: { color: 'rgba(255,255,255,0.7)', fontSize: 11, fontWeight: '800', letterSpacing: 1 },
-  heroName: { color: '#FFF', fontSize: 24, fontWeight: '800', letterSpacing: -0.5 },
-  heroMeta: { color: 'rgba(255,255,255,0.88)', fontSize: 13, fontWeight: '600', marginTop: 2 },
-  sectionTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.4 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  cell: { width: '48.4%' },
-  tile: { borderWidth: 1, borderRadius: 20, padding: 14, gap: 2, minHeight: 106 },
-  tileEmoji: { fontSize: 26, marginBottom: 6 },
-  tileTitle: { fontSize: 15, fontWeight: '800' },
-  tileSub: { fontSize: 12, fontWeight: '500' },
+  body: { padding: 14, gap: 10, flexGrow: 1 },
+  hero: { borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'hidden' },
+  heroName: { color: '#FFF', fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
+  heroMeta: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '600', marginTop: 1 },
+  sectionTitle: { fontSize: 16, fontWeight: '800', letterSpacing: -0.2, marginTop: 4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  cell: { width: '31.9%' },
+  tile: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 8, paddingVertical: 12, gap: 4, alignItems: 'center', minHeight: 78 },
+  tileEmoji: { fontSize: 22 },
+  tileTitle: { fontSize: 12.5, fontWeight: '800', textAlign: 'center', lineHeight: 16 },
   empty: { borderWidth: 1, borderRadius: 20, padding: 20, gap: 10 },
   emptyTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
   emptyText: { fontSize: 13.5, lineHeight: 20 },
   cta: { minHeight: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   ctaText: { fontSize: 15, fontWeight: '800' },
   topicPill: { alignSelf: 'flex-start', borderRadius: 99, paddingHorizontal: 14, paddingVertical: 8 },
-  userBubble: { alignSelf: 'flex-end', maxWidth: '88%', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12 },
-  answer: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 22, padding: 18 },
-  thinkRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  userBubble: { alignSelf: 'flex-end', maxWidth: '88%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
   err: { fontSize: 13, fontWeight: '600', lineHeight: 19 },
+  errBox: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 8 },
+  retry: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
   followRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  follow: { borderWidth: 1, borderRadius: 99, paddingHorizontal: 14, paddingVertical: 9 },
+  follow: { borderWidth: 1, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: 14, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
-  input: { flex: 1, minHeight: 46, maxHeight: 130, borderRadius: 23, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12, fontSize: 15 },
-  send: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 15 },
+  send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

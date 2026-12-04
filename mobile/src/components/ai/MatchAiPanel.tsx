@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { ArrowUp, RotateCcw, Sparkles } from 'lucide-react-native';
 import { Text, TextInput } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
@@ -7,6 +7,7 @@ import { isAiEnabled, isAiReady, useAiConfig } from '../../services/aiConfig';
 import { MatchAiCard, DOUBTS } from '../MatchAiCard';
 import { AnswerCard } from './AnswerCard';
 import { useAiThread } from './useAiThread';
+import { Thinking } from './Thinking';
 
 const FOLLOW = [
   ['முதல் 5 ஆண்டுகள் எப்படி?', 'How will the first 5 years go?'],
@@ -101,12 +102,21 @@ function Panel({ build, title }: { build: (q: string) => string; title: string }
             )
           )}
           {thread.busy ? (
-            <View style={styles.think}>
-              <ActivityIndicator size="small" color={theme.textMuted} />
-              <Text style={{ color: theme.textMuted, fontSize: 13, fontWeight: '600' }}>{t('ஜாதகங்களை ஆராய்கிறது…', 'Reading both charts…')}</Text>
+            <>
+              <Thinking phrases={[t('இரு ஜாதகங்களையும் படிக்கிறது…', 'Reading both charts…'), t('7ஆம் பாவங்களை ஒப்பிடுகிறது…', 'Comparing the 7th houses…'), t('தசைகளைப் பொருத்துகிறது…', 'Lining up the dashas…'), t('எளிமையாக எழுதுகிறது…', 'Writing it in plain words…')]} />
+              <Pressable onPress={thread.stop} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
+                <Text style={{ color: theme.textMuted, fontSize: 12.5, fontWeight: '700' }}>{t('நிறுத்து', 'Stop')}</Text>
+              </Pressable>
+            </>
+          ) : null}
+          {thread.error ? (
+            <View style={{ gap: 6 }}>
+              <Text style={{ color: theme.rose, fontSize: 13, fontWeight: '600', lineHeight: 19 }}>{thread.error}</Text>
+              <Pressable onPress={thread.retry} accessibilityRole="button">
+                <Text style={{ color: theme.textPrimary, fontSize: 13, fontWeight: '800' }}>{t('மீண்டும் முயல்', 'Try again')}</Text>
+              </Pressable>
             </View>
           ) : null}
-          {thread.error ? <Text style={{ color: theme.rose, fontSize: 13, fontWeight: '600', lineHeight: 19 }}>{thread.error}</Text> : null}
           {!thread.busy && thread.turns[thread.turns.length - 1]?.role === 'assistant' ? (
             <>
               <View style={styles.chips}>
@@ -145,7 +155,7 @@ export function MatchAiSwitch({ build, title }: { build: (q: string) => string; 
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 24, padding: 18, gap: 14 },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, padding: 14, gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   badge: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 15.5, fontWeight: '800', lineHeight: 21 },
@@ -155,7 +165,6 @@ const styles = StyleSheet.create({
   input: { minHeight: 48, maxHeight: 130, borderRadius: 16, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 13, fontSize: 15 },
   cta: { minHeight: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   user: { alignSelf: 'flex-end', maxWidth: '88%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 },
-  think: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   send: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
 });

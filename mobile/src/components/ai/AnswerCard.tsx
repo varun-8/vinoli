@@ -7,7 +7,7 @@ import { useVinnoli } from '../../context/AppContext';
 import { Markdown } from './Markdown';
 
 /** One AI reply, set on a themed card with a small header and a copy action. */
-export function AnswerCard({ text, label, sample }: { text: string; label?: string; sample?: boolean }) {
+export const AnswerCard = React.memo(function AnswerCard({ text, label, sample }: { text: string; label?: string; sample?: boolean }) {
   const { theme, t } = useVinnoli();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -35,12 +35,12 @@ export function AnswerCard({ text, label, sample }: { text: string; label?: stri
       <Markdown text={text} />
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 24, padding: 18, gap: 12 },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, padding: 14, gap: 10 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  badge: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   label: { flex: 1, fontSize: 12, fontWeight: '800', letterSpacing: 0.4 },
   copy: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   rule: { height: StyleSheet.hairlineWidth },

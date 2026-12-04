@@ -14,7 +14,6 @@ import {
   Hourglass,
   Minus,
   Pencil,
-  ScrollText,
   Sparkles,
   Trash2,
   X as XIcon,
@@ -160,10 +159,9 @@ function MatchingLoader({ names, bride, groom }: { names: string[]; bride: strin
 }
 
 /** Circular score gauge that fills and counts up. */
-function ScoreRing({ score, total, color, track }: { score: number; total: number; color: string; track: string }) {
-  const { theme } = useVinnoli();
-  const size = 150;
-  const r = 62;
+function ScoreRing({ score, total, color, track, size = 150, textColor }: { score: number; total: number; color: string; track: string; size?: number; textColor: string }) {
+  const r = size * 0.41;
+  const sw = size * 0.075;
   const circ = 2 * Math.PI * r;
   const prog = useRef(new Animated.Value(0)).current;
   const [shown, setShown] = useState(0);
@@ -181,13 +179,13 @@ function ScoreRing({ score, total, color, track }: { score: number; total: numbe
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={track} strokeWidth={11} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={track} strokeWidth={sw} fill="none" />
         <AnimatedCircle
           cx={size / 2}
           cy={size / 2}
           r={r}
           stroke={color}
-          strokeWidth={11}
+          strokeWidth={sw}
           fill="none"
           strokeLinecap="round"
           strokeDasharray={`${circ} ${circ}`}
@@ -196,8 +194,8 @@ function ScoreRing({ score, total, color, track }: { score: number; total: numbe
       </Svg>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontSize: 38, fontWeight: '800', color: theme.textPrimary, letterSpacing: -1 }}>{text}</Text>
-          <Text style={{ fontSize: 12, fontWeight: '700', color: theme.textMuted }}>/ {total}</Text>
+          <Text style={{ fontSize: size * 0.26, fontWeight: '800', color: textColor, letterSpacing: -1 }}>{text}</Text>
+          <Text style={{ fontSize: Math.max(10, size * 0.08), fontWeight: '700', color: textColor, opacity: 0.7 }}>/ {total}</Text>
         </View>
       </View>
     </View>
@@ -633,65 +631,40 @@ export default function PoruthamScreen() {
           ) : null}
 
           {mainView === 'match' && phase === 'result' && result ? (
-            <View key={runId} style={{ gap: 16 }}>
+            <View key={runId} style={{ gap: 12 }}>
               {/* Verdict */}
               <Reveal distance={18} duration={480}>
                 <LinearGradient colors={result.isMatched ? theme.verdictMatch : theme.verdictCaution} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.verdictCard}>
                   {result.isMatched ? <FloatingHearts color="rgba(255,255,255,0.7)" /> : null}
-                  <View style={styles.coupleRow}>
-                    <View style={styles.coupleSide}>
-                      <View style={styles.coupleAvatar}>
-                        <Text style={styles.avatarGlyph}>♀</Text>
-                      </View>
-                      <Text style={styles.coupleName} numberOfLines={1}>
-                        {bride}
+                  <View style={styles.vTop}>
+                    <ScoreRing size={96} score={result.totalScore} total={10} color="#FFFFFF" track="rgba(255,255,255,0.25)" textColor="#FFFFFF" />
+                    <View style={{ flex: 1, gap: 5 }}>
+                      <Text style={styles.verdictText} numberOfLines={2}>
+                        {t(result.verdictTa, result.verdictEn)}
                       </Text>
-                      <Text style={styles.coupleStar} numberOfLines={1}>
-                        {result.brideNakTa} · {result.brideRasiTa}
+                      <Text style={styles.coupleLine} numberOfLines={1}>
+                        ♀ {bride} · {result.brideNakTa}
                       </Text>
-                    </View>
-                    <Pop delay={300}>
-                      <Heart size={26} color="#FFF" fill="#FFF" />
-                    </Pop>
-                    <View style={styles.coupleSide}>
-                      <View style={styles.coupleAvatar}>
-                        <Text style={styles.avatarGlyph}>♂</Text>
-                      </View>
-                      <Text style={styles.coupleName} numberOfLines={1}>
-                        {groom}
-                      </Text>
-                      <Text style={styles.coupleStar} numberOfLines={1}>
-                        {result.groomNakTa} · {result.groomRasiTa}
+                      <Text style={styles.coupleLine} numberOfLines={1}>
+                        ♂ {groom} · {result.groomNakTa}
                       </Text>
                     </View>
                   </View>
-
-                  <View style={{ alignItems: 'center' }}>
-                    <ScoreRing score={result.totalScore} total={10} color="#FFFFFF" track="rgba(255,255,255,0.25)" />
-                  </View>
-
-                  <Text style={styles.verdictText}>{t(result.verdictTa, result.verdictEn)}</Text>
-
                   <View style={styles.segRow}>
                     {result.items.map((it, i) => (
-                      <Pop key={it.id} delay={500 + i * 70}>
+                      <Pop key={it.id} delay={400 + i * 60}>
                         <View style={[styles.seg, { backgroundColor: it.status === 'match' ? '#FFFFFF' : it.status === 'partial' ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.2)' }]} />
                       </Pop>
                     ))}
                   </View>
-                  <View style={styles.legendRow}>
-                    {([['match', t('உண்டு', 'Match')], ['partial', t('மத்திமம்', 'Partial')], ['mismatch', t('இல்லை', 'Avoid')]] as const).map(([k, label]) => (
-                      <View key={k} style={styles.legendPill}>
-                        <Text style={styles.legendNum}>{counts[k]}</Text>
-                        <Text style={styles.legendTxt}>{label}</Text>
-                      </View>
-                    ))}
-                  </View>
+                  <Text style={styles.legendLine}>
+                    {counts.match} {t('உண்டு', 'match')}  ·  {counts.partial} {t('மத்திமம்', 'partial')}  ·  {counts.mismatch} {t('இல்லை', 'avoid')}
+                  </Text>
                 </LinearGradient>
               </Reveal>
 
               {/* Section tabs */}
-              <View style={styles.tileRow}>
+              <View style={[styles.tileRow, { backgroundColor: theme.bgSubtle }]}>
                 {tiles.map((x) => {
                   const on = tab === x.id;
                   const col = statusColor(x.status);
@@ -701,15 +674,12 @@ export default function PoruthamScreen() {
                       onPress={() => setTab(x.id)}
                       accessibilityRole="tab"
                       accessibilityState={{ selected: on }}
-                      style={({ pressed }) => [styles.tile, pressed && { opacity: 0.7 }, { backgroundColor: on ? statusSoft(x.status) : theme.bgSurface, borderColor: on ? col : theme.border, borderWidth: on ? 2 : 1 }]}
+                      style={[styles.tile, on && { backgroundColor: theme.bgSurface, borderColor: col, borderWidth: 1.5 }]}
                     >
-                      <View style={[styles.tileIcon, { backgroundColor: on ? theme.bgSurface : statusSoft(x.status) }]}>
-                        <Text style={styles.rowEmoji}>{x.emoji}</Text>
-                      </View>
-                      <Text style={{ color: theme.textMuted, fontSize: 10.5, fontWeight: '800' }} numberOfLines={1}>
-                        {lang === 'ta' ? x.ta : x.en}
+                      <Text style={{ color: on ? theme.textPrimary : theme.textMuted, fontSize: 11.5, fontWeight: '800' }} numberOfLines={1}>
+                        {x.emoji} {lang === 'ta' ? x.ta : x.en}
                       </Text>
-                      <Text style={{ color: col, fontSize: 14.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit>
+                      <Text style={{ color: col, fontSize: 13.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit>
                         {x.value}
                       </Text>
                     </Pressable>
@@ -891,21 +861,12 @@ export default function PoruthamScreen() {
                 <MatchAiSwitch title={t('உங்கள் எதிர்கால வாழ்க்கை எப்படி இருக்கும்?', 'How will your life together unfold?')} build={promptFor(result, bride, groom)} />
               </Reveal>
 
-              <Card style={styles.doshaCard}>
-                <View style={styles.rowHead}>
-                  <ScrollText size={16} color={theme.accentBlue} />
-                  <Text style={[styles.formTitle, { color: theme.textPrimary }]}>{t('பாரம்பரிய விதி', 'Traditional rule of thumb')}</Text>
-                </View>
-                <Text style={[styles.doshaTxt, { color: theme.textMuted }]}>
-                  {t(
-                    '10 பொருத்தங்களில் குறைந்தது 6 இருக்க வேண்டும்; ரஜ்ஜு, வேதை இரண்டும் கட்டாயம். 8+ மிகவும் உத்தமம். தேவ–மனித கணம், ராசி நட்பு ஆகியவை அரை மதிப்பெண்.',
-                    'At least 6 of 10 should match, and Rajju & Vedhai are mandatory. 8+ is highly recommended. Deva–Manushya ganam and a friendly-lords Rasi count as half a point.'
-                  )}
-                </Text>
-                <Text style={[styles.doshaTxt, { color: theme.textMuted }]}>
-                  {t('இது வழிகாட்டி மட்டுமே; இறுதி முடிவுக்கு அனுபவமுள்ள ஜோதிடரை அணுகவும்.', 'This is guidance only — consult an experienced astrologer for the final decision.')}
-                </Text>
-              </Card>
+              <Text style={[styles.sectionNote, { color: theme.textMuted }]}>
+                {t(
+                  '10 பொருத்தங்களில் குறைந்தது 6 வேண்டும்; ரஜ்ஜு, வேதை கட்டாயம்; 8+ உத்தமம். இது வழிகாட்டி மட்டுமே — இறுதி முடிவுக்கு அனுபவமுள்ள ஜோதிடரை அணுகவும்.',
+                  'At least 6 of 10 should match; Rajju & Vedhai are mandatory; 8+ is highly recommended. Guidance only — consult an experienced astrologer for the final decision.'
+                )}
+              </Text>
 
               <Pressable onPress={editDetails} style={[styles.editBtn, { borderColor: theme.border, backgroundColor: theme.bgSurface }]} accessibilityRole="button">
                 <Pencil size={15} color={theme.accentBlue} />
@@ -935,62 +896,54 @@ const styles = StyleSheet.create({
   emptyHist: { alignItems: 'center', gap: 8, padding: 26 },
   emptyIcon: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
   histCard: { padding: 0, overflow: 'hidden' },
-  histTop: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
-  histScore: { width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  histTop: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
+  histScore: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   histNames: { fontSize: 16, fontWeight: '800' },
   histActions: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth },
-  histBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 12 },
-  body: { padding: 16, gap: 16 },
+  histBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10 },
+  body: { padding: 16, gap: 12 },
   strip: { gap: 8, paddingVertical: 2 },
   chip: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center' },
-  formCard: { padding: 20, gap: 16, overflow: 'visible' },
-  fieldLabel: { fontSize: 13, fontWeight: '700', marginBottom: -8 },
+  formCard: { padding: 16, gap: 12, overflow: 'visible' },
+  fieldLabel: { fontSize: 12.5, fontWeight: '700', marginBottom: -6 },
   formHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   formTitle: { fontSize: 15, fontWeight: '800' },
   formHint: { fontSize: 11.5, lineHeight: 16 },
   step: { fontSize: 11, fontWeight: '800', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 99, overflow: 'hidden' },
-  input: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, minHeight: 56, fontSize: 16, fontWeight: '700' },
+  input: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, minHeight: 50, fontSize: 15, fontWeight: '700' },
   row2: { flexDirection: 'row', gap: 10 },
-  nextBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 16 },
-  matchBtn: { borderRadius: 18, minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  nextBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 46, borderRadius: 14 },
+  matchBtn: { borderRadius: 16, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   matchBtnText: { fontSize: 16, fontWeight: '800' },
   overline: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 },
-  tileRow: { flexDirection: 'row', gap: 8 },
-  tile: { flex: 1, borderRadius: 18, padding: 10, gap: 4 },
-  tileIcon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  tileRow: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 18 },
+  tile: { flex: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 4, alignItems: 'center', gap: 1, borderWidth: 1.5, borderColor: 'transparent' },
   sectionNote: { fontSize: 12, lineHeight: 18, paddingHorizontal: 2 },
   dashaFlow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dashaLordBox: { flex: 1, borderRadius: 14, padding: 10, gap: 2 },
   dashaCap: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.8 },
   dashaDates: { flexDirection: 'row', justifyContent: 'space-between' },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  verdictCard: { borderRadius: 28, padding: 20, gap: 16, overflow: 'hidden' },
-  coupleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  coupleSide: { flex: 1, alignItems: 'center', gap: 3 },
-  coupleAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
-  avatarGlyph: { color: '#FFF', fontSize: 18, fontWeight: '800' },
-  coupleName: { color: '#FFF', fontSize: 14, fontWeight: '800', maxWidth: '100%' },
-  coupleStar: { color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '600', maxWidth: '100%' },
-  segRow: { flexDirection: 'row', gap: 5, justifyContent: 'center' },
-  seg: { width: 22, height: 6, borderRadius: 3 },
-  legendRow: { flexDirection: 'row', gap: 8, justifyContent: 'center' },
-  legendPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6 },
-  legendNum: { color: '#FFF', fontSize: 13, fontWeight: '800' },
-  legendTxt: { color: 'rgba(255,255,255,0.85)', fontSize: 11.5, fontWeight: '700' },
-  verdictText: { color: '#FFF', fontSize: 18, fontWeight: '800', textAlign: 'center', lineHeight: 25 },
+  verdictCard: { borderRadius: 24, padding: 16, gap: 12, overflow: 'hidden' },
+  vTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  coupleLine: { color: 'rgba(255,255,255,0.88)', fontSize: 12.5, fontWeight: '600' },
+  legendLine: { color: 'rgba(255,255,255,0.8)', fontSize: 11.5, fontWeight: '700', textAlign: 'center' },
+  segRow: { flexDirection: 'row', gap: 4 },
+  seg: { flex: 1, minWidth: 18, height: 5, borderRadius: 3 },
+  verdictText: { color: '#FFF', fontSize: 17, fontWeight: '800', lineHeight: 22 },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 4 },
   listCard: { padding: 0, overflow: 'hidden' },
-  listRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8 },
   listName: { fontSize: 14, fontWeight: '800' },
   listNote: { paddingHorizontal: 16, paddingVertical: 12, borderLeftWidth: 4 },
-  rowEmoji: { fontSize: 18 },
-  gridIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  doshaCard: { padding: 16, gap: 10 },
+  rowEmoji: { fontSize: 16 },
+  gridIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  doshaCard: { padding: 14, gap: 8 },
   doshaIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   doshaMain: { fontSize: 14, fontWeight: '700', lineHeight: 20 },
   sevRow: { flexDirection: 'row', gap: 10 },
-  sevCol: { flex: 1, borderRadius: 16, padding: 12, gap: 8 },
+  sevCol: { flex: 1, borderRadius: 14, padding: 10, gap: 6 },
   doshaTxt: { fontSize: 12, lineHeight: 18 },
   itemNote: { fontSize: 12.5, lineHeight: 18 },
-  editBtn: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', minHeight: 50, borderRadius: 16, borderWidth: 1 },
+  editBtn: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', minHeight: 44, borderRadius: 14, borderWidth: 1 },
 });

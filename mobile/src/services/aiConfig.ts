@@ -95,13 +95,23 @@ export async function askAi(config: AiConfig, system: string, turns: ChatTurn[],
     ? { model, max_tokens: 2048, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], messages: turns }
     : { model, messages: [{ role: 'system', content: system }, ...turns] };
 
+  // Own controller so a stalled request times out, while a caller abort (Stop / new chat) is still told apart.
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 90000);
+  const onAbort = () => ctl.abort();
+  signal?.addEventListener('abort', onAbort);
   let res: Response;
+  let raw: string;
   try {
-    res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal });
+    res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ctl.signal });
+    raw = await res.text();
   } catch {
-    throw new Error('Network error — check your connection and endpoint address.');
+    if (signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
+    throw new Error(ctl.signal.aborted ? 'The AI took too long to answer. Please try again.' : 'Network error — check your connection and endpoint address.');
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
   }
-  const raw = await res.text();
   let json: any = null;
   try {
     json = JSON.parse(raw);
