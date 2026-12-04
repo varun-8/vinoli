@@ -254,9 +254,21 @@ export default function JathagamDetail() {
             </View>
           </Reveal>
         ) : null}
-        {tab === 'planets' ? <PlanetsTab /> : null}
-        {tab === 'dasha' ? <DashaTab /> : null}
-        {tab === 'strengths' ? <StrengthsTab /> : null}
+        {tab === 'planets' ? (
+          <Reveal key="planets" distance={12} duration={340}>
+            <PlanetsTab />
+          </Reveal>
+        ) : null}
+        {tab === 'dasha' ? (
+          <Reveal key="dasha" distance={12} duration={340}>
+            <DashaTab />
+          </Reveal>
+        ) : null}
+        {tab === 'strengths' ? (
+          <Reveal key="strengths" distance={12} duration={340}>
+            <StrengthsTab />
+          </Reveal>
+        ) : null}
       </ScrollView>
     </View>
   );

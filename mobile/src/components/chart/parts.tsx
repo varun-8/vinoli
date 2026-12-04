@@ -1,12 +1,17 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 /** Thin horizontal value bar. */
 export function Bar({ value, max, color, track, height = 8 }: { value: number; max: number; color: string; track: string; height?: number }) {
   const pct = Math.max(0, Math.min(1, max > 0 ? value / max : 0));
+  const p = useRef(new Animated.Value(0)).current;
+  // Fills smoothly on first show and glides whenever the value changes.
+  useEffect(() => {
+    Animated.timing(p, { toValue: pct, duration: 650, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [pct, p]);
   return (
     <View style={[styles.track, { backgroundColor: track, height, borderRadius: height / 2 }]}>
-      <View style={{ width: `${pct * 100}%`, height, borderRadius: height / 2, backgroundColor: color }} />
+      <Animated.View style={{ width: p.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }), height, borderRadius: height / 2, backgroundColor: color }} />
     </View>
   );
 }

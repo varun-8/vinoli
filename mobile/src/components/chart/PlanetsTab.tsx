@@ -46,7 +46,7 @@ export function PlanetsTab() {
           const isLagna = p.id === 'La';
           const retro = p.retrograde && !isLagna && p.id !== 'Ra' && p.id !== 'Ke';
           return (
-            <View key={p.id} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
+            <Reveal key={p.id} delay={Math.min(i, 9) * 45} distance={10} duration={320} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
               <Text style={[styles.glyph, { color: p.color }]}>{L(p.taShort, p.id)}</Text>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={[styles.name, { color: theme.textPrimary }]} numberOfLines={1}>
@@ -70,7 +70,7 @@ export function PlanetsTab() {
                   {isLagna ? t('லக்னம்', 'Ascendant') : L(p.dignityTa, p.dignity)}
                 </Text>
               </View>
-            </View>
+            </Reveal>
           );
         })}
       </Card>

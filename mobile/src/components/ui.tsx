@@ -340,13 +340,22 @@ export function TabStrip<T extends string>({
                 {Icon ? <Icon size={small ? 14 : 16} color={on ? theme.accentBlue : theme.textMuted} strokeWidth={on ? 2.4 : 2} /> : null}
                 <Text style={{ color: on ? theme.accentBlue : theme.textMuted, fontSize: small ? 13 : 14, fontWeight: on ? '800' : '600' }}>{tb.label}</Text>
               </View>
-              <View style={[tabStyles.bar, { backgroundColor: on ? theme.accentBlue : 'transparent' }]} />
+              <TabBar on={on} color={theme.accentBlue} />
             </Pressable>
           );
         })}
       </ScrollView>
     </View>
   );
+}
+
+/** Underline that grows out from the centre when its tab becomes active. */
+function TabBar({ on, color }: { on: boolean; color: string }) {
+  const v = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(v, { toValue: on ? 1 : 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [on, v]);
+  return <Animated.View style={[tabStyles.bar, { backgroundColor: color, opacity: v, transform: [{ scaleX: v.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }] }]} />;
 }
 
 const tabStyles = StyleSheet.create({

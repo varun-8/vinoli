@@ -4,7 +4,7 @@ import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
 import { GRAHAS, RASIS } from '../../vedic/constants';
 import { computeBhavaBala, computeShadbala, computeVimshopaka, SEVEN, VimshopakaScheme, VIMSHOPAKA_WEIGHTS } from '../../vedic/strengthMetrics';
-import { Card, TabStrip } from '../ui';
+import { Card, Reveal, TabStrip } from '../ui';
 import { Bar } from './parts';
 
 type Sub = 'shubatvam' | 'shadbala' | 'bhava' | 'vimshopaka' | 'ashtakavarga';
@@ -278,11 +278,13 @@ export function StrengthsTab() {
   return (
     <View style={{ gap: 14 }}>
       <TabStrip<Sub> small value={sub} onChange={setSub} tabs={subs.map((x) => ({ id: x.id, label: L(x.ta, x.en) }))} />
-      {sub === 'shubatvam' ? shubatvam : null}
-      {sub === 'shadbala' ? shadbala : null}
-      {sub === 'bhava' ? bhavaView : null}
-      {sub === 'vimshopaka' ? vimshopaka : null}
-      {sub === 'ashtakavarga' ? avView : null}
+      <Reveal key={sub} distance={10} duration={300}>
+        {sub === 'shubatvam' ? shubatvam : null}
+        {sub === 'shadbala' ? shadbala : null}
+        {sub === 'bhava' ? bhavaView : null}
+        {sub === 'vimshopaka' ? vimshopaka : null}
+        {sub === 'ashtakavarga' ? avView : null}
+      </Reveal>
     </View>
   );
 }
