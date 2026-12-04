@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, MapPin } from 'lucide-react-native';
 import { Text } from '../AppText';
+import { SkyCardBackground, skyColors } from '../jathagam/SkyCardBackground';
 import { useVinnoli } from '../../context/AppContext';
 
 interface Props {
@@ -20,12 +21,10 @@ interface Props {
 
 /** Month header card: location chip, Today button, month navigation and Tamil month / year labels. */
 export function CalendarHeader(p: Props) {
-  const { theme, t } = useVinnoli();
+  const { t } = useVinnoli();
   return (
-    <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
-      <Text pointerEvents="none" style={styles.watermark}>
-        {p.watermark}
-      </Text>
+    <LinearGradient colors={skyColors('Mo')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.card}>
+      <SkyCardBackground planet="Mo" />
       <View style={styles.top}>
         <Pressable
           onPress={p.onPickLocation}
@@ -74,7 +73,6 @@ export function CalendarHeader(p: Props) {
 
 const styles = StyleSheet.create({
   card: { borderRadius: 26, padding: 14, gap: 12, overflow: 'hidden' },
-  watermark: { position: 'absolute', right: -6, bottom: -34, fontSize: 130, fontWeight: '800', color: 'rgba(255,255,255,0.08)' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   loc: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 99, paddingHorizontal: 12, minHeight: 36, maxWidth: '62%' },
   locText: { color: '#FFF', fontSize: 12, fontWeight: '700', flexShrink: 1 },

@@ -17,7 +17,8 @@ import {
 import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
 import { Reveal } from '../ui';
-import { DayData, moonPhaseEmoji, VRATAM_EMOJI, VratamType } from './meta';
+import { SkyCardBackground, skyColors } from '../jathagam/SkyCardBackground';
+import { DayData, VRATAM_EMOJI, VratamType } from './meta';
 import { SHUBHA_ACTIVITIES, useRatingMeta } from './ShubhaMuhurtham';
 import { findMuhurthamDays, MUHURTHAM_RULES } from '../../vedic/muhurtham';
 
@@ -148,10 +149,8 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
             <View style={styles.grabArea}>
               <View style={[styles.grabber, { backgroundColor: theme.border }]} />
             </View>
-            <LinearGradient colors={theme.gradientPrimary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sheetHead}>
-              <Text pointerEvents="none" style={styles.headMoon}>
-                {moonPhaseEmoji(p.tithi.index, p.tithi.pakshaEn.startsWith('Shukla'))}
-              </Text>
+            <LinearGradient colors={skyColors(p.vara.lord)} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.sheetHead}>
+              <SkyCardBackground planet={p.vara.lord} />
               <View style={styles.headTop}>
                 <Pressable onPress={() => onShift?.(-1)} hitSlop={10} style={styles.headBtn} accessibilityRole="button" accessibilityLabel={t('முந்தைய நாள்', 'Previous day')}>
                   <ChevronLeft size={20} color="#FFF" />
@@ -408,7 +407,6 @@ const styles = StyleSheet.create({
   grabArea: { alignItems: 'center', paddingTop: 10, paddingBottom: 6 },
   grabber: { width: 44, height: 5, borderRadius: 3 },
   sheetHead: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: 18, gap: 8, overflow: 'hidden' },
-  headMoon: { position: 'absolute', right: -10, bottom: -26, fontSize: 120, opacity: 0.16 },
   headTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   headBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
   headMain: { flexDirection: 'row', alignItems: 'center', gap: 14 },

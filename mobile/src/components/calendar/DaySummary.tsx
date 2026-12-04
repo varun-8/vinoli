@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronRight } from 'lucide-react-native';
 import { Text } from '../AppText';
+import { SkyCardBackground, skyColors } from '../jathagam/SkyCardBackground';
 import { useVinnoli } from '../../context/AppContext';
 import { DayData, moonPhaseEmoji, VRATAM_EMOJI, VratamType } from './meta';
 
@@ -26,7 +27,7 @@ function Tile({ emoji, label, value, sub }: { emoji: string; label: string; valu
 
 /** Compact summary of the selected day shown under the month grid. Tapping opens the full sheet. */
 export function DaySummary({ day, onPress }: { day: DayData; onPress: () => void }) {
-  const { lang, theme, t } = useVinnoli();
+  const { lang, t } = useVinnoli();
   const { panchangam: p, extras, holidays, meta, dateStr, details: dt } = day;
   const till = (u: string) => `${t('வரை', 'till')} ${u.toUpperCase()}`;
 
@@ -46,10 +47,8 @@ export function DaySummary({ day, onPress }: { day: DayData; onPress: () => void
 
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={t('நாள் விவரம்', 'Day details')}>
-      <LinearGradient colors={theme.gradientPrimary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
-        <Text pointerEvents="none" style={styles.watermark}>
-          {phase}
-        </Text>
+      <LinearGradient colors={skyColors(p.vara.lord)} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.card}>
+        <SkyCardBackground planet={p.vara.lord} />
         <View style={styles.top}>
           <View style={{ flex: 1 }}>
             <Text style={styles.eyebrow}>
@@ -132,7 +131,6 @@ export function DaySummary({ day, onPress }: { day: DayData; onPress: () => void
 
 const styles = StyleSheet.create({
   card: { borderRadius: 28, padding: 18, gap: 14, overflow: 'hidden' },
-  watermark: { position: 'absolute', right: -14, bottom: -22, fontSize: 130, opacity: 0.12 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   eyebrow: { color: 'rgba(255,255,255,0.92)', fontSize: 14, fontWeight: '700' },
   year: { color: '#FFF', fontSize: 23, fontWeight: '800', marginTop: 2 },
