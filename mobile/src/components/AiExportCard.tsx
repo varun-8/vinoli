@@ -6,24 +6,29 @@ import { ChevronRight, MessageSquareText } from 'lucide-react-native';
 import { Text } from './AppText';
 import { useVinnoli } from '../context/AppContext';
 import { PressScale } from './ui';
+import { isAiEnabled, useAiConfig } from '../services/aiConfig';
 
 /** Entry card on the Jathagam tab that opens the full AI-prompt builder screen. */
 export function AiExportCard() {
   const { theme, t } = useVinnoli();
   const router = useRouter();
+  const { config } = useAiConfig();
+  const inApp = isAiEnabled(config);
   return (
-    <PressScale onPress={() => router.push('/ai-prompt')} scaleTo={0.98}>
+    <PressScale onPress={() => router.push(inApp ? '/ai-chat' : '/ai-prompt')} scaleTo={0.98}>
       <LinearGradient colors={theme.gradientPrimary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
         <View style={styles.icon}>
           <MessageSquareText size={22} color="#FFF" />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{t('AI ஜோதிட ப்ராம்ப்ட்', 'AI Astrology Prompt')}</Text>
+          <Text style={styles.title}>{inApp ? t('AI ஜோதிடம்', 'AI Jyotish') : t('AI ஜோதிட ப்ராம்ப்ட்', 'AI Astrology Prompt')}</Text>
           <Text style={styles.sub}>
-            {t(
-              'முழு ஜாதகம் + கோசாரம் + தோஷம் + பரிகாரம் — ஒரே உரையாக நகலெடு',
-              'Full chart + transits + doshas + remedies, copied as one prompt'
-            )}
+            {inApp
+              ? t('தொழில், திருமணம், தசை… பலன்களை ஆப்பிலேயே பெறுங்கள்', 'Career, marriage, dasha… get your predictions right inside the app')
+              : t(
+                  'முழு ஜாதகம் + கோசாரம் + தோஷம் + பரிகாரம் — ஒரே உரையாக நகலெடு',
+                  'Full chart + transits + doshas + remedies, copied as one prompt'
+                )}
           </Text>
         </View>
         <ChevronRight size={20} color="#FFF" />

@@ -4,33 +4,16 @@ import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Href, useRouter } from 'expo-router';
+import { Href, Redirect, useRouter } from 'expo-router';
 import { Check, ChevronLeft, ChevronRight, Copy, Share2 } from 'lucide-react-native';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
-import { isAiReady, useAiConfig } from '../src/services/aiConfig';
+import { isAiEnabled, isAiReady, useAiConfig } from '../src/services/aiConfig';
 import { useVinnoli } from '../src/context/AppContext';
 import { castBirthChart, FullChartResult } from '../src/vedic/chart';
 import { AiFocus, AiReplyLang, AiSections, buildChartText, DEFAULT_AI_SECTIONS, requiredSections } from '../src/vedic/exportText';
 import { Card, Reveal } from '../src/components/ui';
+import { TOPICS } from '../src/components/ai/topics';
 
-type TileKey = keyof ReturnType<typeof useVinnoli>['theme']['tiles'];
-
-const TOPICS: { id: AiFocus; emoji: string; tone: TileKey; ta: string; en: string; subTa: string; subEn: string }[] = [
-  { id: 'general', emoji: '✨', tone: 'violet', ta: 'பொது பலன்', en: 'Overall', subTa: 'குணம், வாழ்க்கை', subEn: 'Life themes' },
-  { id: 'career', emoji: '💼', tone: 'blue', ta: 'தொழில்', en: 'Career', subTa: 'வேலை, உயர்வு', subEn: 'Job & growth' },
-  { id: 'business', emoji: '🏪', tone: 'orange', ta: 'வியாபாரம்', en: 'Business', subTa: 'சொந்தத் தொழில்', subEn: 'Self-employment' },
-  { id: 'finance', emoji: '💰', tone: 'green', ta: 'பணம்', en: 'Wealth', subTa: 'வருமானம், கடன்', subEn: 'Money & debts' },
-  { id: 'marriage', emoji: '💍', tone: 'pink', ta: 'திருமணம்', en: 'Marriage', subTa: 'துணை, காலம்', subEn: 'Spouse & timing' },
-  { id: 'children', emoji: '👶', tone: 'sky', ta: 'குழந்தைகள்', en: 'Children', subTa: 'புத்திர பாக்கியம்', subEn: 'Progeny' },
-  { id: 'family', emoji: '👨‍👩‍👧', tone: 'cyan', ta: 'குடும்பம்', en: 'Family', subTa: 'பெற்றோர், உடன்பிறப்பு', subEn: 'Parents & siblings' },
-  { id: 'health', emoji: '🩺', tone: 'red', ta: 'ஆரோக்கியம்', en: 'Health', subTa: 'உடல் நலம்', subEn: 'Weak areas' },
-  { id: 'education', emoji: '🎓', tone: 'purple', ta: 'கல்வி', en: 'Education', subTa: 'படிப்பு, தேர்வு', subEn: 'Studies & exams' },
-  { id: 'property', emoji: '🏠', tone: 'green', ta: 'சொத்து & வீடு', en: 'Property', subTa: 'நிலம், வாகனம்', subEn: 'Home & vehicle' },
-  { id: 'foreign', emoji: '✈️', tone: 'cyan', ta: 'வெளிநாடு', en: 'Foreign', subTa: 'பயணம், குடியேற்றம்', subEn: 'Travel & settle' },
-  { id: 'legal', emoji: '⚖️', tone: 'red', ta: 'வழக்கு & எதிரி', en: 'Legal & enemies', subTa: 'தகராறு, விபத்து', subEn: 'Disputes & risks' },
-  { id: 'spiritual', emoji: '🪷', tone: 'violet', ta: 'ஆன்மீகம்', en: 'Spiritual', subTa: 'தெய்வம், பரிகாரம்', subEn: 'Deity & practice' },
-  { id: 'timing', emoji: '🔮', tone: 'orange', ta: '5 ஆண்டு கணிப்பு', en: '5-year forecast', subTa: 'தசை & கோசாரம்', subEn: 'Dasha & transits' },
-];
 
 const SECTION_ROWS: { key: keyof AiSections; emoji: string; ta: string; en: string; subTa: string; subEn: string; hot?: boolean }[] = [
   { key: 'birthPanchangam', emoji: '🗓️', ta: 'பிறந்த நாள் பஞ்சாங்கம்', en: 'Birth panchangam', subTa: 'திதி, யோகம், கரணம், தமிழ் தேதி', subEn: 'Tithi, yoga, karana, Tamil date', hot: true },
@@ -59,7 +42,7 @@ const STEPS = [
   { ta: 'நகலெடு', en: 'Copy', emoji: '📋' },
 ] as const;
 
-export default function AiPromptScreen() {
+function AiPromptScreen() {
   const { theme, t, lang, chart, location, savedProfiles, activeInput, ayanamsa } = useVinnoli();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -503,3 +486,11 @@ const styles = StyleSheet.create({
   mainText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
   sideBtn: { width: 52, height: 52, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });
+
+/** With an AI key (or testing mode) the in-app assistant replaces this copy-and-paste builder. */
+export default function AiPromptRoute() {
+  const { config, loaded } = useAiConfig();
+  if (!loaded) return null;
+  if (isAiEnabled(config)) return <Redirect href="/ai-chat" />;
+  return <AiPromptScreen />;
+}

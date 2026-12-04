@@ -8,7 +8,7 @@ import { Bot, Calculator, Check, ChevronDown, ChevronLeft, ChevronRight, Info, M
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
 import { Reveal, Segmented } from '../src/components/ui';
 import { AYANAMSA_OPTIONS } from '../src/services/ayanamsa';
-import { AiConfig, AiProvider, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/services/aiConfig';
+import { AiConfig, AiProvider, isAiEnabled, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/services/aiConfig';
 import { ensureResourcesInstalled, getResourceStatus, InstalledResourceState } from '../src/services/resources';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
@@ -128,6 +128,13 @@ function AiSettings() {
       <Text style={[styles.hint, { color: theme.textMuted }]}>
         {t('key இந்தச் சாதனத்தின் பாதுகாப்பான சேமிப்பில் இருக்கும்; நீங்கள் தேர்ந்த சேவைக்கு மட்டுமே அனுப்பப்படும். கேள்விகளுடன் உங்கள் ஜாதக விவரங்களும் செல்லும்.', 'The key is kept in this device’s secure storage and is sent only to the service you chose. Your chart data goes along with each question.')}
       </Text>
+      <View style={[styles.testRow, { borderColor: theme.border }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.lineLabel, { color: theme.textPrimary }]}>{t('சோதனை முறை', 'Testing mode')}</Text>
+          <Text style={[styles.hint, { color: theme.textMuted }]}>{t('API key இல்லாமலே AI திரையைப் பார்க்கலாம்; மாதிரி பதில்கள் மட்டும் வரும், எதுவும் அனுப்பப்படாது.', 'See the in-app AI without a key. Replies are built-in samples and nothing is sent anywhere.')}</Text>
+        </View>
+        <Switch value={config.testMode} onValueChange={(v) => void save({ ...config, testMode: v })} trackColor={{ true: theme.textPrimary, false: theme.bgSubtle }} />
+      </View>
       <View style={styles.btnRow}>
         <Pressable
           onPress={async () => {
@@ -141,9 +148,9 @@ function AiSettings() {
         </Pressable>
         <Pressable
           onPress={() => router.push('/ai-chat' as Href)}
-          disabled={!isAiReady(config)}
+          disabled={!isAiEnabled(config)}
           accessibilityRole="button"
-          style={[styles.btn, { borderWidth: 1, borderColor: theme.border, opacity: isAiReady(config) ? 1 : 0.4 }]}
+          style={[styles.btn, { borderWidth: 1, borderColor: theme.border, opacity: isAiEnabled(config) ? 1 : 0.4 }]}
         >
           <Text style={[styles.btnText, { color: theme.textPrimary }]}>{t('AI-யிடம் கேள்', 'Try chat')}</Text>
         </Pressable>
@@ -269,7 +276,7 @@ export default function SettingsScreen() {
             </Text>
           </Section>
 
-          <Section icon={Bot} title={t('AI உதவியாளர்', 'AI assistant')} summary={isAiReady(config) ? PROVIDER_DEFAULTS[config.provider].label : t('அமைக்கவில்லை', 'Not set')} open={openId === 'ai'} onToggle={() => toggle('ai')}>
+          <Section icon={Bot} title={t('AI உதவியாளர்', 'AI assistant')} summary={isAiReady(config) ? PROVIDER_DEFAULTS[config.provider].label : config.testMode ? t('சோதனை', 'Test mode') : t('அமைக்கவில்லை', 'Not set')} open={openId === 'ai'} onToggle={() => toggle('ai')}>
             <AiSettings />
           </Section>
 
@@ -318,6 +325,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: 12, lineHeight: 18 },
   fieldLabel: { fontSize: 12.5, fontWeight: '700' },
   input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, minHeight: 50, fontSize: 15, fontWeight: '600' },
+  testRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 16, padding: 14 },
   btnRow: { flexDirection: 'row', gap: 10 },
   btn: { flex: 1, minHeight: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   btnText: { fontSize: 15, fontWeight: '800' },

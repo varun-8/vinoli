@@ -10,6 +10,8 @@ export interface AiConfig {
   model: string;
   /** Base URL of an OpenAI-compatible endpoint (used by 'openai' and 'custom'). */
   endpoint: string;
+  /** Show and use the in-app assistant without a key; replies are a built-in sample, nothing is sent. */
+  testMode: boolean;
 }
 
 export const PROVIDER_DEFAULTS: Record<AiProvider, { model: string; endpoint: string; label: string }> = {
@@ -18,7 +20,7 @@ export const PROVIDER_DEFAULTS: Record<AiProvider, { model: string; endpoint: st
   custom: { model: '', endpoint: '', label: 'Custom endpoint' },
 };
 
-export const EMPTY_AI_CONFIG: AiConfig = { provider: 'anthropic', apiKey: '', model: '', endpoint: '' };
+export const EMPTY_AI_CONFIG: AiConfig = { provider: 'anthropic', apiKey: '', model: '', endpoint: '', testMode: false };
 
 const KEY_SECRET = 'vinnoli_ai_key';
 const KEY_META = 'vinnoli_ai_meta';
@@ -43,6 +45,9 @@ export async function saveAiConfig(c: AiConfig): Promise<void> {
 
 /** A custom endpoint may be open (no key); the hosted providers need one. */
 export const isAiReady = (c: AiConfig) => (c.provider === 'custom' ? c.endpoint.trim().length > 0 : c.apiKey.trim().length > 0);
+
+/** The in-app assistant is available with a key, or in testing mode. */
+export const isAiEnabled = (c: AiConfig) => isAiReady(c) || c.testMode;
 
 export function useAiConfig() {
   const [config, setConfig] = useState<AiConfig>(EMPTY_AI_CONFIG);
