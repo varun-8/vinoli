@@ -141,9 +141,9 @@ function AiSettings() {
         </Pressable>
         <Pressable
           onPress={() => router.push('/ai-chat' as Href)}
-          disabled={!isAiReady(draft) || !saved}
+          disabled={!isAiReady(config)}
           accessibilityRole="button"
-          style={[styles.btn, { borderWidth: 1, borderColor: theme.border, opacity: isAiReady(draft) && saved ? 1 : 0.4 }]}
+          style={[styles.btn, { borderWidth: 1, borderColor: theme.border, opacity: isAiReady(config) ? 1 : 0.4 }]}
         >
           <Text style={[styles.btnText, { color: theme.textPrimary }]}>{t('AI-யிடம் கேள்', 'Try chat')}</Text>
         </Pressable>

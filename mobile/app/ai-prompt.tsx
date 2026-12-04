@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useRouter } from 'expo-router';
 import { Check, ChevronLeft, ChevronRight, Copy, Share2 } from 'lucide-react-native';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
+import { isAiReady, useAiConfig } from '../src/services/aiConfig';
 import { useVinnoli } from '../src/context/AppContext';
 import { castBirthChart, FullChartResult } from '../src/vedic/chart';
 import { AiFocus, AiReplyLang, AiSections, buildChartText, DEFAULT_AI_SECTIONS, requiredSections } from '../src/vedic/exportText';
@@ -62,6 +63,8 @@ export default function AiPromptScreen() {
   const { theme, t, lang, chart, location, savedProfiles, activeInput, ayanamsa } = useVinnoli();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { config: aiConfig } = useAiConfig();
+  const aiReady = isAiReady(aiConfig);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   // This section's own accent (violet) so it reads as a distinct area of the app.
@@ -378,11 +381,11 @@ export default function AiPromptScreen() {
                   ))}
                 </View>
               </LinearGradient>
-              <Pressable onPress={() => router.push('/ai-chat' as Href)} accessibilityRole="button" style={[styles.askNow, { borderColor: theme.border, backgroundColor: theme.bgSurface }]}>
-                <Text style={{ fontSize: 20 }}>💬</Text>
+              <Pressable onPress={() => router.push((aiReady ? '/ai-chat' : '/settings') as Href)} accessibilityRole="button" accessibilityState={{ disabled: !aiReady }} style={[styles.askNow, { borderColor: theme.border, backgroundColor: theme.bgSurface, opacity: aiReady ? 1 : 0.55 }]}>
+                <Text style={{ fontSize: 20 }}>{aiReady ? '💬' : '🔒'}</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800' }}>{t('நேரடியாக AI-யிடம் கேள்', 'Ask an AI directly')}</Text>
-                  <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 1 }}>{t('உங்கள் API key / சர்வர் மூலம் — அமைப்புகளில் சேர்க்கவும்', 'Using your own API key or endpoint — set it in Settings')}</Text>
+                  <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 1 }}>{aiReady ? t('உங்கள் API key / சர்வர் மூலம்', 'Using your own API key or endpoint') : t('அமைப்புகளில் API key-ஐச் சேமித்தால் செயல்படும்', 'Save an API key in Settings to enable')}</Text>
                 </View>
                 <ChevronRight size={18} color={theme.textMuted} />
               </Pressable>
