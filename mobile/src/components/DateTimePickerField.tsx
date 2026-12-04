@@ -9,9 +9,10 @@ interface DatePickerProps {
   label: string;
   value: string; // YYYY-MM-DD
   onChange: (dateStr: string) => void;
+  large?: boolean;
 }
 
-export function DatePickerField({ label, value, onChange }: DatePickerProps) {
+export function DatePickerField({ label, value, onChange, large }: DatePickerProps) {
   const { theme, lang } = useVinnoli();
   const [show, setShow] = useState(false);
 
@@ -33,10 +34,10 @@ export function DatePickerField({ label, value, onChange }: DatePickerProps) {
 
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.label, { color: theme.textMuted }]}>{label}</Text>
+      <Text style={[styles.label, large && styles.labelL, { color: theme.textMuted }]}>{label}</Text>
       {Platform.OS === 'web' ? (
-        <View style={[styles.btn, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]}>
-          <Calendar size={15} color={theme.accentBlue} />
+        <View style={[styles.btn, large && styles.btnL, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]}>
+          <Calendar size={large ? 19 : 15} color={theme.accentBlue} />
           {React.createElement('input', {
             type: 'date',
             value,
@@ -56,10 +57,10 @@ export function DatePickerField({ label, value, onChange }: DatePickerProps) {
         <>
           <Pressable
             onPress={() => setShow((prev) => !prev)}
-            style={[styles.btn, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]}
+            style={[styles.btn, large && styles.btnL, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]}
           >
-            <Calendar size={15} color={theme.accentBlue} />
-            <Text style={[styles.valText, { color: theme.textPrimary }]}>
+            <Calendar size={large ? 19 : 15} color={theme.accentBlue} />
+            <Text style={[styles.valText, large && styles.valTextL, { color: theme.textPrimary }]}>
               {lang === 'ta'
                 ? `${String(parsedDate.getDate()).padStart(2, '0')} ${['ஜன', 'பிப்', 'மார்', 'ஏப்', 'மே', 'ஜூன்', 'ஜூலை', 'ஆக', 'செப்', 'அக்', 'நவ', 'டிச'][parsedDate.getMonth()]} ${parsedDate.getFullYear()}`
                 : parsedDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
@@ -84,9 +85,10 @@ interface TimePickerProps {
   label: string;
   value: string; // HH:MM (24h)
   onChange: (timeStr: string) => void;
+  large?: boolean;
 }
 
-export function TimePickerField({ label, value, onChange }: TimePickerProps) {
+export function TimePickerField({ label, value, onChange, large }: TimePickerProps) {
   const { theme } = useVinnoli();
   const [show, setShow] = useState(false);
 
@@ -114,10 +116,10 @@ export function TimePickerField({ label, value, onChange }: TimePickerProps) {
 
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.label, { color: theme.textMuted }]}>{label}</Text>
+      <Text style={[styles.label, large && styles.labelL, { color: theme.textMuted }]}>{label}</Text>
       {Platform.OS === 'web' ? (
-        <View style={[styles.btn, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]}>
-          <Clock size={15} color={theme.accentBlue} />
+        <View style={[styles.btn, large && styles.btnL, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]}>
+          <Clock size={large ? 19 : 15} color={theme.accentBlue} />
           {React.createElement('input', {
             type: 'time',
             value,
@@ -137,10 +139,10 @@ export function TimePickerField({ label, value, onChange }: TimePickerProps) {
         <>
           <Pressable
             onPress={() => setShow((prev) => !prev)}
-            style={[styles.btn, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]}
+            style={[styles.btn, large && styles.btnL, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]}
           >
-            <Clock size={15} color={theme.accentBlue} />
-            <Text style={[styles.valText, { color: theme.textPrimary }]}>{formatted12h}</Text>
+            <Clock size={large ? 19 : 15} color={theme.accentBlue} />
+            <Text style={[styles.valText, large && styles.valTextL, { color: theme.textPrimary }]}>{formatted12h}</Text>
           </Pressable>
           {show && (
             <DateTimePicker
@@ -170,4 +172,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   valText: { fontSize: 13, fontWeight: '600' },
+  labelL: { fontSize: 13 },
+  btnL: { minHeight: 56, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 14, gap: 10 },
+  valTextL: { fontSize: 16, fontWeight: '700' },
 });

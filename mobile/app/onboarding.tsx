@@ -125,6 +125,7 @@ export default function OnboardingScreen() {
 
         <Reveal delay={220} distance={22} duration={480}>
         <Card style={styles.card}>
+          <Text style={[styles.formTitle, { color: theme.textPrimary }]}>{t('பிறப்பு விவரங்கள்', 'Birth details')}</Text>
           <View style={styles.field}>
             <Text style={[styles.label, { color: theme.textMuted }]}>{t('👤 உங்கள் பெயர்', '👤 Your Name')}</Text>
             <TextInput
@@ -137,11 +138,12 @@ export default function OnboardingScreen() {
           </View>
 
           <View style={styles.row2}>
-            <DatePickerField label={t('📅 பிறந்த தேதி', '📅 Date of Birth')} value={date} onChange={setDate} />
-            <TimePickerField label={t('🕘 பிறந்த நேரம்', '🕘 Time of Birth')} value={time} onChange={setTime} />
+            <DatePickerField large label={t('📅 பிறந்த தேதி', '📅 Date of Birth')} value={date} onChange={setDate} />
+            <TimePickerField large label={t('🕘 பிறந்த நேரம்', '🕘 Time of Birth')} value={time} onChange={setTime} />
           </View>
 
           <PlaceAutocomplete
+            large
             label={t('📍 பிறந்த ஊர் (தட்டச்சு செய்யவும்)', '📍 Birth Place (Type to search)')}
             value={place}
             onFocusInput={scrollToPlace}
@@ -153,7 +155,7 @@ export default function OnboardingScreen() {
 
           {errorMsg ? <Text style={[styles.errText, { color: theme.rose }]}>{errorMsg}</Text> : null}
 
-          <PressScale onPress={handleSave} scaleTo={0.98} style={{ marginTop: 8 }}>
+          <PressScale onPress={handleSave} scaleTo={0.98} style={{ marginTop: 6 }}>
             <LinearGradient
               colors={theme.gradientPrimary}
               start={{ x: 0, y: 0 }}
@@ -194,19 +196,20 @@ const styles = StyleSheet.create({
   },
   title: { color: '#FFF', fontSize: 26, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5 },
   subtitle: { color: 'rgba(255,255,255,0.88)', fontSize: 13, textAlign: 'center', marginTop: 6, lineHeight: 19, paddingHorizontal: 8 },
-  card: { padding: 18, gap: 14, marginHorizontal: 18 },
-  field: { gap: 5 },
-  label: { fontSize: 11, fontWeight: '700' },
-  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 14, fontWeight: '600' },
-  row2: { flexDirection: 'row', gap: 10 },
+  card: { padding: 22, gap: 20, marginHorizontal: 16 },
+  formTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
+  field: { gap: 6 },
+  label: { fontSize: 13, fontWeight: '700' },
+  input: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 15, minHeight: 56, fontSize: 16, fontWeight: '700' },
+  row2: { flexDirection: 'row', gap: 12 },
   errText: { fontSize: 12, fontWeight: '600' },
   ctaBtn: {
-    borderRadius: 16,
-    paddingVertical: 16,
+    borderRadius: 18,
+    paddingVertical: 19,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  ctaText: { color: '#FFF', fontSize: 15, fontWeight: '700' },
+  ctaText: { color: '#FFF', fontSize: 16, fontWeight: '700' },
 });

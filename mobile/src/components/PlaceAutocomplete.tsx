@@ -19,9 +19,10 @@ interface Props {
   onSelect: (place: PlaceOption | null) => void;
   placeholder?: string;
   onFocusInput?: () => void;
+  large?: boolean;
 }
 
-export function PlaceAutocomplete({ label, value, onSelect, placeholder, onFocusInput }: Props) {
+export function PlaceAutocomplete({ label, value, onSelect, placeholder, onFocusInput, large }: Props) {
   const { theme, t } = useVinnoli();
   const [query, setQuery] = useState(value?.label || '');
   const [results, setResults] = useState<PlaceOption[]>([]);
@@ -91,17 +92,18 @@ export function PlaceAutocomplete({ label, value, onSelect, placeholder, onFocus
 
   return (
     <View style={styles.container}>
-      {label ? <Text style={[styles.label, { color: theme.textMuted }]}>{label}</Text> : null}
+      {label ? <Text style={[styles.label, large && { fontSize: 13 }, { color: theme.textMuted }]}>{label}</Text> : null}
       <View
         style={[
           styles.inputBox,
+          large && styles.inputBoxL,
           {
             backgroundColor: theme.bgSubtle,
             borderColor: value ? theme.accentBlue : theme.border,
           },
         ]}
       >
-        <MapPin size={15} color={value ? theme.accentBlue : theme.textMuted} />
+        <MapPin size={large ? 19 : 15} color={value ? theme.accentBlue : theme.textMuted} />
         <TextInput
           value={query}
           onChangeText={handleType}
@@ -111,7 +113,7 @@ export function PlaceAutocomplete({ label, value, onSelect, placeholder, onFocus
           }}
           placeholder={placeholder || t('நகரம் / ஊர் தட்டச்சு செய்யவும்...', 'Type city or town...')}
           placeholderTextColor={theme.textMuted}
-          style={[styles.input, { color: theme.textPrimary }]}
+          style={[styles.input, large && { fontSize: 16, fontWeight: '700' }, { color: theme.textPrimary }]}
         />
         {loading ? (
           <ActivityIndicator size="small" color={theme.accentBlue} />
@@ -127,7 +129,7 @@ export function PlaceAutocomplete({ label, value, onSelect, placeholder, onFocus
               onSelect(null);
             }}
           >
-            <X size={15} color={theme.textMuted} />
+            <X size={large ? 18 : 15} color={theme.textMuted} />
           </Pressable>
         ) : null}
       </View>
@@ -191,6 +193,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
+  inputBoxL: { minHeight: 56, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, gap: 10 },
   input: { flex: 1, fontSize: 13, fontWeight: '600', paddingVertical: 0 },
   coordHint: { fontSize: 11, fontWeight: '600' },
   dropdown: {
