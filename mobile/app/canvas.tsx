@@ -93,6 +93,7 @@ export default function InteractiveCanvasScreen() {
             styleMode={styleMode}
             selected={selected}
             onSelect={setSelected}
+            detailSheet={false}
           />
         </Reveal>
 
