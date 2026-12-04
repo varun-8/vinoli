@@ -2,7 +2,7 @@
   "expo": {
     "name": "Vinnoli",
     "slug": "vinnoli",
-    "version": "1.101.0",
+    "version": "1.102.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "vinnoli",

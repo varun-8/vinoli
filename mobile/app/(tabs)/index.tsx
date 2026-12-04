@@ -19,6 +19,7 @@ import {
 import { RELATION_LABELS, SavedProfile, TileKey, useVinnoli } from '../../src/context/AppContext';
 import { castBirthChart } from '../../src/vedic/chart';
 import { PressScale, Reveal } from '../../src/components/ui';
+import { SkyCardBackground } from '../../src/components/jathagam/SkyCardBackground';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -46,7 +47,7 @@ const QUICK: Tile[] = [
 ];
 
 export default function HomeScreen() {
-  const { lang, theme, t, location, openLocationPicker, activeInput, savedProfiles, selectProfile, ayanamsa } = useVinnoli();
+  const { lang, theme, t, location, openLocationPicker, activeInput, savedProfiles, selectProfile, ayanamsa, chart } = useVinnoli();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -56,6 +57,15 @@ export default function HomeScreen() {
   // measure the real grid width so the 3 columns always fit exactly, whatever the screen
   const [gridW, setGridW] = useState(0);
   const tileW = Math.floor(((gridW || width - pad * 2) - gap * 2) / 3);
+
+  const [nowMs] = useState(() => Date.now());
+  const dm = chart.dasha.currentMahadasha;
+  const dashaPct = Math.min(1, Math.max(0, (nowMs - Date.parse(dm.startIso)) / (Date.parse(dm.endIso) - Date.parse(dm.startIso))));
+  const heroFacts = [
+    { k: t('ராசி', 'RASI'), v: lang === 'ta' ? chart.moonSign.ta : chart.moonSign.en },
+    { k: t('லக்னம்', 'LAGNA'), v: lang === 'ta' ? chart.ascendant.ta : chart.ascendant.en },
+    { k: t('நட்சத்திரம்', 'STAR'), v: lang === 'ta' ? chart.nakshatra.ta : chart.nakshatra.en },
+  ];
 
   const greeting = (() => {
     const h = new Date().getHours();
@@ -115,6 +125,46 @@ export default function HomeScreen() {
             </Text>
             <ChevronRight size={13} color={theme.textMuted} />
           </Pressable>
+        </Reveal>
+
+        {/* Active chart hero */}
+        <Reveal delay={40} distance={14}>
+          <PressScale onPress={() => router.push('/jathagam-detail' as Href)} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={t('ஜாதகம் திற', 'Open chart')}>
+            <LinearGradient colors={['#17122E', '#2C2460', '#14102B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+              <SkyCardBackground />
+              <View style={styles.heroTop}>
+                <View style={styles.heroTag}>
+                  <View style={styles.heroLive} />
+                  <Text style={styles.heroTagTxt}>{t('செயலில் உள்ள ஜாதகம்', 'ACTIVE CHART')}</Text>
+                </View>
+                <ChevronRight size={18} color="rgba(255,255,255,0.8)" />
+              </View>
+              <Text style={styles.heroName} numberOfLines={1}>
+                {activeInput.name}
+              </Text>
+              <View style={styles.heroFacts}>
+                {heroFacts.map((f) => (
+                  <View key={f.k} style={styles.heroFact}>
+                    <Text style={styles.heroKey}>{f.k}</Text>
+                    <Text style={styles.heroVal} numberOfLines={1} adjustsFontSizeToFit>
+                      {f.v}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+              <View style={styles.heroDasha}>
+                <View style={styles.heroDashaRow}>
+                  <Text style={styles.heroDashaTxt}>
+                    ⏳ {lang === 'ta' ? dm.lordTa : dm.lordEn} {t('தசை', 'Dasha')} · {t('புக்தி', 'Bhukti')} {lang === 'ta' ? chart.dasha.currentBhukti.lordTa : chart.dasha.currentBhukti.lordEn}
+                  </Text>
+                  <Text style={styles.heroDashaPct}>{Math.round(dashaPct * 100)}%</Text>
+                </View>
+                <View style={styles.heroTrack}>
+                  <LinearGradient colors={['#FDE68A', '#F59E0B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.heroFill, { width: `${Math.round(dashaPct * 100)}%` }]} />
+                </View>
+              </View>
+            </LinearGradient>
+          </PressScale>
         </Reveal>
 
         {/* Featured */}
@@ -277,20 +327,36 @@ function ProfileCard({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  container: { paddingTop: 12, gap: 20 },
+  container: { paddingTop: 12, gap: 18 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   greet: { fontSize: 13, fontWeight: '600' },
   brand: { fontSize: 32, fontWeight: '800', letterSpacing: -0.8 },
   locChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7, marginTop: 10, maxWidth: '100%' },
   locLine: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
   circleBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  hero: { borderRadius: 28, padding: 16, gap: 12, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,233,168,0.16)' },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  heroTag: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 },
+  heroLive: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#4ADE80' },
+  heroTagTxt: { color: '#FFE9A8', fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+  heroName: { color: '#FFF', fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
+  heroFacts: { flexDirection: 'row', gap: 8 },
+  heroFact: { flex: 1, backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10, gap: 2, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.18)' },
+  heroKey: { color: 'rgba(255,255,255,0.65)', fontSize: 9.5, fontWeight: '800', letterSpacing: 0.8 },
+  heroVal: { color: '#FFF', fontSize: 14, fontWeight: '800' },
+  heroDasha: { gap: 6 },
+  heroDashaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  heroDashaTxt: { color: 'rgba(255,255,255,0.9)', fontSize: 12, fontWeight: '700', flex: 1 },
+  heroDashaPct: { color: '#FDE68A', fontSize: 12, fontWeight: '800' },
+  heroTrack: { height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.16)', overflow: 'hidden' },
+  heroFill: { height: 5, borderRadius: 3 },
   featRow: { flexDirection: 'row', gap: 12 },
-  feat: { borderRadius: 26, padding: 16, minHeight: 138, justifyContent: 'space-between', overflow: 'hidden' },
+  feat: { borderRadius: 26, padding: 16, minHeight: 116, justifyContent: 'space-between', overflow: 'hidden' },
   featMark: { position: 'absolute', right: -14, bottom: -14 },
   featIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   featTitle: { color: '#FFF', fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
   featSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '600', marginTop: 1 },
-  quick: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 6, gap: 9 },
+  quick: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', paddingVertical: 16, paddingHorizontal: 6, gap: 9 },
   quickIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   quickLabel: { fontSize: 13, fontWeight: '800' },
   quickSub: { fontSize: 10.5, fontWeight: '600' },
