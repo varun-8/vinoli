@@ -28,7 +28,7 @@ export function MonthAgenda({ cells, holidayMap, onOpenDay }: { cells: (MonthCel
       (holidayMap[c.dateStr] ?? []).forEach((h) => entries.push({ emoji: h.kind === 'public' ? '🎉' : '🪔', text: lang === 'ta' && h.nameTa ? h.nameTa : h.name }));
       (c.festivalNames ?? []).forEach((f) => {
         const name = lang === 'ta' ? f.ta : f.en;
-        if (!entries.some((e) => e.text === name)) entries.push({ emoji: '🪔', text: name });
+        if (!entries.some((e) => e.text === name || e.text === f.en || e.text === f.ta)) entries.push({ emoji: '🪔', text: name });
       });
       if (c.tamilDay === 1) entries.push({ emoji: '☀️', text: t(`${c.tamilMonthTa} மாதப் பிறப்பு`, `${c.tamilMonthTa} month begins`) });
       if (entries.length) out.push({ dateStr: c.dateStr, day: c.day, weekday: idx % 7, tamil: `${c.tamilMonthTa} ${c.tamilDay}`, entries });
@@ -53,8 +53,8 @@ export function MonthAgenda({ cells, holidayMap, onOpenDay }: { cells: (MonthCel
             <Text style={[styles.dateWk, { color: theme.textMuted }]}>{wk[it.weekday]}</Text>
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            {it.entries.map((e) => (
-              <Text key={e.text} style={[styles.entry, { color: e.color ?? theme.textPrimary }]} numberOfLines={2}>
+            {it.entries.map((e, ei) => (
+              <Text key={`${ei}-${e.text}`} style={[styles.entry, { color: e.color ?? theme.textPrimary }]} numberOfLines={2}>
                 {e.emoji} {e.text}
               </Text>
             ))}
