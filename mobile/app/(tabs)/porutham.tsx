@@ -74,7 +74,7 @@ function Halo({ color, size, opacity = 1 }: { color: string; size: number; opaci
  * and fuse into a beating heart of light. The ten poruthams are named one by one beneath, as ten small lights.
  */
 function MatchingLoader({ names, bride, groom }: { names: string[]; bride: string; groom: string }) {
-  const { theme, t } = useVinnoli();
+  const { t } = useVinnoli();
   const spin = useRef(new Animated.Value(0)).current;
   const conv = useRef(new Animated.Value(0)).current;
   const beat = useRef(new Animated.Value(1)).current;
