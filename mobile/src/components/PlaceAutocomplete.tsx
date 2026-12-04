@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from './AppText';
 import { MapPin, X } from 'lucide-react-native';
 import { useVinnoli } from '../context/AppContext';
+import { fmtCoord } from '../utils/coords';
 import { POPULAR_CITIES } from '../vedic/constants';
 
 export interface PlaceOption {
@@ -116,6 +117,9 @@ export function PlaceAutocomplete({ label, value, onSelect, placeholder, onFocus
           <ActivityIndicator size="small" color={theme.accentBlue} />
         ) : query.length > 0 ? (
           <Pressable
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={t('அழி', 'Clear')}
             onPress={() => {
               setQuery('');
               setResults([]);
@@ -130,7 +134,7 @@ export function PlaceAutocomplete({ label, value, onSelect, placeholder, onFocus
 
       {value && (
         <Text style={[styles.coordHint, { color: theme.accentBlue }]}>
-          ✓ {value.lat.toFixed(2)}°N, {value.lng.toFixed(2)}°E · {value.timezone}
+          ✓ {fmtCoord(value.lat, value.lng)} · {value.timezone}
         </Text>
       )}
 

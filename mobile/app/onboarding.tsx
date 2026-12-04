@@ -70,6 +70,7 @@ export default function OnboardingScreen() {
       <ScrollView ref={scrollRef} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.topRow}>
           <Pressable
+            accessibilityRole="button"
             onPress={() => setLang(lang === 'ta' ? 'en' : 'ta')}
             style={[styles.langBtn, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}
           >
@@ -78,6 +79,8 @@ export default function OnboardingScreen() {
             </Text>
           </Pressable>
           <Pressable
+            accessibilityRole="button"
+            hitSlop={10}
             onPress={() => {
               skipOnboarding();
               router.replace('/(tabs)');

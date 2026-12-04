@@ -7,6 +7,7 @@ import * as Location from 'expo-location';
 import { AppLocation, DEFAULT_LOCATION, useVinnoli } from '../context/AppContext';
 import { PlaceAutocomplete, PlaceOption } from './PlaceAutocomplete';
 import { PressScale, StateView } from './ui';
+import { fmtCoord } from '../utils/coords';
 
 /**
  * Shown every time the app opens (after onboarding) so the user confirms the
@@ -94,7 +95,7 @@ export function LocationConfirm() {
                       {location.label}
                     </Text>
                     <Text style={[styles.locSub, { color: theme.textMuted }]}>
-                      {location.lat.toFixed(2)}°N · {location.lng.toFixed(2)}°E · {location.timezone}
+                      {fmtCoord(location.lat, location.lng)} · {location.timezone}
                     </Text>
                   </View>
                 </View>
