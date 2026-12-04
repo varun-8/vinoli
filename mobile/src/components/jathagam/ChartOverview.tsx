@@ -72,10 +72,7 @@ export function ChartOverview() {
   const { theme, t, lang, chart, dark } = useVinnoli();
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
   const planets = useMemo(() => chart.placements.filter((p) => p.id !== 'La'), [chart]);
-  const byEn = (en: string) => planets.find((p) => p.en === en);
 
-  const dm = chart.dasha.currentMahadasha;
-  const dashaLord = byEn(dm.lordEn);
   const goodYogas = chart.yogas.filter((y) => y.present && y.category !== 'Dosha' && y.category !== 'Combustion');
   const doshas = chart.yogas.filter((y) => y.present && (y.category === 'Dosha' || y.category === 'Combustion'));
 
@@ -101,42 +98,23 @@ export function ChartOverview() {
   const norm = (s: number) => Math.min(1, Math.max(0.08, (s + 40) / 140));
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 10 }}>
       <Text style={[styles.cap, { color: theme.textMuted }]}>{t('சுருக்கம்', 'AT A GLANCE')}</Text>
 
-      <Card style={{ padding: 14, gap: 10 }}>
-        <View style={styles.pointRow}>
-          <Point emoji="✨" title={t('லக்னம் · ராசி', 'Lagna · Rasi')} text={`${L(chart.ascendant.ta, chart.ascendant.en)} · ${L(chart.moonSign.ta, chart.moonSign.en)}`} />
-          <Point emoji="⭐" title={t('நட்சத்திரம்', 'Star')} text={`${L(chart.nakshatra.ta, chart.nakshatra.en)} · ${t('பாதம்', 'Pada')} ${chart.nakshatra.pada}`} />
-        </View>
-        <View style={styles.pointRow}>
-          <Point
-            emoji="💪"
-            title={t('பலமான கிரகம்', 'Strongest planet')}
-            text={`${L(chart.strongest.ta, chart.strongest.en)} · ${t(`${chart.strongest.house}ம் வீடு`, `House ${chart.strongest.house}`)}`}
-            tone="green"
-          />
-          <Point
-            emoji="🎯"
-            title={t('கவனம் தேவை', 'Needs care')}
-            text={`${L(chart.weakest.ta, chart.weakest.en)} · ${t(`${chart.weakest.house}ம் வீடு`, `House ${chart.weakest.house}`)}`}
-            tone="rose"
-          />
-        </View>
-        <View style={styles.pointRow}>
-          <Point
-            emoji="⏳"
-            title={t('நடப்பு தசை', 'Running dasha')}
-            text={`${L(dm.lordTa, dm.lordEn)}${dashaLord ? ` · ${L(dashaLord.verdictTa, dashaLord.verdict)}` : ''}`}
-            tone={dashaLord ? toneOf(dashaLord.verdict) : undefined}
-          />
-          <Point
-            emoji="🔱"
-            title={t('யோகம் / தோஷம்', 'Yogas / Doshas')}
-            text={`${goodYogas.length} ${t('யோகம்', 'yogas')} · ${doshas.length} ${t('தோஷம்', 'doshas')}`}
-          />
-        </View>
-      </Card>
+      <View style={styles.pointRow}>
+        <Point
+          emoji="💪"
+          title={t('பலமான கிரகம்', 'Strongest')}
+          text={`${L(chart.strongest.ta, chart.strongest.en)} · ${t(`${chart.strongest.house}ம் வீடு`, `H${chart.strongest.house}`)}`}
+          tone="green"
+        />
+        <Point
+          emoji="🎯"
+          title={t('கவனம் தேவை', 'Needs care')}
+          text={`${L(chart.weakest.ta, chart.weakest.en)} · ${t(`${chart.weakest.house}ம் வீடு`, `H${chart.weakest.house}`)}`}
+          tone="rose"
+        />
+      </View>
 
       {/* 3D strength map */}
       <Card style={{ padding: 14, gap: 8 }}>

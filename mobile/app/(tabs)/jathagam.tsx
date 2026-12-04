@@ -110,12 +110,6 @@ export default function JathagamScreen() {
   const yearsLeft = Math.max(0, (Date.parse(dm.endIso) - nowMs) / (365.25 * 864e5)).toFixed(1);
   const placeShort = activeInput.place.split(',')[0];
   const nextDasha = chart.dasha.mahadashas.find((m) => Date.parse(m.startIso) >= Date.parse(dm.endIso) - 864e5);
-  const yogaCount = chart.yogas.filter((y) => y.present).length;
-  const insights = [
-    { emoji: '💪', text: L(chart.strongest.ta, chart.strongest.en), cap: t('பலமான கிரகம்', 'Strongest') },
-    { emoji: '🔱', text: String(yogaCount), cap: t('யோகங்கள்/தோஷங்கள்', 'Yogas & doshas') },
-    { emoji: '🎯', text: L(chart.weakest.ta, chart.weakest.en), cap: t('கவனம் தேவை', 'Needs care') },
-  ];
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
@@ -181,6 +175,36 @@ export default function JathagamScreen() {
 
         <Text style={[styles.switchHint, { color: theme.textMuted }]}>{t('விருப்பங்களுக்கு ஜாதகத்தை அழுத்திப் பிடிக்கவும்', 'Hold a chart for options')}</Text>
 
+        {/* Quick tools */}
+        <Reveal key={`a-${activeInput.id}`} delay={80} distance={12} style={{ gap: 10 }}>
+          <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('கருவிகள்', 'TOOLS')}</Text>
+          <View style={styles.toolRow}>
+            {actions.map((a) => (
+              <View key={a.route} style={styles.toolCell}>
+                <PressScale onPress={() => router.push(a.route as Href)} scaleTo={0.95}>
+                  <Card style={styles.tool}>
+                    <LinearGradient colors={theme.tiles[a.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.toolIcon}>
+                      <a.icon size={22} color="#FFF" strokeWidth={2.2} />
+                    </LinearGradient>
+                    <Text style={[styles.toolTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                      {L(a.ta, a.en)}
+                    </Text>
+                    <Text style={[styles.toolSub, { color: theme.textMuted }]} numberOfLines={2}>
+                      {L(a.subTa, a.subEn)}
+                    </Text>
+                  </Card>
+                </PressScale>
+              </View>
+            ))}
+          </View>
+        </Reveal>
+
+        {/* AI prompt */}
+        <Reveal key={`ai-${activeInput.id}`} delay={90} distance={12} style={{ gap: 10 }}>
+          <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('AI உதவி', 'ASK AI')}</Text>
+          <AiExportCard />
+        </Reveal>
+
         {/* Active chart hero */}
         <Reveal key={activeInput.id} delay={60} distance={14}>
           <PressScale onPress={() => router.push('/jathagam-detail' as Href)} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={t('முழு விவரங்கள்', 'Full details')}>
@@ -236,18 +260,6 @@ export default function JathagamScreen() {
                 ))}
               </View>
 
-              <View style={styles.insightRow}>
-                {insights.map((x) => (
-                  <View key={x.cap} style={styles.insight}>
-                    <Text style={styles.insightTxt} numberOfLines={1}>
-                      {x.emoji} {x.text}
-                    </Text>
-                    <Text style={styles.insightCap} numberOfLines={1}>
-                      {x.cap}
-                    </Text>
-                  </View>
-                ))}
-              </View>
               <View style={styles.openRow}>
                 <Text style={styles.openTxt}>{t('முழு ஜாதகம் காண', 'Open full Jathagam')}</Text>
                 <ChevronRight size={14} color="#FFE9A8" />
@@ -305,36 +317,6 @@ export default function JathagamScreen() {
               </View>
             ) : null}
           </Card>
-        </Reveal>
-
-        {/* Quick tools */}
-        <Reveal key={`a-${activeInput.id}`} delay={80} distance={12} style={{ gap: 10 }}>
-          <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('கருவிகள்', 'TOOLS')}</Text>
-          <View style={styles.toolRow}>
-            {actions.map((a) => (
-              <View key={a.route} style={styles.toolCell}>
-                <PressScale onPress={() => router.push(a.route as Href)} scaleTo={0.95}>
-                  <Card style={styles.tool}>
-                    <LinearGradient colors={theme.tiles[a.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.toolIcon}>
-                      <a.icon size={22} color="#FFF" strokeWidth={2.2} />
-                    </LinearGradient>
-                    <Text style={[styles.toolTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-                      {L(a.ta, a.en)}
-                    </Text>
-                    <Text style={[styles.toolSub, { color: theme.textMuted }]} numberOfLines={2}>
-                      {L(a.subTa, a.subEn)}
-                    </Text>
-                  </Card>
-                </PressScale>
-              </View>
-            ))}
-          </View>
-        </Reveal>
-
-        {/* AI prompt */}
-        <Reveal key={`ai-${activeInput.id}`} delay={90} distance={12} style={{ gap: 10 }}>
-          <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('AI உதவி', 'ASK AI')}</Text>
-          <AiExportCard />
         </Reveal>
 
       </ScrollView>
@@ -433,10 +415,6 @@ const styles = StyleSheet.create({
   fact: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 6 },
   factSep: { width: StyleSheet.hairlineWidth, height: 38, backgroundColor: 'rgba(255,255,255,0.3)' },
   factEmoji: { fontSize: 17, marginBottom: 1 },
-  insightRow: { flexDirection: 'row', gap: 8 },
-  insight: { flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 10, gap: 2 },
-  insightTxt: { color: '#FFF', fontSize: 13, fontWeight: '800' },
-  insightCap: { color: 'rgba(255,255,255,0.65)', fontSize: 10, fontWeight: '700' },
   openRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, alignSelf: 'center', backgroundColor: 'rgba(255,233,168,0.14)', borderWidth: 1, borderColor: 'rgba(255,233,168,0.28)', borderRadius: 99, paddingHorizontal: 14, paddingVertical: 6 },
   openTxt: { color: '#FFE9A8', fontSize: 12, fontWeight: '800' },
   nextRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },

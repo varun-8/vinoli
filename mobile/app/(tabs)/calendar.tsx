@@ -9,7 +9,6 @@ import { computeDayDetails, computeTamilFestivals } from '../../src/vedic/dayDet
 import { computeTarabala } from '../../src/vedic/findings';
 import { Holiday, holidaysByDate, loadIndiaHolidays } from '../../src/services/holidays';
 import { Card, Reveal } from '../../src/components/ui';
-import { CalendarSwitch } from '../../src/components/calendar/CalendarSwitch';
 import { CalendarHeader } from '../../src/components/calendar/CalendarHeader';
 import { SwipeDeck, SwipeDeckHandle } from '../../src/components/SwipeDeck';
 import { MonthPicker } from '../../src/components/calendar/MonthPicker';
@@ -162,9 +161,6 @@ export default function TamilCalendarScreen() {
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomPad }]} showsVerticalScrollIndicator={false}>
-        <Reveal>
-          <CalendarSwitch current="calendar" />
-        </Reveal>
         <Reveal delay={20}>
           <CalendarHeader
             tamilMonthSpan={tamilMonthSpan}

@@ -174,7 +174,7 @@ export default function AiChatScreen() {
                   {lang === 'ta' ? `${chart.ascendant.ta} லக்னம் · ${chart.moonSign.ta} ராசி · ${chart.nakshatra.ta}` : `${chart.ascendant.en} lagna · ${chart.moonSign.en} moon · ${chart.nakshatra.en}`}
                 </Text>
               </View>
-              <Text style={{ fontSize: 22 }}>🔮</Text>
+              <Text style={{ fontSize: 28 }}>🔮</Text>
             </LinearGradient>
             <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>{t('எதைப் பற்றிய பலன்?', 'Choose a reading')}</Text>
             <View style={styles.grid}>
@@ -182,7 +182,9 @@ export default function AiChatScreen() {
                 <View key={tp.id} style={styles.cell}>
                   <PressScale onPress={() => startTopic(tp)} scaleTo={0.96}>
                     <View style={[styles.tile, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-                      <Text style={styles.tileEmoji}>{tp.emoji}</Text>
+                      <View style={[styles.tileBadge, { backgroundColor: theme.accentBlueSoft }]}>
+                        <Text style={styles.tileEmoji}>{tp.emoji}</Text>
+                      </View>
                       <Text style={[styles.tileTitle, { color: theme.textPrimary }]} numberOfLines={2}>
                         {title(tp)}
                       </Text>
@@ -275,13 +277,14 @@ const styles = StyleSheet.create({
   title: { fontSize: 17, fontWeight: '800' },
   sub: { fontSize: 12, fontWeight: '600', marginTop: 1 },
   body: { padding: 14, gap: 10, flexGrow: 1 },
-  hero: { borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'hidden' },
-  heroName: { color: '#FFF', fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
+  hero: { borderRadius: 24, paddingHorizontal: 16, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'hidden' },
+  heroName: { color: '#FFF', fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
   heroMeta: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '600', marginTop: 1 },
   sectionTitle: { fontSize: 16, fontWeight: '800', letterSpacing: -0.2, marginTop: 4 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  cell: { width: '31.9%' },
-  tile: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 8, paddingVertical: 12, gap: 4, alignItems: 'center', minHeight: 78 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  cell: { width: '31.4%' },
+  tile: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 14, gap: 8, alignItems: 'center', minHeight: 92 },
+  tileBadge: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   tileEmoji: { fontSize: 22 },
   tileTitle: { fontSize: 12.5, fontWeight: '800', textAlign: 'center', lineHeight: 16 },
   empty: { borderWidth: 1, borderRadius: 20, padding: 20, gap: 10 },

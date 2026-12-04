@@ -2,45 +2,63 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { ChevronRight, MessageSquareText } from 'lucide-react-native';
+import { ArrowRight, Sparkles } from 'lucide-react-native';
 import { Text } from './AppText';
 import { useVinnoli } from '../context/AppContext';
 import { PressScale } from './ui';
+import { SkyCardBackground } from './jathagam/SkyCardBackground';
 import { isAiEnabled, useAiConfig } from '../services/aiConfig';
 
-/** Entry card on the Jathagam tab that opens the full AI-prompt builder screen. */
+/** Entry card on the Jathagam tab: opens the in-app AI astrologer, or the copy-prompt builder when no key is set. */
 export function AiExportCard() {
-  const { theme, t } = useVinnoli();
+  const { t } = useVinnoli();
   const router = useRouter();
   const { config, loaded } = useAiConfig();
   const inApp = isAiEnabled(config);
   if (!loaded) return null; // never flash the copy-prompt wording before the saved key is read
+  const chips = inApp
+    ? [t('தொழில்', 'Career'), t('திருமணம்', 'Marriage'), t('தசை', 'Dasha'), t('ஆரோக்கியம்', 'Health')]
+    : [t('ஜாதகம்', 'Chart'), t('கோசாரம்', 'Transits'), t('தோஷம்', 'Doshas'), t('பரிகாரம்', 'Remedies')];
   return (
-    <PressScale onPress={() => router.push(inApp ? '/ai-chat' : '/ai-prompt')} scaleTo={0.98}>
-      <LinearGradient colors={theme.gradientPrimary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
-        <View style={styles.icon}>
-          <MessageSquareText size={22} color="#FFF" />
+    <PressScale onPress={() => router.push(inApp ? '/ai-chat' : '/ai-prompt')} scaleTo={0.98} accessibilityRole="button">
+      <LinearGradient colors={['#1B1540', '#3A2A7A', '#1B1540']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
+        <SkyCardBackground />
+        <View style={styles.head}>
+          <LinearGradient colors={['#FDE68A', '#F59E0B']} style={styles.icon}>
+            <Sparkles size={19} color="#3B2A00" strokeWidth={2.4} />
+          </LinearGradient>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title} numberOfLines={1}>
+              {inApp ? t('AI ஜோதிடம்', 'AI Jyotish') : t('AI ஜோதிட ப்ராம்ப்ட்', 'AI Astrology Prompt')}
+            </Text>
+            <Text style={styles.sub} numberOfLines={2}>
+              {inApp ? t('உங்கள் ஜாதகத்தைப் பற்றி ஆப்பிலேயே கேளுங்கள்', 'Ask about your chart, right inside the app') : t('முழு ஜாதகத்தை ஒரே உரையாக நகலெடு', 'Copy your full chart as one prompt')}
+            </Text>
+          </View>
+          <View style={styles.go}>
+            <ArrowRight size={16} color="#FFF" strokeWidth={2.6} />
+          </View>
         </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{inApp ? t('AI ஜோதிடம்', 'AI Jyotish') : t('AI ஜோதிட ப்ராம்ப்ட்', 'AI Astrology Prompt')}</Text>
-          <Text style={styles.sub}>
-            {inApp
-              ? t('தொழில், திருமணம், தசை… பலன்களை ஆப்பிலேயே பெறுங்கள்', 'Career, marriage, dasha… get your predictions right inside the app')
-              : t(
-                  'முழு ஜாதகம் + கோசாரம் + தோஷம் + பரிகாரம் — ஒரே உரையாக நகலெடு',
-                  'Full chart + transits + doshas + remedies, copied as one prompt'
-                )}
-          </Text>
+        <View style={styles.chips}>
+          {chips.map((c) => (
+            <View key={c} style={styles.chip}>
+              <Text style={styles.chipTxt}>{c}</Text>
+            </View>
+          ))}
         </View>
-        <ChevronRight size={20} color="#FFF" />
       </LinearGradient>
     </PressScale>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20 },
-  icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
-  title: { color: '#FFF', fontSize: 16, fontWeight: '800' },
-  sub: { color: 'rgba(255,255,255,0.88)', fontSize: 12, lineHeight: 17, marginTop: 2 },
+  card: { padding: 14, gap: 12, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(253,230,138,0.2)' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  icon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  title: { color: '#FFF', fontSize: 16, fontWeight: '800', letterSpacing: -0.2 },
+  sub: { color: 'rgba(255,255,255,0.78)', fontSize: 12, lineHeight: 17, marginTop: 1 },
+  go: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.2)' },
+  chipTxt: { color: '#FFE9A8', fontSize: 11, fontWeight: '700' },
 });
