@@ -100,7 +100,12 @@ export default function HomeScreen() {
               <Text style={[styles.greet, { color: theme.textMuted }]} numberOfLines={1}>
                 {greeting}, {activeInput.name.split(' ')[0]}
               </Text>
-              <Text style={[styles.brand, { color: theme.accentBlue }]}>{t('விண்ணொளி', 'Vinnoli')}</Text>
+              <Text style={[styles.brand, { color: theme.accentBlue }]} numberOfLines={1}>
+                {t('விண்ணொளி', 'Vinnoli')}
+              </Text>
+              <Text style={[styles.brandSub, { color: theme.textMuted }]} numberOfLines={1}>
+                {t('VINNOLI · வேத ஜோதிடம்', 'விண்ணொளி · VEDIC ASTROLOGY')}
+              </Text>
             </View>
             <PressScale
               onPress={() => router.push('/settings' as Href)}
@@ -330,7 +335,8 @@ const styles = StyleSheet.create({
   container: { paddingTop: 12, gap: 18 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   greet: { fontSize: 13, fontWeight: '600' },
-  brand: { fontSize: 32, fontWeight: '800', letterSpacing: -0.8 },
+  brand: { fontSize: 32, lineHeight: 42, fontWeight: '800', letterSpacing: -0.5, paddingTop: 2 },
+  brandSub: { fontSize: 10.5, lineHeight: 15, fontWeight: '800', letterSpacing: 1.2 },
   locChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7, marginTop: 10, maxWidth: '100%' },
   locLine: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
   circleBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
