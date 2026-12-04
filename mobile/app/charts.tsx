@@ -173,8 +173,8 @@ export default function DedicatedChartsScreen() {
                       { borderBottomColor: theme.border, borderBottomWidth: i === chart.placements.length - 1 ? 0 : StyleSheet.hairlineWidth },
                     ]}
                   >
-                    <View style={[styles.pDot, { backgroundColor: p.color + '26' }]}>
-                      <Text style={{ color: p.color, fontWeight: '800', fontSize: 13 }}>{L(p.taShort, p.id)}</Text>
+                    <View style={styles.pDot}>
+                      <Text style={{ color: p.color, fontWeight: '900', fontSize: 17 }}>{L(p.taShort, p.id)}</Text>
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text style={[styles.pName, { color: theme.textPrimary }]}>

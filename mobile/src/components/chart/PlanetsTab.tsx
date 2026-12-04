@@ -58,8 +58,8 @@ export function PlanetsTab() {
           return (
             <Reveal key={p.id} delay={Math.min(idx, 8) * 35} distance={8} duration={300} style={[styles.card, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
               <View style={styles.top}>
-                <View style={[styles.pBadge, { backgroundColor: p.color + '26' }]}>
-                  <Text style={{ color: p.color, fontSize: 12.5, fontWeight: '800' }}>{L(p.taShort, p.id)}</Text>
+                <View style={styles.pBadge}>
+                  <Text style={{ color: p.color, fontSize: 17, fontWeight: '900' }}>{L(p.taShort, p.id)}</Text>
                 </View>
                 <Text style={[styles.name, { color: theme.textPrimary }]} numberOfLines={1}>
                   {L(p.ta, p.en)}

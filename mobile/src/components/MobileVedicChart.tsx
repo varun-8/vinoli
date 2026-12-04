@@ -451,7 +451,7 @@ const styles = StyleSheet.create({
   centerBox: { position: 'absolute', left: '25%', top: 0, width: '50%', height: '200%', borderWidth: 0.75, justifyContent: 'center', alignItems: 'center', padding: 8, zIndex: 2 },
   grahaWrap: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 5, rowGap: 1, flexShrink: 1, alignItems: 'center' },
   hintLine: { fontSize: 12, fontWeight: '600', textAlign: 'center', marginTop: 10, lineHeight: 17 },
-  grahaBtn: { paddingHorizontal: 2, borderRadius: 6, borderWidth: 1 },
+  grahaBtn: { paddingHorizontal: 2, borderRadius: 6, borderWidth: 1, maxWidth: '100%' },
   northWrap: { borderWidth: 1, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   northTapLayer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   drishtiBanner: { marginTop: 10, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
