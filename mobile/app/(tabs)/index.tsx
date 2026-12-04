@@ -22,7 +22,7 @@ import { PressScale, Reveal } from '../../src/components/ui';
 import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
 import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
 import { computeTamilFestivals } from '../../src/vedic/dayDetails';
-import { moonPhaseEmoji, VRATAM_EMOJI, VratamType } from '../../src/components/calendar/meta';
+import { moonPhaseEmoji, VRATAM_EMOJI, VRATAM_META, VratamType } from '../../src/components/calendar/meta';
 import { useToday } from '../../src/components/calendar/useToday';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
@@ -74,6 +74,23 @@ export default function HomeScreen() {
       return null;
     }
   }, [todayStr, location.lat, location.lng, location.timezone]);
+  // One entry per fact: the tithi/star/yoga/karana grid, plus a single special-day badge (a vratam wins over a festival).
+  const panchang: [string, string][] = today
+    ? [
+        [t('திதி', 'Tithi'), lang === 'ta' ? today.p.tithi.ta : today.p.tithi.en],
+        [t('நட்சத்திரம்', 'Star'), lang === 'ta' ? today.p.nakshatra.ta : today.p.nakshatra.en],
+        [t('யோகம்', 'Yoga'), lang === 'ta' ? today.p.yoga.ta : today.p.yoga.en],
+        [t('கரணம்', 'Karana'), lang === 'ta' ? today.p.karana.ta : today.p.karana.en],
+      ]
+    : [];
+  const special = today
+    ? today.x.vratamType
+      ? `${VRATAM_EMOJI[today.x.vratamType as VratamType]} ${lang === 'ta' ? VRATAM_META[today.x.vratamType as VratamType].nameTa : VRATAM_META[today.x.vratamType as VratamType].nameEn}`
+      : today.festival
+        ? `🪔 ${lang === 'ta' ? today.festival.ta : today.festival.en}`
+        : ''
+    : '';
+
   const greeting = (() => {
     const h = new Date().getHours();
     return h < 12 ? t('காலை வணக்கம்', 'Good morning') : h < 17 ? t('மதிய வணக்கம்', 'Good afternoon') : t('மாலை வணக்கம்', 'Good evening');
@@ -152,28 +169,33 @@ export default function HomeScreen() {
                 </View>
                 <View style={styles.todayDateRow}>
                   <Text style={styles.todayDay}>{Number(todayStr.slice(8))}</Text>
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, gap: 2 }}>
                     <Text style={styles.todayMonth} numberOfLines={1}>
-                      {new Date(todayStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                      {new Date(todayStr + 'T00:00:00').toLocaleDateString(lang === 'ta' ? 'ta-IN' : 'en-US', { month: 'long', year: 'numeric' })}
                     </Text>
                     <Text style={styles.todayTamil} numberOfLines={1}>
-                      {today.x.tamilMonthTa} {today.x.tamilDay}
+                      {lang === 'ta' ? today.x.tamilMonthTa : today.x.tamilMonthEn} {today.x.tamilDay}
                     </Text>
                   </View>
                   <Text style={styles.todayMoon}>{moonPhaseEmoji(today.p.tithi.index, today.p.tithi.pakshaEn.startsWith('Shukla'))}</Text>
                 </View>
-                <Text style={styles.todayMain} numberOfLines={1}>
-                  {lang === 'ta' ? today.p.tithi.ta : today.p.tithi.en} · {lang === 'ta' ? today.p.nakshatra.ta : today.p.nakshatra.en}
-                </Text>
-                {today.x.vratamType || today.festival ? (
+                {special ? (
                   <View style={styles.todayBadge}>
                     <Text style={styles.todayBadgeTxt} numberOfLines={1}>
-                      {today.x.vratamType
-                        ? `${VRATAM_EMOJI[today.x.vratamType as VratamType]} ${today.x.vratamTa}`
-                        : `🪔 ${lang === 'ta' ? today.festival!.ta : today.festival!.en}`}
+                      {special}
                     </Text>
                   </View>
                 ) : null}
+                <View style={styles.todayGrid}>
+                  {panchang.map(([k, v]) => (
+                    <View key={k} style={styles.todayCell}>
+                      <Text style={styles.todayKey}>{k}</Text>
+                      <Text style={styles.todayVal} numberOfLines={1} adjustsFontSizeToFit>
+                        {v}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
                 <View style={styles.todayRow}>
                   <View style={styles.todayPill}>
                     <Text style={styles.todayKey}>🔴 {t('ராகு காலம்', 'Rahu Kalam')}</Text>
@@ -367,7 +389,8 @@ const styles = StyleSheet.create({
   todayBadge: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '100%' },
   todayBadgeTxt: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
   todayCap: { color: 'rgba(255,255,255,0.88)', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8 },
-  todayMain: { color: '#FFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
+    todayGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  todayCell: { width: '48.5%', backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 11, gap: 2 },
   todayRow: { flexDirection: 'row', gap: 8 },
   todayPill: { flex: 1, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 11, gap: 2 },
   todayKey: { color: 'rgba(255,255,255,0.7)', fontSize: 10.5, fontWeight: '700' },
