@@ -4,7 +4,8 @@ import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, Info, Moon, Sparkles, Star } from 'lucide-react-native';
+import { ChevronLeft } from 'lucide-react-native';
+import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { useVinnoli } from '../src/context/AppContext';
 import { MobileVedicChart } from '../src/components/MobileVedicChart';
 import { NAKSHATRAS } from '../src/vedic/constants';
@@ -34,9 +35,9 @@ export default function DedicatedChartsScreen() {
   const d9 = chart.shodasavarga.find((v) => v.meta.code === 'D9')!;
 
   const facts = [
-    { icon: Sparkles, label: t('லக்னம்', 'Lagna'), value: L(chart.ascendant.ta, chart.ascendant.en) },
-    { icon: Moon, label: t('ராசி', 'Rasi'), value: L(chart.moonSign.ta, chart.moonSign.en) },
-    { icon: Star, label: t('நட்சத்திரம்', 'Star'), value: `${L(chart.nakshatra.ta, chart.nakshatra.en)} · ${chart.nakshatra.pada}` },
+    { emoji: '🌅', label: t('லக்னம்', 'Lagna'), value: L(chart.ascendant.ta, chart.ascendant.en) },
+    { emoji: '🌙', label: t('ராசி', 'Rasi'), value: L(chart.moonSign.ta, chart.moonSign.en) },
+    { emoji: '⭐', label: t('நட்சத்திரம்', 'Star'), value: `${L(chart.nakshatra.ta, chart.nakshatra.en)} · ${chart.nakshatra.pada}` },
   ];
 
   const dignityTone = (d: string) =>
@@ -60,15 +61,15 @@ export default function DedicatedChartsScreen() {
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Math.max(insets.bottom, 16) + 32 }]} showsVerticalScrollIndicator={false}>
         {/* Summary */}
         <Reveal>
-          <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+          <LinearGradient colors={skyColors('Mo')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.hero}>
+            <SkyCardBackground planet="Mo" />
             <Text style={styles.heroName} numberOfLines={1}>
               {chart.input.name}
             </Text>
             <View style={styles.factRow}>
               {facts.map((f) => (
                 <View key={f.label} style={styles.fact}>
-                  <f.icon size={14} color="rgba(255,255,255,0.85)" />
-                  <Text style={styles.factLabel}>{f.label}</Text>
+                  <Text style={styles.factLabel}>{f.emoji} {f.label}</Text>
                   <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
                     {f.value}
                   </Text>
@@ -82,8 +83,8 @@ export default function DedicatedChartsScreen() {
         <Reveal delay={60} style={{ gap: 10 }}>
           <Segmented
             options={[
-              { id: 'south', label: t('தென் இந்திய', 'South Indian') },
-              { id: 'north', label: t('வட இந்திய', 'North Indian') },
+              { id: 'south', label: `🧭 ${t('தென் இந்திய', 'South Indian')}` },
+              { id: 'north', label: `💠 ${t('வட இந்திய', 'North Indian')}` },
             ]}
             value={styleMode}
             onChange={setStyleMode}
@@ -139,7 +140,7 @@ export default function DedicatedChartsScreen() {
 
           {/* How to read */}
           <View style={[styles.hint, { backgroundColor: theme.accentBlueSoft }]}>
-            <Info size={15} color={theme.accentBlue} />
+            <Text style={{ fontSize: 15 }}>💡</Text>
             <Text style={[styles.hintText, { color: theme.textPrimary }]}>
               {t(
                 'மூலையில் உள்ள சிறிய எண் = பாவம்; கிரகத்தைத் தொட்டால் அதன் பார்வை வீடுகள் ஒளிரும்; ℞ = வக்ரம்.',
@@ -162,7 +163,7 @@ export default function DedicatedChartsScreen() {
               />
             </Reveal>
 
-            <SectionLabel>{t('கிரக நிலைகள்', 'PLANET POSITIONS')}</SectionLabel>
+            <SectionLabel>{t('🪐 கிரக நிலைகள்', '🪐 PLANET POSITIONS')}</SectionLabel>
             <Reveal delay={60}>
               <Card style={{ overflow: 'hidden' }}>
                 {chart.placements.map((p, i) => (
@@ -190,7 +191,9 @@ export default function DedicatedChartsScreen() {
                       <Text style={[styles.pHouse, { color: theme.textPrimary }]}>
                         {t('பாவம்', 'House')} {p.house}
                       </Text>
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: dignityTone(p.dignity) }}>{L(p.dignityTa, p.dignity)}</Text>
+                      <View style={{ backgroundColor: dignityTone(p.dignity) + '1F', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 }}>
+                        <Text style={{ fontSize: 11, fontWeight: '800', color: dignityTone(p.dignity) }}>{L(p.dignityTa, p.dignity)}</Text>
+                      </View>
                     </View>
                   </View>
                 ))}
@@ -210,11 +213,11 @@ const styles = StyleSheet.create({
   backText: { fontSize: 15, fontWeight: '600' },
   headerTitle: { fontSize: 16, fontWeight: '800' },
   container: { padding: 16, gap: 14 },
-  hero: { borderRadius: 24, padding: 16, gap: 12 },
+  hero: { borderRadius: 28, padding: 18, gap: 12, overflow: 'hidden' },
   heroName: { color: '#FFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
   factRow: { flexDirection: 'row', gap: 8 },
-  fact: { flex: 1, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 16, paddingVertical: 10, paddingHorizontal: 10, gap: 3 },
-  factLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 10.5, fontWeight: '700' },
+  fact: { flex: 1, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 16, paddingVertical: 10, paddingHorizontal: 10, gap: 3 },
+  factLabel: { color: 'rgba(255,255,255,0.85)', fontSize: 10.5, fontWeight: '700' },
   factValue: { color: '#FFF', fontSize: 14, fontWeight: '800' },
   pillStrip: { gap: 8, paddingHorizontal: 16 },
   vargaPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 99, paddingHorizontal: 14, paddingVertical: 8 },
