@@ -309,6 +309,19 @@ export default function JathagamScreen() {
           </View>
         </Reveal>
 
+        <Reveal key={`pk-${activeInput.id}`} delay={85} distance={12}>
+          <PressScale onPress={() => router.push('/pancha-pakshi' as Href)} scaleTo={0.98} accessibilityRole="button">
+            <Card style={styles.pakshiRow}>
+              <Text style={{ fontSize: 26 }}>🦚</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.toolTitle, { color: theme.textPrimary, textAlign: 'left' }]}>{t('பஞ்ச பட்சி', 'Pancha Pakshi')}</Text>
+                <Text style={[styles.toolSub, { color: theme.textMuted, textAlign: 'left' }]}>{t('உங்கள் பட்சி இப்போது என்ன செய்கிறது · சிறந்த நேரம்', 'What your bird is doing now · best next window')}</Text>
+              </View>
+              <ChevronRight size={18} color={theme.textMuted} />
+            </Card>
+          </PressScale>
+        </Reveal>
+
         {/* AI prompt */}
         <Reveal key={`ai-${activeInput.id}`} delay={90} distance={12} style={{ gap: 10 }}>
           <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('AI உதவி', 'ASK AI')}</Text>
@@ -451,6 +464,7 @@ const styles = StyleSheet.create({
   metaText: { color: '#FFF', fontSize: 12, fontWeight: '700', flexShrink: 1 },
   sectionCap: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8, paddingHorizontal: 4 },
   switchHint: { fontSize: 11.5, textAlign: 'center', marginTop: -6 },
+  pakshiRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   toolRow: { flexDirection: 'row', gap: 10 },
   toolCell: { flex: 1 },
   tool: { padding: 14, alignItems: 'flex-start', gap: 6, minHeight: 132 },
