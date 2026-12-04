@@ -500,8 +500,8 @@ export default function PoruthamScreen() {
         <LinearGradient colors={skyColors('Ve')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 14 }]}>
           <SkyCardBackground planet="Ve" side="left" />
           <Heart pointerEvents="none" size={190} color="rgba(255,255,255,0.07)" fill="rgba(255,255,255,0.07)" style={styles.heroMark} />
-          <Text style={styles.heroTitle}>{t('திருமணப் பொருத்தம்', 'Marriage Porutham')}</Text>
-          <Text style={styles.heroSub}>{t('10 பொருத்தம் · செவ்வாய் தோஷம் · தசா சந்தி', '10 poruthams · Sevvai dosham · Dasha sandhi')}</Text>
+          <Text style={styles.heroTitle}>💞 {t('திருமணப் பொருத்தம்', 'Marriage Porutham')}</Text>
+          <Text style={styles.heroSub}>{t('🔟 பொருத்தம் · 🔴 செவ்வாய் தோஷம் · ⏳ தசா சந்தி', '🔟 Poruthams · 🔴 Sevvai dosham · ⏳ Dasha sandhi')}</Text>
 
           {phase === 'form' ? (
             <View style={styles.coupleStage}>
@@ -524,8 +524,8 @@ export default function PoruthamScreen() {
             value={mainView}
             onChange={setMainView}
             options={[
-              { id: 'match', label: t('பொருத்தம்', 'Match') },
-              { id: 'history', label: `${t('வரலாறு', 'History')}${history.length ? ` · ${history.length}` : ''}` },
+              { id: 'match', label: `💍 ${t('பொருத்தம்', 'Match')}` },
+              { id: 'history', label: `🕰️ ${t('வரலாறு', 'History')}${history.length ? ` · ${history.length}` : ''}` },
             ]}
           />
 
@@ -745,7 +745,7 @@ export default function PoruthamScreen() {
                       onPress={() => setTab(x.id)}
                       accessibilityRole="tab"
                       accessibilityState={{ selected: on }}
-                      style={[styles.tile, { backgroundColor: on ? statusSoft(x.status) : theme.bgSurface, borderColor: on ? col : theme.border, borderWidth: on ? 2 : 1 }]}
+                      style={({ pressed }) => [styles.tile, pressed && { opacity: 0.7 }, { backgroundColor: on ? statusSoft(x.status) : theme.bgSurface, borderColor: on ? col : theme.border, borderWidth: on ? 2 : 1 }]}
                     >
                       <View style={[styles.tileIcon, { backgroundColor: on ? theme.bgSurface : statusSoft(x.status) }]}>
                         <Text style={styles.rowEmoji}>{x.emoji}</Text>
