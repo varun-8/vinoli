@@ -63,48 +63,17 @@ const NORTH_DIAMOND = new Set([1, 4, 7, 10]);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const dignityMark = (d?: string) => (d === 'Exalted' ? '↑' : d === 'Debilitated' ? '↓' : '');
 
-/**
- * Opening effect: the chart flips in (a soft 3-D turn) while a shining band sweeps across it and a halo
- * glows around the edge. Distances come from the measured width, so it suits any screen size.
- */
-function ChartIntro({ children, accent, replayKey, radius = 22 }: { children: React.ReactNode; accent: string; replayKey: string; radius?: number }) {
+/** Opening effect: the chart gently flips in and fades up. No glow or background layers. */
+function ChartIntro({ children, replayKey }: { children: React.ReactNode; replayKey: string }) {
   const p = useRef(new Animated.Value(0)).current;
-  const [w, setW] = useState(0);
   useEffect(() => {
     p.setValue(0);
-    Animated.timing(p, { toValue: 1, duration: 1700, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.timing(p, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [replayKey, p]);
-
-  const flip = p.interpolate({ inputRange: [0, 0.42], outputRange: ['-72deg', '0deg'], extrapolate: 'clamp' });
-  const opacity = p.interpolate({ inputRange: [0, 0.18], outputRange: [0, 1], extrapolate: 'clamp' });
-  const scale = p.interpolate({ inputRange: [0, 0.42], outputRange: [0.92, 1], extrapolate: 'clamp' });
-  const halo = p.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 0] });
-  const ring = p.interpolate({ inputRange: [0, 0.3, 0.85, 1], outputRange: [0, 1, 0.45, 0] });
-  const haloScale = p.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.07] });
-  const sweep = p.interpolate({ inputRange: [0.28, 0.92], outputRange: [-w * 0.5, w * 1.1], extrapolate: 'clamp' });
-  const sheen = p.interpolate({ inputRange: [0.28, 0.4, 0.8, 0.92], outputRange: [0, 1, 1, 0], extrapolate: 'clamp' });
-
-  const fill = (inset: number) => ({ position: 'absolute' as const, top: -inset, left: -inset, right: -inset, bottom: -inset });
-  return (
-    <View onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}>
-      <Animated.View pointerEvents="none" style={[fill(24), { borderRadius: radius + 24, backgroundColor: accent + '1F', opacity: halo, transform: [{ scale: haloScale }] }]} />
-      <Animated.View pointerEvents="none" style={[fill(10), { borderRadius: radius + 10, backgroundColor: accent + '38', opacity: halo, transform: [{ scale: haloScale }] }]} />
-      <Animated.View pointerEvents="none" style={[fill(1), { borderRadius: radius + 1, borderWidth: 2, borderColor: accent, opacity: ring }]} />
-      <Animated.View style={{ opacity, transform: [{ perspective: 900 }, { rotateY: flip }, { scale }] }}>
-        {children}
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}>
-          <Animated.View style={{ position: 'absolute', top: -20, bottom: -20, width: Math.max(60, w * 0.28), opacity: sheen, transform: [{ translateX: sweep }, { skewX: '-18deg' }] }}>
-            <LinearGradient
-              colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.55)', 'rgba(255,255,255,0)']}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={{ flex: 1 }}
-            />
-          </Animated.View>
-        </View>
-      </Animated.View>
-    </View>
-  );
+  const flip = p.interpolate({ inputRange: [0, 1], outputRange: ['-60deg', '0deg'] });
+  const opacity = p.interpolate({ inputRange: [0, 0.4], outputRange: [0, 1], extrapolate: 'clamp' });
+  const scale = p.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] });
+  return <Animated.View style={{ opacity, transform: [{ perspective: 900 }, { rotateY: flip }, { scale }] }}>{children}</Animated.View>;
 }
 
 interface BodyProps {
@@ -380,7 +349,7 @@ export function MobileVedicChart({
 
   return (
     <>
-      <ChartIntro accent={theme.accentBlue} replayKey={`${title}|${styleMode}`}>
+      <ChartIntro replayKey={`${title}|${styleMode}`}>
         <Pressable
           onPress={() => setSelectedGraha(null)}
           onLayout={(e: LayoutChangeEvent) => setCw(Math.round(e.nativeEvent.layout.width - 20))}

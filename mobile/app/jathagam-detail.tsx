@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
-import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { Activity, CalendarDays, ChevronLeft, ChevronRight, Clock, Crown, Globe2, Grid, Hourglass, LayoutDashboard, MapPin, Moon, Orbit, Pencil, ScrollText, Sparkles, Star, TrendingUp } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
@@ -16,14 +14,6 @@ import { MobileVedicChart } from '../src/components/MobileVedicChart';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 type Tab = 'overview' | 'planets' | 'dasha' | 'strengths' | 'charts';
-
-function Badge({ icon: Icon, color }: { icon: IconType; color: string }) {
-  return (
-    <View style={[styles.badge, { backgroundColor: color + '22' }]}>
-      <Icon size={17} color={color} strokeWidth={2.2} />
-    </View>
-  );
-}
 
 /** Full, elaborated Jathagam: chart, planets, insights and birth details, one tab at a time. */
 export default function JathagamDetail() {
@@ -169,78 +159,69 @@ export default function JathagamDetail() {
         ) : null}
 
         {tab === 'overview' ? (
-          <Reveal key="overview" distance={10} style={{ gap: 16 }}>
-            <LinearGradient colors={skyColors('Sa')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.hero}>
-                <SkyCardBackground planet="Sa" />
-              <View style={styles.heroTop}>
-                <View style={styles.heroAvatar}>
-                  <Text style={styles.heroInitial}>{(activeInput.name || '?').trim().charAt(0).toUpperCase()}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.heroName} numberOfLines={1}>
-                    {activeInput.name}
-                  </Text>
-                  <Text style={styles.heroRel} numberOfLines={1}>
-                    {L(rel.ta, rel.en)} · {activeInput.date} · {activeInput.time}
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.big3}>
-                {big3.map((b3) => (
-                  <View key={b3.label} style={styles.big3Cell}>
-                    <b3.icon size={15} color="rgba(255,255,255,0.85)" />
-                    <Text style={styles.big3Label}>{b3.label}</Text>
-                    <Text style={styles.big3Value} numberOfLines={1} adjustsFontSizeToFit>
+          <Reveal key="overview" distance={10} style={{ gap: 18 }}>
+            <Card style={styles.heroCard}>
+              <Text style={[styles.heroName, { color: theme.textPrimary }]} numberOfLines={1}>
+                {activeInput.name}
+              </Text>
+              <Text style={[styles.heroRel, { color: theme.textMuted }]} numberOfLines={1}>
+                {L(rel.ta, rel.en)} · {activeInput.date} · {activeInput.time}
+              </Text>
+              <View style={[styles.big3, { borderTopColor: theme.border }]}>
+                {big3.map((b3, i) => (
+                  <View key={b3.label} style={[styles.big3Cell, i > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.border }]}>
+                    <Text style={[styles.big3Label, { color: theme.textMuted }]}>{b3.label}</Text>
+                    <Text style={[styles.big3Value, { color: theme.accentBlue }]} numberOfLines={1} adjustsFontSizeToFit>
                       {b3.value}
                     </Text>
                   </View>
                 ))}
               </View>
-            </LinearGradient>
-
-            <View style={styles.hlGrid}>
-              {highlights.map((h) => (
-                <Card key={h.label} style={styles.hlCard}>
-                  <Badge icon={h.icon} color={h.color} />
-                  <Text style={[styles.hlLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                    {h.label}
-                  </Text>
-                  <Text style={[styles.hlValue, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
-                    {h.value}
-                  </Text>
-                  <Text style={[styles.hlSub, { color: theme.textMuted }]} numberOfLines={1}>
-                    {h.sub}
-                  </Text>
-                </Card>
-              ))}
-            </View>
-
-            <Text style={[styles.label, { color: theme.textMuted }]}>{t('நடப்பு தசை', 'CURRENT DASHA')}</Text>
-            <Card style={styles.dashaCard}>
-              <View style={styles.dashaTop}>
-                <Badge icon={Hourglass} color={theme.green} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{t('மகா தசை', 'Mahadasha')}</Text>
-                  <Text style={[styles.dashaLord, { color: theme.textPrimary }]}>{L(dm.lordTa, dm.lordEn)}</Text>
-                </View>
-                <View style={[styles.pill, { backgroundColor: theme.accentBlueSoft }]}>
-                  <Text style={{ color: theme.accentBlue, fontSize: 12, fontWeight: '800' }}>
-                    {t('புக்தி', 'Bhukti')}: {L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn)}
-                  </Text>
-                </View>
-              </View>
-              <View style={[styles.track, { backgroundColor: theme.bgSubtle }]}>
-                <LinearGradient colors={theme.gradientSuccess} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fill, { width: `${Math.round(dashaProgress * 100)}%` }]} />
-              </View>
-              <View style={styles.dashaDates}>
-                <Text style={[styles.coords, { color: theme.textMuted }]}>{dm.startIso.slice(0, 10)}</Text>
-                <Text style={[styles.coords, { color: theme.textPrimary, fontWeight: '800' }]}>{Math.round(dashaProgress * 100)}%</Text>
-                <Text style={[styles.coords, { color: theme.textMuted }]}>{dm.endIso.slice(0, 10)}</Text>
-              </View>
             </Card>
 
+            <View style={{ gap: 8 }}>
+              <Text style={[styles.label, { color: theme.textMuted }]}>{t('சுருக்கம்', 'AT A GLANCE')}</Text>
+              <Card style={{ overflow: 'hidden' }}>
+                {highlights.map((h, i) => (
+                  <View key={h.label} style={[styles.kvRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{h.label}</Text>
+                      <Text style={[styles.hlSub, { color: theme.textMuted }]}>{h.sub}</Text>
+                    </View>
+                    <Text style={[styles.hlValue, { color: h.color }]} numberOfLines={1}>
+                      {h.value}
+                    </Text>
+                  </View>
+                ))}
+              </Card>
+            </View>
+
+            <View style={{ gap: 8 }}>
+              <Text style={[styles.label, { color: theme.textMuted }]}>{t('நடப்பு தசை', 'CURRENT DASHA')}</Text>
+              <Card style={styles.dashaCard}>
+                <View style={styles.dashaTop}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{t('மகா தசை', 'Mahadasha')}</Text>
+                    <Text style={[styles.dashaLord, { color: theme.textPrimary }]}>{L(dm.lordTa, dm.lordEn)}</Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{t('புக்தி', 'Bhukti')}</Text>
+                    <Text style={[styles.dashaLord, { color: theme.accentBlue, fontSize: 17 }]}>{L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn)}</Text>
+                  </View>
+                </View>
+                <View style={[styles.track, { backgroundColor: theme.bgSubtle }]}>
+                  <View style={[styles.fill, { width: `${Math.round(dashaProgress * 100)}%`, backgroundColor: theme.green }]} />
+                </View>
+                <View style={styles.dashaDates}>
+                  <Text style={[styles.coords, { color: theme.textMuted }]}>{dm.startIso.slice(0, 10)}</Text>
+                  <Text style={[styles.coords, { color: theme.textPrimary, fontWeight: '800' }]}>{Math.round(dashaProgress * 100)}%</Text>
+                  <Text style={[styles.coords, { color: theme.textMuted }]}>{dm.endIso.slice(0, 10)}</Text>
+                </View>
+              </Card>
+            </View>
+
             {presentYogas.length ? (
-              <>
+              <View style={{ gap: 8 }}>
                 <Text style={[styles.label, { color: theme.textMuted }]}>{t('யோகங்கள் & தோஷங்கள்', 'YOGAS & DOSHAS')}</Text>
                 <Card style={{ overflow: 'hidden' }}>
                   {presentYogas.map((y, i) => {
@@ -254,9 +235,7 @@ export default function JathagamDetail() {
                             <Text style={[styles.yogaName, { color: theme.textPrimary }]} numberOfLines={1}>
                               {L(y.nameTa, y.nameEn)}
                             </Text>
-                            <View style={[styles.pill, { backgroundColor: bad ? theme.roseSoft : theme.greenSoft, paddingVertical: 3, paddingHorizontal: 9 }]}>
-                              <Text style={{ color: tone, fontSize: 10.5, fontWeight: '800' }}>{bad ? t('கவனம்', 'Watch') : t('நன்மை', 'Boon')}</Text>
-                            </View>
+                            <Text style={{ color: tone, fontSize: 12, fontWeight: '800' }}>{bad ? t('கவனம்', 'Watch') : t('நன்மை', 'Boon')}</Text>
                           </View>
                           <Text style={[styles.yogaDesc, { color: theme.textMuted }]}>{L(y.descriptionTa, y.descriptionEn)}</Text>
                         </View>
@@ -264,24 +243,25 @@ export default function JathagamDetail() {
                     );
                   })}
                 </Card>
-              </>
+              </View>
             ) : null}
 
-            <Text style={[styles.label, { color: theme.textMuted }]}>{t('பிறப்பு விவரங்கள்', 'BIRTH DETAILS')}</Text>
-            <Card style={{ overflow: 'hidden' }}>
-              {birthRows.map((r, i) => (
-                <View key={r.label} style={[styles.bRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
-                  <Badge icon={r.icon} color={r.color} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{r.label}</Text>
-                    <Text style={[styles.detailValue, { color: theme.textPrimary }]} numberOfLines={2}>
-                      {r.value}
-                    </Text>
-                    {r.sub ? <Text style={[styles.coords, { color: theme.textMuted }]}>{r.sub}</Text> : null}
+            <View style={{ gap: 8 }}>
+              <Text style={[styles.label, { color: theme.textMuted }]}>{t('பிறப்பு விவரங்கள்', 'BIRTH DETAILS')}</Text>
+              <Card style={{ overflow: 'hidden' }}>
+                {birthRows.map((r, i) => (
+                  <View key={r.label} style={[styles.kvRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
+                    <Text style={[styles.detailLabel, { color: theme.textMuted, width: 92 }]}>{r.label}</Text>
+                    <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                      <Text style={[styles.detailValue, { color: theme.textPrimary, marginTop: 0, textAlign: 'right' }]} numberOfLines={2}>
+                        {r.value}
+                      </Text>
+                      {r.sub ? <Text style={[styles.coords, { color: theme.textMuted, textAlign: 'right' }]}>{r.sub}</Text> : null}
+                    </View>
                   </View>
-                </View>
-              ))}
-            </Card>
+                ))}
+              </Card>
+            </View>
           </Reveal>
         ) : null}
         {tab === 'planets' ? <PlanetsTab /> : null}
@@ -303,39 +283,31 @@ const styles = StyleSheet.create({
   tabBtn: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 99, paddingHorizontal: 15, paddingVertical: 9 },
   chipStrip: { gap: 8, paddingHorizontal: 16 },
   chip: { borderWidth: 1, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 9, minWidth: 52, alignItems: 'center' },
-  hero: { borderRadius: 28, padding: 18, gap: 16, overflow: 'hidden' },
-  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  heroAvatar: { width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
-  heroInitial: { color: '#FFF', fontSize: 22, fontWeight: '800' },
-  heroName: { color: '#FFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
-  heroRel: { color: 'rgba(255,255,255,0.8)', fontSize: 12.5, fontWeight: '600', marginTop: 2 },
-  big3: { flexDirection: 'row', gap: 8 },
-  big3Cell: { flex: 1, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 11, gap: 3 },
-  big3Label: { color: 'rgba(255,255,255,0.72)', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.4 },
-  big3Value: { color: '#FFF', fontSize: 15, fontWeight: '800' },
+  heroCard: { padding: 18, gap: 4 },
+  heroName: { fontSize: 24, fontWeight: '800', letterSpacing: -0.5 },
+  heroRel: { fontSize: 12.5, fontWeight: '600' },
+  big3: { flexDirection: 'row', marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
+  big3Cell: { flex: 1, paddingHorizontal: 10, gap: 4, alignItems: 'center' },
+  big3Label: { fontSize: 11, fontWeight: '700' },
+  big3Value: { fontSize: 17, fontWeight: '800' },
+  kvRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13 },
   yogaRow: { flexDirection: 'row', gap: 12, padding: 14 },
   yogaBar: { width: 4, borderRadius: 2 },
   yogaHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   yogaName: { fontSize: 14.5, fontWeight: '800', flex: 1 },
   yogaDesc: { fontSize: 12.5, lineHeight: 19 },
-  bRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   moreBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, paddingHorizontal: 14, minHeight: 52 },
   container: { padding: 16, gap: 16 },
   label: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8 },
-  hlGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  hlCard: { width: '48.4%', padding: 14, gap: 4 },
-  hlLabel: { fontSize: 11.5, fontWeight: '700', marginTop: 6 },
-  hlValue: { fontSize: 18, fontWeight: '800' },
-  hlSub: { fontSize: 11.5, fontWeight: '500' },
-  badge: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  hlValue: { fontSize: 17, fontWeight: '800', maxWidth: '50%' },
+  hlSub: { fontSize: 11.5, fontWeight: '500', marginTop: 1 },
   detailLabel: { fontSize: 11.5, fontWeight: '700' },
   detailValue: { fontSize: 14.5, fontWeight: '800', marginTop: 2 },
   coords: { fontSize: 11.5, fontWeight: '600', marginTop: 2 },
   dashaCard: { padding: 16, gap: 12 },
   dashaTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   dashaLord: { fontSize: 20, fontWeight: '800', marginTop: 1 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7 },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4 },
+  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3 },
   dashaDates: { flexDirection: 'row', justifyContent: 'space-between' },
 });

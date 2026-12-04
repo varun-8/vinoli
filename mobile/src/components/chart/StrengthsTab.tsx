@@ -46,8 +46,8 @@ export function StrengthsTab() {
             <View style={styles.rowHead}>
               <Text style={[styles.pName, { color: col(p.id) }]}>{name(p.id)}</Text>
               <View style={{ flex: 1 }} />
-              <View style={[styles.pill, { backgroundColor: tone + '22' }]}>
-                <Text style={{ color: tone, fontSize: 11.5, fontWeight: '800' }}>{L(p.verdictTa, p.verdict)}</Text>
+              <View style={[styles.pill, { backgroundColor: 'transparent', paddingHorizontal: 0 }]}>
+                <Text style={{ color: tone, fontSize: 12.5, fontWeight: '800' }}>{L(p.verdictTa, p.verdict)}</Text>
               </View>
               <Text style={[styles.big, { color: theme.textPrimary }]}>{Math.round(p.score)}</Text>
             </View>
@@ -84,7 +84,7 @@ export function StrengthsTab() {
           <View style={styles.rowHead}>
             <Text style={[styles.pName, { color: col(p.id) }]}>{name(p.id)}</Text>
             <View style={{ flex: 1 }} />
-            <View style={[styles.pill, { backgroundColor: (p.strong ? theme.green : theme.rose) + '22' }]}>
+            <View style={[styles.pill, { backgroundColor: 'transparent', paddingHorizontal: 0 }]}>
               <Text style={{ color: p.strong ? theme.green : theme.rose, fontSize: 11.5, fontWeight: '800' }}>
                 {p.strong ? t('போதுமான பலம்', 'Meets minimum') : t('குறைவு', 'Below minimum')}
               </Text>
@@ -124,8 +124,8 @@ export function StrengthsTab() {
           const tone = h.level === 'strong' ? theme.green : h.level === 'weak' ? theme.rose : theme.accentBlue;
           return (
             <View key={h.house} style={[styles.bhRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
-              <View style={[styles.bhNum, { backgroundColor: tone + '22' }]}>
-                <Text style={{ color: tone, fontSize: 13, fontWeight: '800' }}>{h.house}</Text>
+              <View style={styles.bhNum}>
+                <Text style={{ color: tone, fontSize: 17, fontWeight: '800' }}>{h.house}</Text>
               </View>
               <View style={{ flex: 1, gap: 5 }}>
                 <View style={styles.rowHead}>
@@ -236,13 +236,13 @@ export function StrengthsTab() {
           );
         })}
         <View style={styles.rowHead}>
-          <View style={[styles.pill, { backgroundColor: theme.greenSoft }]}>
-            <Text style={{ color: theme.green, fontSize: 11.5, fontWeight: '800' }}>
+          <View style={[styles.pill, { backgroundColor: 'transparent', paddingHorizontal: 0 }]}>
+            <Text style={{ color: theme.green, fontSize: 12, fontWeight: '800' }}>
               {t('பலமான', 'Strongest')}: {L(av.strongestSign.ta, av.strongestSign.en)} {av.strongestSign.bindus}
             </Text>
           </View>
-          <View style={[styles.pill, { backgroundColor: theme.roseSoft }]}>
-            <Text style={{ color: theme.rose, fontSize: 11.5, fontWeight: '800' }}>
+          <View style={[styles.pill, { backgroundColor: 'transparent', paddingHorizontal: 0 }]}>
+            <Text style={{ color: theme.rose, fontSize: 12, fontWeight: '800' }}>
               {t('பலவீனம்', 'Weakest')}: {L(av.weakestSign.ta, av.weakestSign.en)} {av.weakestSign.bindus}
             </Text>
           </View>
@@ -253,7 +253,7 @@ export function StrengthsTab() {
         <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>{t('பிரஸ்தாராஷ்டகவர்க்கம்', 'Bhinnashtakavarga')}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {SEVEN.map((p) => (
-            <Pressable key={p} onPress={() => setBavPlanet(p)} style={[styles.chip, { backgroundColor: bavPlanet === p ? col(p) + '26' : theme.bgSubtle, borderColor: bavPlanet === p ? col(p) : 'transparent' }]}>
+            <Pressable key={p} onPress={() => setBavPlanet(p)} style={[styles.chip, { backgroundColor: 'transparent', borderColor: bavPlanet === p ? col(p) : theme.border }]}>
               <Text style={{ color: col(p), fontSize: 12.5, fontWeight: '800' }}>{name(p)}</Text>
             </Pressable>
           ))}
@@ -314,9 +314,9 @@ const styles = StyleSheet.create({
   pairVal: { width: 30, fontSize: 12.5, textAlign: 'right' },
   pairVal2: { width: 50, fontSize: 14, fontWeight: '800', textAlign: 'right' },
   comps: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  comp: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, minWidth: 74 },
+  comp: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, minWidth: 74 },
   bhRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 },
-  bhNum: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  bhNum: { width: 28, alignItems: 'center', justifyContent: 'center' },
   seg: { flexDirection: 'row', borderRadius: 16, padding: 4 },
   segBtn: { flex: 1, borderRadius: 12, paddingVertical: 10, alignItems: 'center' },
   weights: { borderRadius: 18, padding: 14, gap: 6 },

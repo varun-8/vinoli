@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { LayoutAnimation, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../AppText';
-import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronDown } from 'lucide-react-native';
 import { useVinnoli } from '../../context/AppContext';
 import { GRAHAS } from '../../vedic/constants';
@@ -27,37 +26,37 @@ export function DashaTab() {
 
   return (
     <View style={{ gap: 14 }}>
-      <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-        <Text style={styles.cap}>{t('நடப்புக் காலம்', 'RUNNING NOW')}</Text>
+      <Card style={styles.hero}>
+        <Text style={[styles.cap, { color: theme.textMuted }]}>{t('நடப்புக் காலம்', 'RUNNING NOW')}</Text>
         <View style={styles.heroRow}>
-          <Text style={styles.heroLord}>{L(cur.lordTa, cur.lordEn)}</Text>
-          <Text style={styles.heroSub}>
+          <Text style={[styles.heroLord, { color: GRAHAS[cur.lord].color }]}>{L(cur.lordTa, cur.lordEn)}</Text>
+          <Text style={[styles.heroSub, { color: theme.textMuted }]}>
             {t('மஹாதசை', 'Mahadasha')} · {Math.round(cur.durationYears)} {t('ஆண்டு', 'yr')}
           </Text>
         </View>
-        <View style={styles.heroTrack}>
-          <View style={[styles.heroFill, { width: `${Math.round(frac * 100)}%` }]} />
+        <View style={[styles.heroTrack, { backgroundColor: theme.bgSubtle }]}>
+          <View style={[styles.heroFill, { width: `${Math.round(frac * 100)}%`, backgroundColor: GRAHAS[cur.lord].color }]} />
         </View>
         <View style={styles.heroDates}>
-          <Text style={styles.heroDate}>{new Date(cur.startIso).getUTCFullYear()}</Text>
-          <Text style={styles.heroDate}>
+          <Text style={[styles.heroDate, { color: theme.textMuted }]}>{new Date(cur.startIso).getUTCFullYear()}</Text>
+          <Text style={[styles.heroDate, { color: theme.textPrimary }]}>
             {Math.round(frac * 100)}% · {L(d.currentBhukti.lordTa, d.currentBhukti.lordEn)} {t('புக்தி', 'bhukti')}
           </Text>
-          <Text style={styles.heroDate}>{new Date(cur.endIso).getUTCFullYear()}</Text>
+          <Text style={[styles.heroDate, { color: theme.textMuted }]}>{new Date(cur.endIso).getUTCFullYear()}</Text>
         </View>
         <View style={styles.subRow}>
-          <View style={styles.subPill}>
-            <Text style={styles.subTxt}>
+          <View style={[styles.subPill, { borderTopColor: theme.border }]}>
+            <Text style={[styles.subTxt, { color: theme.textPrimary }]}>
               {t('புக்தி', 'Bhukti')}: {L(d.currentBhukti.lordTa, d.currentBhukti.lordEn)} · {fmtDate(d.currentBhukti.endIso, ta)}
             </Text>
           </View>
-          <View style={styles.subPill}>
-            <Text style={styles.subTxt}>
+          <View style={[styles.subPill, { borderTopColor: theme.border }]}>
+            <Text style={[styles.subTxt, { color: theme.textPrimary }]}>
               {t('அந்தரம்', 'Antaram')}: {L(d.currentAntaram.lordTa, d.currentAntaram.lordEn)} · {fmtDate(d.currentAntaram.endIso, ta)}
             </Text>
           </View>
         </View>
-      </LinearGradient>
+      </Card>
 
       <Card style={styles.listCard}>
         <View style={styles.listHead}>
@@ -78,8 +77,8 @@ export function DashaTab() {
                 accessibilityState={{ expanded: openedM }}
                 style={[styles.row, now && { backgroundColor: theme.accentBlueSoft }]}
               >
-                <View style={[styles.dot, { backgroundColor: color(m) + '26' }]}>
-                  <Text style={{ color: color(m), fontSize: 13, fontWeight: '800' }}>{GRAHAS[m.lord].taShort}</Text>
+                <View style={styles.dot}>
+                  <Text style={{ color: color(m), fontSize: 20, fontWeight: '900' }}>{GRAHAS[m.lord].taShort}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.lord, { color: now ? theme.accentBlue : theme.textPrimary }]}>{L(m.lordTa, m.lordEn)}</Text>
@@ -103,8 +102,8 @@ export function DashaTab() {
                           LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
                           setOpenB(openedB ? null : b.startIso);
                         }} accessibilityRole="button" style={[styles.row, styles.rowB, bNow && { backgroundColor: theme.accentBlueSoft }]}>
-                          <View style={[styles.dotS, { backgroundColor: color(b) + '26' }]}>
-                            <Text style={{ color: color(b), fontSize: 11, fontWeight: '800' }}>{GRAHAS[b.lord].taShort}</Text>
+                          <View style={styles.dotS}>
+                            <Text style={{ color: color(b), fontSize: 16, fontWeight: '900' }}>{GRAHAS[b.lord].taShort}</Text>
                           </View>
                           <View style={{ flex: 1 }}>
                             <Text style={[styles.lordS, { color: bNow ? theme.accentBlue : theme.textPrimary }]}>{L(b.lordTa, b.lordEn)}</Text>
@@ -142,25 +141,25 @@ export function DashaTab() {
 }
 
 const styles = StyleSheet.create({
-  hero: { borderRadius: 26, padding: 18, gap: 10, overflow: 'hidden' },
-  cap: { color: 'rgba(255,255,255,0.75)', fontSize: 11, fontWeight: '800', letterSpacing: 1 },
+  hero: { padding: 18, gap: 10 },
+  cap: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
   heroRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' },
-  heroLord: { color: '#FFF', fontSize: 32, fontWeight: '800', letterSpacing: -0.6 },
-  heroSub: { color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: '700' },
-  heroTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
-  heroFill: { height: 8, borderRadius: 4, backgroundColor: '#FFF' },
+  heroLord: { fontSize: 32, fontWeight: '800', letterSpacing: -0.6 },
+  heroSub: { fontSize: 13, fontWeight: '700' },
+  heroTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  heroFill: { height: 6, borderRadius: 3 },
   heroDates: { flexDirection: 'row', justifyContent: 'space-between' },
-  heroDate: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '700' },
-  subRow: { gap: 6 },
-  subPill: { backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
-  subTxt: { color: '#FFF', fontSize: 12.5, fontWeight: '700' },
+  heroDate: { fontSize: 12, fontWeight: '700' },
+  subRow: { marginTop: 4 },
+  subPill: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 10 },
+  subTxt: { fontSize: 13, fontWeight: '700' },
   listCard: { padding: 0, overflow: 'hidden' },
   listHead: { padding: 16, paddingBottom: 10, gap: 2 },
   listTitle: { fontSize: 16, fontWeight: '800' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
   rowB: { paddingLeft: 26, paddingVertical: 10 },
-  dot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  dotS: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  dotS: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   dotXs: { width: 8, height: 8, borderRadius: 4 },
   lord: { fontSize: 16, fontWeight: '800' },
   lordS: { fontSize: 14.5, fontWeight: '800' },
