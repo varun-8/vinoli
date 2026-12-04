@@ -6,29 +6,20 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useRouter } from 'expo-router';
 import { ArrowUp, ChevronLeft, Plus, Settings2 } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
-import { askAi, ChatTurn, isAiEnabled, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/services/aiConfig';
+import { isAiEnabled, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/services/aiConfig';
+import { useAiThread } from '../src/components/ai/useAiThread';
+import { AnswerCard } from '../src/components/ai/AnswerCard';
 import { AiFocus, AiSections, buildChartText, DEFAULT_AI_SECTIONS, requiredSections } from '../src/vedic/exportText';
 import { FullChartResult } from '../src/vedic/chart';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
-import { Markdown } from '../src/components/ai/Markdown';
 import { TOPICS } from '../src/components/ai/topics';
 import { PressScale, Reveal } from '../src/components/ui';
-
-interface Msg extends ChatTurn {
-  /** Friendly text shown instead of the (long) prompt that is actually sent. */
-  label?: string;
-}
 
 const FOLLOW_UPS: [string, string][] = [
   ['எப்போது நல்ல காலம்?', 'When is the best time?'],
   ['என்ன பரிகாரம் செய்யலாம்?', 'What remedies help?'],
   ['எளிமையாகச் சுருக்கிச் சொல்லுங்கள்', 'Summarise in simple words'],
 ];
-
-const SYSTEM = [
-  'You are an expert Tamil/Vedic astrologer. The first user message holds the complete chart data computed by the app (sidereal, whole-sign houses, Vimshottari dasha) together with the task; answer strictly from that data and sound Jyotish principles.',
-  'Format for a phone screen: short markdown headings, concise bullets, bold for key conclusions. Say plainly when something is uncertain, and never present medical, legal or financial outcomes as certain.',
-].join('\n');
 
 /** The same data the copy-paste prompt carries: the topic's houses, lords, charts, dasha and every section it needs. */
 function promptFor(chart: FullChartResult, focus: AiFocus, reply: 'ta' | 'en', here: { lat: number; lng: number; timezone: string; label: string }, question = '') {
@@ -76,18 +67,6 @@ export default function AiChatScreen() {
   const insets = useSafeAreaInsets();
   const { config, loaded } = useAiConfig();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const abort = useRef<AbortController | null>(null);
-
-  const [turns, setTurns] = useState<Msg[]>([]);
-  const [topic, setTopic] = useState<(typeof TOPICS)[number] | null>(null);
-  const [draft, setDraft] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => () => abort.current?.abort(), []);
-  useEffect(() => {
-    setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
-  }, [turns, busy]);
 
   const live = isAiReady(config);
   const enabled = isAiEnabled(config);
@@ -96,32 +75,24 @@ export default function AiChatScreen() {
   const here = { lat: location.lat, lng: location.lng, timezone: location.timezone, label: location.label };
   const title = (tp: (typeof TOPICS)[number]) => (lang === 'ta' ? tp.ta : tp.en);
 
-  const run = async (history: Msg[], sampleTitle: string) => {
-    setTurns(history);
-    setError('');
-    setBusy(true);
-    abort.current?.abort();
-    abort.current = new AbortController();
-    try {
-      let answer: string;
-      if (testing) {
-        await new Promise((r) => setTimeout(r, 1100));
-        answer = sampleReply(chart, sampleTitle, replyLang);
-      } else {
-        answer = await askAi(config, SYSTEM, history.map(({ role, content }) => ({ role, content })), abort.current.signal);
-      }
-      setTurns([...history, { role: 'assistant', content: answer }]);
-    } catch (e) {
-      if ((e as Error).name !== 'AbortError') setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const [topic, setTopic] = useState<(typeof TOPICS)[number] | null>(null);
+  const [draft, setDraft] = useState('');
+  const thread = useAiThread(config, (ttl) => sampleReply(chart, ttl, replyLang));
+  const { turns, busy, error } = thread;
+
+  useEffect(() => {
+    setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
+  }, [turns, busy]);
 
   const startTopic = (tp: (typeof TOPICS)[number]) => {
     if (busy) return;
     setTopic(tp);
-    void run([{ role: 'user', content: promptFor(chart, tp.id, replyLang, here), label: `${tp.emoji} ${title(tp)}` }], title(tp));
+    // The chart data goes in once, as the thread's context; the opening turn is just a short request.
+    thread.start(
+      promptFor(chart, tp.id, replyLang, here),
+      { role: 'user', content: replyLang === 'ta' ? `என் ${tp.ta} பலனைத் தெளிவாகச் சொல்லுங்கள்.` : `Give me my ${tp.en} reading.`, label: `${tp.emoji} ${title(tp)}` },
+      title(tp)
+    );
   };
 
   const send = (text: string) => {
@@ -129,20 +100,16 @@ export default function AiChatScreen() {
     if (!q || busy) return;
     setDraft('');
     if (turns.length === 0) {
-      const tp = TOPICS[0];
       setTopic(null);
-      void run([{ role: 'user', content: promptFor(chart, tp.id, replyLang, here, q), label: q }], q);
+      thread.start(promptFor(chart, 'general', replyLang, here), { role: 'user', content: q, label: q }, q);
     } else {
-      void run([...turns, { role: 'user', content: q }], topic ? title(topic) : q);
+      thread.ask(q);
     }
   };
 
   const reset = () => {
-    abort.current?.abort();
-    setTurns([]);
+    thread.reset();
     setTopic(null);
-    setError('');
-    setBusy(false);
   };
 
   const subtitle = testing
@@ -237,8 +204,8 @@ export default function AiChatScreen() {
                   </View>
                 )
               ) : (
-                <Reveal key={i} distance={10} style={[styles.answer, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-                  <Markdown text={m.content} />
+                <Reveal key={i} distance={10}>
+                  <AnswerCard text={m.content} label={topic && i === 1 ? `${topic.emoji} ${title(topic)}` : undefined} sample={testing} />
                 </Reveal>
               )
             )}

@@ -92,7 +92,7 @@ export async function askAi(config: AiConfig, system: string, turns: ChatTurn[],
   } else if (config.apiKey.trim()) headers.authorization = `Bearer ${config.apiKey.trim()}`;
 
   const body = isClaude
-    ? { model, max_tokens: 2048, system, messages: turns }
+    ? { model, max_tokens: 2048, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], messages: turns }
     : { model, messages: [{ role: 'system', content: system }, ...turns] };
 
   let res: Response;

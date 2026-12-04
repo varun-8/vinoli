@@ -58,7 +58,7 @@ function personBlock(label: string, c: FullChartResult | undefined, nowYear: num
 export function buildMatchPrompt(r: PoruthamResult, lang: 'ta' | 'en', bride: string, groom: string, opts: MatchPromptOptions = {}): string {
   const year = new Date().getFullYear();
   const L: string[] = [];
-  L.push('You are an experienced Tamil Vedic astrologer. Read the two birth charts below and tell this couple how their future together is likely to go if they marry. Use the chart data only for your own reasoning.');
+  L.push('You are an experienced Tamil-tradition Jyotish (Parashari) astrologer. Read the two birth charts and the computed compatibility below and tell this couple how their future together is likely to go if they marry. Use only the data given; never recompute or invent positions, dates or yogas, and say "not clear" where the data does not decide.');
   L.push('');
   L.push('BIRTH CHARTS (whole-sign houses, sidereal)');
   L.push(...personBlock('Bride', r.brideChart, year));
@@ -84,14 +84,21 @@ export function buildMatchPrompt(r: PoruthamResult, lang: 'ta' | 'en', bride: st
   }
 
   L.push('');
+  L.push('METHOD (your private working; do not print it)');
+  L.push('- Judge each partner’s 7th house, its lord, Venus (and Jupiter for the bride, Mars/Venus for the groom), the 2nd, 4th, 5th and 8th houses, and the Navamsa; then compare the two for how they support or strain each other. Make a claim only when two independent indications agree; otherwise call it mixed.');
+  L.push('- Treat the porutham score as one input, not the verdict: weigh the mandatory poruthams (Rajju, Vedhai), the dosham balance and the dasha timing together.');
+  L.push('- Timing only from the running and next dashas of each partner and where they overlap; give year windows, never exact dates. Never state illness, separation or loss as certain.');
+  L.push('');
   L.push('HOW TO ANSWER');
-  L.push(`- Reply in ${lang === 'ta' ? 'simple spoken Tamil' : 'simple English'}, in plain life terms. Do not mention planets, houses, signs or astrology rules — say only what it means for their life.`);
+  L.push(`- Reply in ${lang === 'ta' ? 'simple spoken Tamil' : 'simple English'}, in plain life terms, using Markdown: a "## " heading per point, short bullets, **bold** for the key conclusion. Keep technical terms out of the body.`);
+  L.push('- End each section with one short line starting "Basis:" that names the one or two chart facts it rests on in everyday words, so it can be checked.');
+  L.push('- Begin with "**Verdict:**" and a confidence level (high / medium / low).');
   L.push(`- Start with one line on the overall outlook for ${bride} and ${groom} together.`);
   L.push(
     `- Then cover: (1) how they will get along — nature, understanding, likely clashes; (2) the first 5 years of marriage; (3) money and family life; (4) children — chances, timing and care; (5) health of each partner and any period needing care; (6) the best and most testing years ahead, with approximate years; (7) the biggest risk and how to reduce it; (8) simple remedies if any.`
   );
   L.push('- Be honest, not flattering. Say the truth as it is, including the difficult parts. Add nothing that is not supported by the charts.');
 
-  L.push(`- Keep it practical and under 400 words.`);
+  L.push('- Keep it practical and under 450 words. Later questions in this conversation should be answered briefly from this reading and the data above, without repeating it.');
   return L.join('\n');
 }

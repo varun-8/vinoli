@@ -3,7 +3,8 @@ import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView
 import { Text, TextInput } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
 import {
   ArrowRight,
   Check,
@@ -24,7 +25,7 @@ import { DatePickerField, TimePickerField } from '../../src/components/DateTimeP
 import { PlaceAutocomplete, PlaceOption } from '../../src/components/PlaceAutocomplete';
 import { Card, PressScale, Reveal, ScreenTitle, Segmented, StateView } from '../../src/components/ui';
 import { SwipeDeck } from '../../src/components/SwipeDeck';
-import { MatchAiCard } from '../../src/components/MatchAiCard';
+import { MatchAiSwitch } from '../../src/components/ai/MatchAiPanel';
 import { buildMatchPrompt } from '../../src/vedic/poruthamPrompt';
 import { deleteMatch, loadMatchHistory, MatchRecord, saveMatch } from '../../src/services/poruthamHistory';
 import type { BirthInput } from '../../src/vedic/chart';
@@ -52,111 +53,109 @@ const splitName = (full: string) => {
 
 /* ---------- Animated pieces ---------- */
 
-/** Two stars travel toward each other, meet in a heart, while the 10 poruthams tick off one by one. */
+/** A soft glowing orb (radial gradient) used by the loader. */
+function Halo({ color, size, opacity = 1 }: { color: string; size: number; opacity?: number }) {
+  return (
+    <Svg width={size} height={size} style={{ opacity }}>
+      <Defs>
+        <RadialGradient id={`h${color.replace('#', '')}`} cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={color} stopOpacity="1" />
+          <Stop offset="0.35" stopColor={color} stopOpacity="0.55" />
+          <Stop offset="1" stopColor={color} stopOpacity="0" />
+        </RadialGradient>
+      </Defs>
+      <Rect x="0" y="0" width={size} height={size} fill={`url(#h${color.replace('#', '')})`} />
+    </Svg>
+  );
+}
+
+/**
+ * Two glowing lights, one rose and one violet, circle each other leaving soft comet trails, spiral inward
+ * and fuse into a beating heart of light. The ten poruthams are named one by one beneath, as ten small lights.
+ */
 function MatchingLoader({ names, bride, groom }: { names: string[]; bride: string; groom: string }) {
   const { theme, t } = useVinnoli();
-  const conv = useRef(new Animated.Value(0)).current;
-  const ripple = useRef(new Animated.Value(0)).current;
-  const ripple2 = useRef(new Animated.Value(0)).current;
-  const beat = useRef(new Animated.Value(1)).current;
   const spin = useRef(new Animated.Value(0)).current;
+  const conv = useRef(new Animated.Value(0)).current;
+  const beat = useRef(new Animated.Value(1)).current;
+  const fade = useRef(new Animated.Value(1)).current;
   const [done, setDone] = useState(0);
 
   useEffect(() => {
-    const move = Animated.timing(conv, { toValue: 1, duration: 2300, easing: Easing.inOut(Easing.cubic), useNativeDriver: true });
-    const ring = (v: Animated.Value, delay: number) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.delay(delay),
-          Animated.timing(v, { toValue: 1, duration: 1500, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-          Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: true }),
-        ])
-      );
-    const loops = [
-      ring(ripple, 0),
-      ring(ripple2, 750),
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(beat, { toValue: 1.18, duration: 360, useNativeDriver: true }),
-          Animated.timing(beat, { toValue: 1, duration: 420, useNativeDriver: true }),
-        ])
-      ),
-      Animated.loop(Animated.timing(spin, { toValue: 1, duration: 5200, easing: Easing.linear, useNativeDriver: true })),
-    ];
-    move.start();
-    loops.forEach((l) => l.start());
-    const id = setInterval(() => setDone((d) => Math.min(d + 1, names.length)), 270);
+    const orbit = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 2600, easing: Easing.linear, useNativeDriver: true }));
+    const close = Animated.timing(conv, { toValue: 1, duration: 2500, easing: Easing.inOut(Easing.cubic), useNativeDriver: true });
+    const pulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(beat, { toValue: 1.22, duration: 340, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(beat, { toValue: 1, duration: 460, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+      ])
+    );
+    orbit.start();
+    close.start();
+    pulse.start();
+    const id = setInterval(() => {
+      setDone((d) => Math.min(d + 1, names.length));
+      fade.setValue(0);
+      Animated.timing(fade, { toValue: 1, duration: 260, useNativeDriver: true }).start();
+    }, 300);
     return () => {
-      move.stop();
-      loops.forEach((l) => l.stop());
+      orbit.stop();
+      close.stop();
+      pulse.stop();
       clearInterval(id);
     };
-  }, [conv, ripple, ripple2, beat, spin, names.length]);
+  }, [spin, conv, beat, fade, names.length]);
 
-  const brideX = conv.interpolate({ inputRange: [0, 1], outputRange: [-104, -22] });
-  const groomX = conv.interpolate({ inputRange: [0, 1], outputRange: [104, 22] });
-  const heartOp = conv.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0, 0, 1] });
-  const rot = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  const rippleStyle = (v: Animated.Value) => ({
-    opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }),
-    transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 2.4] }) }],
-  });
+  const radius = conv.interpolate({ inputRange: [0, 1], outputRange: [74, 10] });
+  const TRAIL = 6;
+  /** One light plus its fading trail; `phase` offsets the two lights by half a turn. */
+  const light = (color: string, phase: number, key: string) =>
+    Array.from({ length: TRAIL }, (_, k) => {
+      const lag = k * 16;
+      const rot = spin.interpolate({ inputRange: [0, 1], outputRange: [`${phase - lag}deg`, `${phase + 360 - lag}deg`] });
+      const size = 46 - k * 6;
+      return (
+        <Animated.View key={`${key}${k}`} pointerEvents="none" style={[styles.orbitHost, { transform: [{ rotate: rot }] }]}>
+          <Animated.View style={{ transform: [{ translateX: radius }] }}>
+            <View style={{ marginLeft: -size / 2, marginTop: -size / 2, opacity: 1 - k * 0.15 }}>
+              <Halo color={color} size={size} />
+            </View>
+          </Animated.View>
+        </Animated.View>
+      );
+    });
+
+  const heartOp = conv.interpolate({ inputRange: [0, 0.75, 1], outputRange: [0, 0, 1] });
+  const coreScale = conv.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
+  const idx = Math.min(done, Math.max(names.length - 1, 0));
 
   return (
-    <Card style={styles.loaderCard}>
+    <LinearGradient colors={skyColors('Ve')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.loaderCard}>
+      <SkyCardBackground planet="Ve" side="left" />
       <View style={styles.stage}>
-        <Animated.View style={[styles.dashRing, { borderColor: theme.border, transform: [{ rotate: rot }] }]} />
-        <Animated.View style={[styles.ripple, { borderColor: theme.rose }, rippleStyle(ripple)]} />
-        <Animated.View style={[styles.ripple, { borderColor: theme.accentBlue }, rippleStyle(ripple2)]} />
-        <Animated.View style={[styles.orbWrap, { transform: [{ translateX: brideX }] }]}>
-          <LinearGradient colors={theme.brideTone} style={styles.orb}>
-            <Text style={styles.orbGlyph}>♀</Text>
-          </LinearGradient>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.center, { opacity: heartOp, transform: [{ scale: Animated.multiply(beat, coreScale) }] }]}>
+          <Halo color="#FF7AA8" size={150} opacity={0.9} />
         </Animated.View>
-        <Animated.View style={[styles.orbWrap, { transform: [{ translateX: groomX }] }]}>
-          <LinearGradient colors={theme.groomTone} style={styles.orb}>
-            <Text style={styles.orbGlyph}>♂</Text>
-          </LinearGradient>
-        </Animated.View>
-        <Animated.View style={{ opacity: heartOp, transform: [{ scale: beat }] }}>
-          <Heart size={34} color={theme.rose} fill={theme.rose} />
+        {light('#FF7AA8', 0, 'b')}
+        {light('#8E7CFF', 180, 'g')}
+        <Animated.View style={[styles.center, { opacity: heartOp, transform: [{ scale: beat }] }]}>
+          <Heart size={30} color="#FFFFFF" fill="#FFFFFF" />
         </Animated.View>
       </View>
 
-      <Text style={[styles.loaderTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-        {bride} ♥ {groom}
+      <Text style={styles.loaderTitle} numberOfLines={1}>
+        {bride}  ✦  {groom}
       </Text>
-      <Text style={[styles.loaderSub, { color: theme.textMuted }]}>{t('பொருத்தங்களை ஆராய்கிறது…', 'Weighing the poruthams…')}</Text>
-
-      <View style={[styles.progTrack, { backgroundColor: theme.bgSubtle }]}>
-        <LinearGradient
-          colors={theme.gradientPrimary}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={[styles.progFill, { width: `${(done / Math.max(names.length, 1)) * 100}%` }]}
-        />
+      <Animated.Text style={[styles.loaderWord, { opacity: fade }]} numberOfLines={1}>
+        {names[idx] ?? ''}
+      </Animated.Text>
+      <View style={styles.dots}>
+        {names.map((n, i) => (
+          <View key={n} style={[styles.dotLight, { backgroundColor: i < done ? '#FF9FC0' : 'rgba(255,255,255,0.22)', transform: [{ scale: i === done - 1 ? 1.5 : 1 }] }]} />
+        ))}
       </View>
-
-      <View style={styles.checkGrid}>
-        {names.map((n, i) => {
-          const ok = i < done;
-          const now = i === done;
-          return (
-            <View
-              key={n}
-              style={[styles.checkChip, { backgroundColor: ok ? theme.greenSoft : theme.bgSubtle, borderColor: now ? theme.accentBlue : 'transparent' }]}
-            >
-              <View style={[styles.checkDot, { backgroundColor: ok ? theme.green : theme.border }]}>
-                {ok ? <Check size={10} color="#FFF" strokeWidth={3.4} /> : null}
-              </View>
-              <Text style={{ color: ok ? theme.textPrimary : theme.textMuted, fontSize: 11.5, fontWeight: '700', flex: 1 }} numberOfLines={1}>
-                {n}
-              </Text>
-            </View>
-          );
-        })}
-      </View>
-    </Card>
+      <Text style={styles.loaderSub}>{t('இரு நட்சத்திரங்கள் இணைகின்றன…', 'Two stars finding each other…')}</Text>
+    </LinearGradient>
   );
 }
 
@@ -524,7 +523,7 @@ export default function PoruthamScreen() {
                       </View>
                       {open ? (
                         <Reveal distance={6} duration={240}>
-                          <MatchAiCard
+                          <MatchAiSwitch
                             title={`${rec.bride.name} ♥ ${rec.groom.name}`}
                             build={promptFor(computeFullMarriageMatch(rec.bride, rec.groom), rec.bride.name, rec.groom.name)}
                           />
@@ -889,7 +888,7 @@ export default function PoruthamScreen() {
               </SwipeDeck>
 
               <Reveal delay={200} distance={12}>
-                <MatchAiCard title={t('உங்கள் எதிர்கால வாழ்க்கை எப்படி இருக்கும்?', 'How will your life together unfold?')} build={promptFor(result, bride, groom)} />
+                <MatchAiSwitch title={t('உங்கள் எதிர்கால வாழ்க்கை எப்படி இருக்கும்?', 'How will your life together unfold?')} build={promptFor(result, bride, groom)} />
               </Reveal>
 
               <Card style={styles.doshaCard}>
@@ -921,6 +920,17 @@ export default function PoruthamScreen() {
 }
 
 const styles = StyleSheet.create({
+  loaderCard: { borderRadius: 28, paddingVertical: 26, paddingHorizontal: 20, alignItems: 'center', gap: 12, overflow: 'hidden' },
+  stage: { width: 200, height: 200, alignItems: 'center', justifyContent: 'center' },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  orbitHost: { position: 'absolute', left: 100, top: 100, width: 0, height: 0, alignItems: 'flex-start', justifyContent: 'flex-start' },
+  loaderTitle: { color: '#FFF', fontSize: 16, fontWeight: '800', maxWidth: '100%', letterSpacing: -0.2 },
+  loaderWord: { color: 'rgba(255,255,255,0.92)', fontSize: 20, fontWeight: '800', letterSpacing: -0.3, minHeight: 28 },
+  dots: { flexDirection: 'row', gap: 7, alignItems: 'center', height: 14 },
+  dotLight: { width: 6, height: 6, borderRadius: 3 },
+  loaderSub: { color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '600' },
+  progTrack: { alignSelf: 'stretch', height: 6, borderRadius: 3, overflow: 'hidden' },
+  progFill: { height: 6, borderRadius: 3 },
   root: { flex: 1 },
   emptyHist: { alignItems: 'center', gap: 8, padding: 26 },
   emptyIcon: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
@@ -954,20 +964,6 @@ const styles = StyleSheet.create({
   dashaCap: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.8 },
   dashaDates: { flexDirection: 'row', justifyContent: 'space-between' },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  loaderCard: { padding: 20, alignItems: 'center', gap: 12 },
-  stage: { width: '100%', height: 150, alignItems: 'center', justifyContent: 'center' },
-  dashRing: { position: 'absolute', width: 132, height: 132, borderRadius: 66, borderWidth: 1.5, borderStyle: 'dashed' },
-  ripple: { position: 'absolute', width: 70, height: 70, borderRadius: 35, borderWidth: 2 },
-  orbWrap: { position: 'absolute' },
-  orb: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  orbGlyph: { color: '#FFF', fontSize: 22, fontWeight: '800' },
-  loaderTitle: { fontSize: 16, fontWeight: '800', maxWidth: '100%' },
-  loaderSub: { fontSize: 12.5, fontWeight: '600', marginTop: -6 },
-  progTrack: { alignSelf: 'stretch', height: 6, borderRadius: 3, overflow: 'hidden' },
-  progFill: { height: 6, borderRadius: 3 },
-  checkGrid: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  checkChip: { width: '48.8%', flexDirection: 'row', alignItems: 'center', gap: 7, borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 8, paddingVertical: 7 },
-  checkDot: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   verdictCard: { borderRadius: 28, padding: 20, gap: 16, overflow: 'hidden' },
   coupleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   coupleSide: { flex: 1, alignItems: 'center', gap: 3 },

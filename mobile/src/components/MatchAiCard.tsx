@@ -10,7 +10,7 @@ import { PressScale } from './ui';
 type IconType = React.ComponentType<{ size?: number; color?: string }>;
 
 /** Quick doubts a couple often has; tapping one adds it to the question box. */
-const DOUBTS: { ta: string; en: string; qTa: string; qEn: string }[] = [
+export const DOUBTS: { ta: string; en: string; qTa: string; qEn: string }[] = [
   { ta: 'குழந்தை பாக்கியம்', en: 'Children', qTa: 'குழந்தை பாக்கியம் எப்போது, எந்தத் தடையும் உண்டா?', qEn: 'When are children likely, and are there any obstacles?' },
   { ta: 'திருமண நேரம்', en: 'Timing', qTa: 'திருமணம் இப்போது செய்யலாமா, காத்திருக்க வேண்டுமா?', qEn: 'Is now a good time to marry, or should we wait?' },
   { ta: 'ஆரோக்கியம்', en: 'Health', qTa: 'இருவரின் ஆரோக்கியத்தில் கவனிக்க வேண்டியவை என்ன?', qEn: 'What should each of us watch in our health?' },
