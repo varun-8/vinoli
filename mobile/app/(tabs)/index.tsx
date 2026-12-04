@@ -79,8 +79,6 @@ export default function HomeScreen() {
     ? [
         [t('திதி', 'Tithi'), lang === 'ta' ? today.p.tithi.ta : today.p.tithi.en],
         [t('நட்சத்திரம்', 'Star'), lang === 'ta' ? today.p.nakshatra.ta : today.p.nakshatra.en],
-        [t('யோகம்', 'Yoga'), lang === 'ta' ? today.p.yoga.ta : today.p.yoga.en],
-        [t('கரணம்', 'Karana'), lang === 'ta' ? today.p.karana.ta : today.p.karana.en],
       ]
     : [];
   const special = today
@@ -200,10 +198,6 @@ export default function HomeScreen() {
                   <View style={styles.todayPill}>
                     <Text style={styles.todayKey}>🔴 {t('ராகு காலம்', 'Rahu Kalam')}</Text>
                     <Text style={styles.todayVal}>{today.p.rahuKalam.start} – {today.p.rahuKalam.end}</Text>
-                  </View>
-                  <View style={styles.todayPill}>
-                    <Text style={styles.todayKey}>✨ {t('அபிஜித்', 'Abhijit')}</Text>
-                    <Text style={styles.todayVal}>{today.p.abhijit.start} – {today.p.abhijit.end}</Text>
                   </View>
                 </View>
               </LinearGradient>
