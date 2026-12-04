@@ -359,28 +359,49 @@ export default function AiPromptScreen() {
         {tab === 2 ? (
           <Reveal key="t2" distance={10}>
             <View style={{ gap: 14 }}>
-              <View style={styles.statRow}>
-                {[
-                  { v: String(lines), l: `📄 ${t('வரிகள்', 'Lines')}` },
-                  { v: `~${approxTokens}`, l: `🔤 ${t('டோக்கன்', 'Tokens')}` },
-                  { v: `${onCount}/${SECTION_ROWS.length}`, l: `🧩 ${t('பகுதிகள்', 'Sections')}` },
-                ].map((s) => (
-                  <Card key={s.l} style={styles.stat}>
-                    <Text style={[styles.statVal, { color: accent }]}>{s.v}</Text>
-                    <Text style={[styles.rowSub, { color: theme.textMuted }]}>{s.l}</Text>
-                  </Card>
-                ))}
-              </View>
+              <LinearGradient colors={skyColors('Ju')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.readyCard}>
+                <SkyCardBackground planet="Ju" />
+                <Text style={styles.readyTitle}>✅ {t('உங்கள் ப்ராம்ப்ட் தயார்', 'Your prompt is ready')}</Text>
+                <Text style={styles.readySub} numberOfLines={2}>
+                  {focus.map((id) => TOPICS.find((x) => x.id === id)).filter(Boolean).map((x) => `${x!.emoji} ${lang === 'ta' ? x!.ta : x!.en}`).join('  ·  ')}
+                </Text>
+                <View style={styles.statRow}>
+                  {[
+                    { v: String(lines), l: `📄 ${t('வரிகள்', 'Lines')}` },
+                    { v: `~${approxTokens}`, l: `🔤 ${t('டோக்கன்', 'Tokens')}` },
+                    { v: `${onCount}/${SECTION_ROWS.length}`, l: `🧩 ${t('பகுதிகள்', 'Sections')}` },
+                  ].map((s) => (
+                    <View key={s.l} style={styles.readyStat}>
+                      <Text style={styles.readyVal}>{s.v}</Text>
+                      <Text style={styles.readyLbl}>{s.l}</Text>
+                    </View>
+                  ))}
+                </View>
+              </LinearGradient>
+
               <Card style={styles.card}>
-                <Text style={[styles.overline, { color: theme.textMuted }]}>{t('முன்னோட்டம்', 'PREVIEW')}</Text>
+                <Text style={[styles.overline, { color: theme.textMuted }]}>👀 {t('முன்னோட்டம்', 'PREVIEW')}</Text>
                 <View style={[styles.preview, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]}>
                   <ScrollView nestedScrollEnabled style={{ maxHeight: 420 }}>
                     <Text selectable style={[styles.mono, { color: theme.textPrimary }]}>{text}</Text>
                   </ScrollView>
                 </View>
-                <Text style={[styles.hint, { color: theme.textMuted }]}>
-                  {t('நகலெடுத்து ChatGPT / Claude / Gemini-யில் ஒட்டுங்கள்.', 'Copy, then paste into ChatGPT, Claude or Gemini.')}
-                </Text>
+              </Card>
+
+              <Card style={styles.card}>
+                <Text style={[styles.overline, { color: theme.textMuted }]}>🚀 {t('அடுத்து என்ன?', 'WHAT NEXT')}</Text>
+                {[
+                  ['1', t('கீழே "ப்ராம்ப்ட் நகலெடு" தட்டவும்.', 'Tap "Copy prompt" below.')],
+                  ['2', t('ChatGPT / Claude / Gemini திறக்கவும்.', 'Open ChatGPT, Claude or Gemini.')],
+                  ['3', t('ஒட்டி அனுப்பினால் பலன் கிடைக்கும்.', 'Paste it and send to get your reading.')],
+                ].map(([n, label]) => (
+                  <View key={n} style={styles.nextRow}>
+                    <View style={[styles.nextNum, { backgroundColor: accent }]}>
+                      <Text style={styles.nextNumText}>{n}</Text>
+                    </View>
+                    <Text style={[styles.nextText, { color: theme.textPrimary }]}>{label}</Text>
+                  </View>
+                ))}
               </Card>
             </View>
           </Reveal>
@@ -452,9 +473,17 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 14, fontWeight: '700' },
   rowSub: { fontSize: 11.5, marginTop: 1 },
   newTag: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
-  statRow: { flexDirection: 'row', gap: 10 },
-  stat: { flex: 1, padding: 12, alignItems: 'center' },
-  statVal: { fontSize: 20, fontWeight: '800' },
+  statRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  readyCard: { borderRadius: 28, padding: 18, gap: 8, overflow: 'hidden' },
+  readyTitle: { color: '#FFF', fontSize: 19, fontWeight: '800' },
+  readySub: { color: 'rgba(255,255,255,0.88)', fontSize: 12.5, fontWeight: '600', lineHeight: 18 },
+  readyStat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 16, paddingVertical: 10, alignItems: 'center', gap: 2 },
+  readyVal: { color: '#FFF', fontSize: 20, fontWeight: '800' },
+  readyLbl: { color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '700' },
+  nextRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  nextNum: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  nextNumText: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
+  nextText: { flex: 1, fontSize: 13.5, fontWeight: '600', lineHeight: 19 },
   preview: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, padding: 12 },
   mono: { fontSize: 11, lineHeight: 16, fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }) },
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
