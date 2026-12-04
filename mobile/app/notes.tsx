@@ -3,7 +3,9 @@ import { LayoutAnimation, Pressable, ScrollView, StyleSheet, View } from 'react-
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Check, ChevronDown, ChevronLeft, ShieldCheck, X } from 'lucide-react-native';
+import { ChevronDown, ChevronLeft } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { useVinnoli } from '../src/context/AppContext';
 import { Card, Reveal, Segmented } from '../src/components/ui';
 import { GRAHAS, NAKSHATRAS, PlanetId, RASIS } from '../src/vedic/constants';
@@ -47,7 +49,7 @@ export default function NotesScreen() {
           <ChevronLeft size={22} color={night ? '#FFE9A8' : theme.accentBlue} />
           <Text style={[styles.backText, { color: night ? '#FFE9A8' : theme.accentBlue }]}>{t('முகப்பு', 'Home')}</Text>
         </Pressable>
-        <Text style={[styles.headerTitle, { color: night ? '#F4F1FF' : theme.textPrimary }]}>{t('குறிப்புகள்', 'Notes')}</Text>
+        <Text style={[styles.headerTitle, { color: night ? '#F4F1FF' : theme.textPrimary }]}>📓 {t('குறிப்புகள்', 'Notes')}</Text>
         <View style={{ width: 64 }} />
       </View>
 
@@ -56,10 +58,10 @@ export default function NotesScreen() {
           value={tab}
           onChange={setTab}
           options={[
-            { id: 'me', label: t('எனக்காக', 'For you') },
-            { id: 'saturn', label: t('சனி', 'Saturn') },
-            { id: 'planets', label: t('கிரகங்கள்', 'Planets') },
-            { id: 'learn', label: t('அறிக', 'Learn') },
+            { id: 'me', label: `🔮 ${t('எனக்காக', 'For you')}` },
+            { id: 'saturn', label: `🪐 ${t('சனி', 'Saturn')}` },
+            { id: 'planets', label: `🌟 ${t('கிரகங்கள்', 'Planets')}` },
+            { id: 'learn', label: `📚 ${t('அறிக', 'Learn')}` },
           ]}
         />
 
@@ -90,21 +92,24 @@ export default function NotesScreen() {
 
             <Reveal key={pick} distance={10} duration={260}>
               <Card style={styles.card}>
-                <View style={styles.bhRow}>
-                  <Glyph id={pick} size={52} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.planetName, { color: theme.textPrimary }]}>{L(GRAHAS[pick].ta, GRAHAS[pick].en)}</Text>
-                    <Text style={[styles.bhSub, { color: theme.textMuted }]}>{P(selected.nick)}</Text>
+                <LinearGradient colors={skyColors(pick)} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.planetHero}>
+                  <SkyCardBackground planet={pick} />
+                  <View style={styles.bhRow}>
+                    <Glyph id={pick} size={56} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.planetNameLight}>{L(GRAHAS[pick].ta, GRAHAS[pick].en)}</Text>
+                      <Text style={styles.bhSubLight}>{P(selected.nick)}</Text>
+                    </View>
                   </View>
-                </View>
-                {pick === dm.lord || selPlace ? (
-                  <View style={[styles.mine, { backgroundColor: theme.accentBlueSoft }]}>
-                    <Text style={[styles.mineTxt, { color: theme.accentBlue }]}>
-                      {pick === dm.lord ? t('உங்கள் தற்போதைய தசை · ', 'Your running dasha · ') : t('உங்கள் ஜாதகத்தில் · ', 'In your chart · ')}
-                      {selPlace ? `${L(selPlace.signTa, selPlace.signEn)} · ${selPlace.house}${t('-ம் இடம்', 'th house')} · ${L(selPlace.dignityTa, selPlace.dignity)}` : ''}
-                    </Text>
-                  </View>
-                ) : null}
+                  {pick === dm.lord || selPlace ? (
+                    <View style={styles.mineLight}>
+                      <Text style={styles.mineTxtLight}>
+                        {pick === dm.lord ? t('🔱 உங்கள் தற்போதைய தசை · ', '🔱 Your running dasha · ') : t('📍 உங்கள் ஜாதகத்தில் · ', '📍 In your chart · ')}
+                        {selPlace ? `${L(selPlace.signTa, selPlace.signEn)} · ${selPlace.house}${t('-ம் இடம்', 'th house')} · ${L(selPlace.dignityTa, selPlace.dignity)}` : ''}
+                      </Text>
+                    </View>
+                  ) : null}
+                </LinearGradient>
                 <Text style={[styles.para, { color: theme.textPrimary }]}>{P(selected.who)}</Text>
                 <View style={styles.facts}>
                   <Fact cap={t('காரகம்', 'GOVERNS')} value={P(selected.rules)} />
@@ -141,10 +146,10 @@ export default function NotesScreen() {
 
             <Reveal key={`s-${pick}`} delay={50} distance={10} duration={260}>
               <Card style={styles.card}>
-                <Text style={[styles.cap, { color: theme.green }]}>{t('நன்றாக இருந்தால்', 'WHEN STRONG')}</Text>
+                <Text style={[styles.cap, { color: theme.green }]}>💪 {t('நன்றாக இருந்தால்', 'WHEN STRONG')}</Text>
                 <Text style={[styles.para, { color: theme.textPrimary }]}>{P(selected.strong)}</Text>
                 <View style={[styles.sep, { backgroundColor: theme.border }]} />
-                <Text style={[styles.cap, { color: theme.rose }]}>{t('பலவீனமாக இருந்தால்', 'WHEN TROUBLED')}</Text>
+                <Text style={[styles.cap, { color: theme.rose }]}>⚠️ {t('பலவீனமாக இருந்தால்', 'WHEN TROUBLED')}</Text>
                 <Text style={[styles.para, { color: theme.textPrimary }]}>{P(selected.weak)}</Text>
               </Card>
             </Reveal>
@@ -152,24 +157,24 @@ export default function NotesScreen() {
             <Reveal key={`d-${pick}`} delay={90} distance={10} duration={260}>
               <Card style={styles.card}>
                 <View style={styles.cardHead}>
-                  <View style={[styles.headIcon, { backgroundColor: theme.green + '22' }]}>
-                    <Check size={16} color={theme.green} strokeWidth={3} />
+                  <View style={[styles.headIcon, { backgroundColor: theme.bgSubtle }]}>
+                    <Text style={styles.headEmoji}>✅</Text>
                   </View>
                   <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>{t('செய்யவும்', 'Do')}</Text>
                 </View>
                 <Bullets items={selected.dos} kind="do" tamil={tamil} color={theme.green} />
                 <View style={[styles.sep, { backgroundColor: theme.border }]} />
                 <View style={styles.cardHead}>
-                  <View style={[styles.headIcon, { backgroundColor: theme.rose + '22' }]}>
-                    <X size={16} color={theme.rose} strokeWidth={3} />
+                  <View style={[styles.headIcon, { backgroundColor: theme.bgSubtle }]}>
+                    <Text style={styles.headEmoji}>🚫</Text>
                   </View>
                   <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>{t('தவிர்க்கவும்', 'Avoid')}</Text>
                 </View>
                 <Bullets items={selected.donts} kind="dont" tamil={tamil} color={theme.rose} />
                 <View style={[styles.sep, { backgroundColor: theme.border }]} />
                 <View style={styles.cardHead}>
-                  <View style={[styles.headIcon, { backgroundColor: theme.accentBlueSoft }]}>
-                    <ShieldCheck size={16} color={theme.accentBlue} />
+                  <View style={[styles.headIcon, { backgroundColor: theme.bgSubtle }]}>
+                    <Text style={styles.headEmoji}>🙏</Text>
                   </View>
                   <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>{t('பரிகாரம்', 'Remedies')}</Text>
                 </View>
@@ -188,7 +193,7 @@ export default function NotesScreen() {
             </Reveal>
             <Reveal delay={80}>
               <Card style={styles.card}>
-                <Text style={[styles.cap, { color: theme.textMuted }]}>{t('தசை வரிசை & ஆண்டுகள் (மொத்தம் 120)', 'DASHA ORDER & YEARS (TOTAL 120)')}</Text>
+                <Text style={[styles.cap, { color: theme.textMuted }]}>🔢 {t('தசை வரிசை & ஆண்டுகள் (மொத்தம் 120)', 'DASHA ORDER & YEARS (TOTAL 120)')}</Text>
                 <View style={styles.chipsWrap}>
                   {(['Ke', 'Ve', 'Su', 'Mo', 'Ma', 'Ra', 'Ju', 'Sa', 'Me'] as PlanetId[]).map((id) => (
                     <View key={id} style={[styles.orderChip, { backgroundColor: theme.bgSubtle }]}>
@@ -207,7 +212,7 @@ export default function NotesScreen() {
 
             <Reveal delay={100}>
               <Card style={styles.card}>
-                <Text style={[styles.cap, { color: theme.textMuted }]}>{t('12 ராசிகளும் அதிபதிகளும்', 'THE 12 SIGNS & THEIR LORDS')}</Text>
+                <Text style={[styles.cap, { color: theme.textMuted }]}>♈ {t('12 ராசிகளும் அதிபதிகளும்', 'THE 12 SIGNS & THEIR LORDS')}</Text>
                 <View style={{ gap: 8 }}>
                   {RASIS.map((r) => {
                     const mine = r.index === chart.moonSign.index;
@@ -232,7 +237,7 @@ export default function NotesScreen() {
 
             <Reveal delay={120}>
               <Card style={styles.card}>
-                <Text style={[styles.cap, { color: theme.textMuted }]}>{t('27 நட்சத்திரங்களும் தசை அதிபதிகளும்', 'THE 27 STARS & THEIR DASHA LORDS')}</Text>
+                <Text style={[styles.cap, { color: theme.textMuted }]}>⭐ {t('27 நட்சத்திரங்களும் தசை அதிபதிகளும்', 'THE 27 STARS & THEIR DASHA LORDS')}</Text>
                 <View style={styles.chipsWrap}>
                   {NAKSHATRAS.map((n) => {
                     const mine = n.index === chart.nakshatra.index;
@@ -304,9 +309,12 @@ const styles = StyleSheet.create({
   chipRing: { padding: 3, borderRadius: 30, borderWidth: 2 },
   chipTxt: { fontSize: 12, maxWidth: 64, textAlign: 'center' },
   liveDot: { width: 6, height: 6, borderRadius: 3 },
-  planetName: { fontSize: 26, fontWeight: '800', letterSpacing: -0.4 },
-  mine: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9 },
-  mineTxt: { fontSize: 12.5, fontWeight: '700', lineHeight: 18 },
+  planetHero: { borderRadius: 22, padding: 16, gap: 12, overflow: 'hidden' },
+  planetNameLight: { color: '#FFF', fontSize: 26, fontWeight: '800', letterSpacing: -0.4 },
+  bhSubLight: { color: 'rgba(255,255,255,0.82)', fontSize: 12.5, fontWeight: '600', marginTop: 1 },
+  mineLight: { backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9 },
+  mineTxtLight: { color: '#FFF', fontSize: 12.5, fontWeight: '700', lineHeight: 18 },
+  headEmoji: { fontSize: 16 },
   intro: { fontSize: 13, fontWeight: '500', lineHeight: 19, paddingHorizontal: 4 },
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   orderChip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 99, paddingVertical: 6, paddingLeft: 6, paddingRight: 12 },
