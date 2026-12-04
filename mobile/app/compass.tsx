@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
-import { ChevronLeft, Home, LockKeyhole, LockKeyholeOpen, MapPin, Moon, Navigation, Sun, Sunrise, Sunset, TriangleAlert } from 'lucide-react-native';
+import { ChevronLeft, LockKeyhole, LockKeyholeOpen, Moon, Sun } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
 import { Card, PressScale, Reveal } from '../src/components/ui';
 import { TamilCompass } from '../src/components/compass/TamilCompass';
@@ -214,7 +214,7 @@ export default function CompassScreen() {
         ) : null}
         {lowAccuracy ? (
           <View style={[styles.calib, { backgroundColor: theme.amber + '1F' }]}>
-            <TriangleAlert size={16} color={theme.amber} />
+            <Text style={{ fontSize: 16 }}>⚠️</Text>
             <Text style={[styles.calibTxt, { color: theme.textPrimary }]}>
               {t('துல்லியம் குறைவு. ஃபோனை காற்றில் 8 வடிவில் சுழற்றி சரிசெய்யவும்.', 'Low accuracy. Move the phone in a figure-8 to calibrate.')}
             </Text>
@@ -224,7 +224,7 @@ export default function CompassScreen() {
         {/* Facing */}
         <Reveal delay={100}>
           <Card style={styles.card}>
-            <Text style={[styles.cap, { color: theme.textMuted }]}>{t('நீங்கள் நோக்கும் திசை', 'YOU ARE FACING')}</Text>
+            <Text style={[styles.cap, { color: theme.textMuted }]}>🧭 {t('நீங்கள் நோக்கும் திசை', 'YOU ARE FACING')}</Text>
             <View style={styles.nameRow}>
               <Text style={[styles.dirName, { color: theme.accentBlue }]} numberOfLines={1} adjustsFontSizeToFit>
                 {L(dir.ta, dir.en)}
@@ -234,7 +234,7 @@ export default function CompassScreen() {
             <View style={styles.tiles}>
               <View style={[styles.tile, { backgroundColor: theme.bgSubtle }]}>
                 <View style={[styles.tileIcon, { backgroundColor: theme.gold + '26' }]}>
-                  <Navigation size={15} color={theme.gold} />
+                  <Text style={styles.emo}>🧿</Text>
                 </View>
                 <Text style={[styles.tileCap, { color: theme.textMuted }]}>{t('திசை அதிபதி', 'GUARDIAN')}</Text>
                 <Text style={[styles.tileVal, { color: theme.textPrimary }]} numberOfLines={1}>
@@ -243,7 +243,7 @@ export default function CompassScreen() {
               </View>
               <View style={[styles.tile, { backgroundColor: theme.bgSubtle }]}>
                 <View style={[styles.tileIcon, { backgroundColor: theme.accentBlueSoft }]}>
-                  <Home size={15} color={theme.accentBlue} />
+                  <Text style={styles.emo}>🏠</Text>
                 </View>
                 <Text style={[styles.tileCap, { color: theme.textMuted }]}>{t('வாஸ்து', 'VASTU')}</Text>
                 <Text style={[styles.tileVal, { color: theme.textPrimary }]} numberOfLines={2}>
@@ -258,9 +258,9 @@ export default function CompassScreen() {
         <Reveal delay={140}>
           <Card style={styles.card}>
             <View style={styles.sunHead}>
-              <Text style={[styles.cap, { color: theme.textMuted }]}>{t('வானில் இப்போது', 'IN THE SKY NOW')}</Text>
+              <Text style={[styles.cap, { color: theme.textMuted }]}>✨ {t('வானில் இப்போது', 'IN THE SKY NOW')}</Text>
               <View style={styles.locRow}>
-                <MapPin size={12} color={theme.textMuted} />
+                <Text style={{ fontSize: 12 }}>📍</Text>
                 <Text style={[styles.locTxt, { color: theme.textMuted }]} numberOfLines={1}>
                   {location.label.split(',')[0]} · {Math.abs(location.lat).toFixed(2)}°{location.lat >= 0 ? 'N' : 'S'} {Math.abs(location.lng).toFixed(2)}°{location.lng >= 0 ? 'E' : 'W'}
                 </Text>
@@ -268,12 +268,12 @@ export default function CompassScreen() {
             </View>
 
             {[
-              { key: 'sun', Icon: Sun, color: '#F5A524', name: t('சூரியன்', 'Sun'), az: sun?.az, alt: sun?.alt },
-              { key: 'moon', Icon: Moon, color: '#7C93E8', name: t('சந்திரன்', 'Moon'), az: sun?.moonAz, alt: sun?.moonAlt },
-            ].map(({ key, Icon, color, name, az, alt }) => (
+              { key: 'sun', emoji: '☀️', color: '#F5A524', name: t('சூரியன்', 'Sun'), az: sun?.az, alt: sun?.alt },
+              { key: 'moon', emoji: '🌙', color: '#7C93E8', name: t('சந்திரன்', 'Moon'), az: sun?.moonAz, alt: sun?.moonAlt },
+            ].map(({ key, emoji, color, name, az, alt }) => (
               <View key={key} style={[styles.skyRow, { backgroundColor: theme.bgSubtle }]}>
                 <View style={[styles.skyIcon, { backgroundColor: color + '26' }]}>
-                  <Icon size={22} color={color} />
+                  <Text style={{ fontSize: 24 }}>{emoji}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.tileCap, { color: theme.textMuted }]}>{name.toUpperCase()}</Text>
@@ -290,11 +290,11 @@ export default function CompassScreen() {
 
             <View style={styles.tiles}>
               {[
-                { Icon: Sunrise, cap: t('சூரிய உதயம்', 'SUNRISE'), deg: sun?.rise ?? null, color: theme.amber },
-                { Icon: Sunset, cap: t('சூரிய அஸ்தமனம்', 'SUNSET'), deg: sun?.set ?? null, color: theme.rose },
-              ].map(({ Icon, cap, deg, color }) => (
+                { emoji: '🌅', cap: t('சூரிய உதயம்', 'SUNRISE'), deg: sun?.rise ?? null, color: theme.amber },
+                { emoji: '🌇', cap: t('சூரிய அஸ்தமனம்', 'SUNSET'), deg: sun?.set ?? null, color: theme.rose },
+              ].map(({ emoji, cap, deg }) => (
                 <View key={cap} style={[styles.sunTile, { backgroundColor: theme.bgSubtle }]}>
-                  <Icon size={18} color={color} />
+                  <Text style={{ fontSize: 22 }}>{emoji}</Text>
                   <Text style={[styles.tileCap, { color: theme.textMuted }]}>{cap}</Text>
                   <Text style={[styles.sunDeg, { color: theme.textPrimary }]}>{deg == null ? '—' : `${Math.round(deg)}°`}</Text>
                   <Text style={[styles.sunDir, { color: theme.textMuted }]} numberOfLines={1}>
@@ -311,6 +311,7 @@ export default function CompassScreen() {
 }
 
 const styles = StyleSheet.create({
+  emo: { fontSize: 16 },
   bodyChips: { alignSelf: 'stretch', flexDirection: 'row', gap: 8, marginTop: 4 },
   bodyChip: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   bodyIcon: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
