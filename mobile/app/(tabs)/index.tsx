@@ -11,6 +11,7 @@ import {
   Compass,
   HeartHandshake,
   NotebookText,
+  Bird,
   ChevronRight,
   MapPin,
   Navigation,
@@ -49,6 +50,7 @@ const QUICK: Tile[] = [
   { ta: 'பஞ்சாங்கம்', en: 'Almanac', icon: Calendar, route: '/(tabs)/panchangam', tone: 'green', subTa: 'தினசரி பஞ்சாங்கம்', subEn: 'Daily panchang' },
   { ta: 'பலகை', en: 'Palagai', icon: Compass, route: '/canvas', tone: 'sky', subTa: 'வரைபலகை', subEn: 'Chart board' },
   { ta: 'குறிப்புகள்', en: 'Notes', icon: NotebookText, route: '/notes', tone: 'red', subTa: 'தசை குறிப்பு', subEn: 'Dasha notes' },
+  { ta: 'பஞ்ச பட்சி', en: 'Pancha Pakshi', icon: Bird, route: '/pancha-pakshi', tone: 'orange', subTa: 'பட்சி நிலை', subEn: 'Bird timing' },
   { ta: 'திசைகாட்டி', en: 'Compass', icon: Navigation, route: '/compass', tone: 'violet', subTa: 'வாஸ்து திசை', subEn: 'Direction' },
 ];
 
