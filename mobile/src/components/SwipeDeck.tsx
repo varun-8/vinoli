@@ -1,4 +1,4 @@
-import React, { useImperativeHandle, useRef, useState } from 'react';
+import React, { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, LayoutChangeEvent, PanResponder, StyleProp, View, ViewStyle } from 'react-native';
 
 export interface SwipeDeckHandle {
@@ -24,6 +24,8 @@ export function SwipeDeck({ index, count, onIndexChange, children, deckRef, styl
   const x = useRef(new Animated.Value(0)).current;
   const [w, setW] = useState(320);
   const busy = useRef(false);
+  const selfChange = useRef(false);
+  const prevIndex = useRef(index);
   const live = useRef({ index, count, onIndexChange, w });
   live.current = { index, count, onIndexChange, w };
 
@@ -37,6 +39,7 @@ export function SwipeDeck({ index, count, onIndexChange, children, deckRef, styl
     busy.current = true;
     const off = width * 0.45;
     Animated.timing(x, { toValue: -dir * off, duration: 120, useNativeDriver: true }).start(() => {
+      selfChange.current = true;
       change(target);
       x.setValue(dir * off);
       Animated.spring(x, { toValue: 0, friction: 9, tension: 90, useNativeDriver: true }).start(() => {
@@ -44,6 +47,19 @@ export function SwipeDeck({ index, count, onIndexChange, children, deckRef, styl
       });
     });
   };
+  // Index changed from outside (chip tap, picker, button): enter from the side we are travelling toward,
+  // so forward always arrives from the right and backward from the left.
+  useLayoutEffect(() => {
+    const dir = Math.sign(index - prevIndex.current);
+    prevIndex.current = index;
+    if (selfChange.current) {
+      selfChange.current = false;
+      return;
+    }
+    if (!dir) return;
+    x.setValue(dir * live.current.w * 0.45);
+    Animated.spring(x, { toValue: 0, friction: 9, tension: 90, useNativeDriver: true }).start();
+  }, [index, x]);
   const goRef = useRef(go);
   goRef.current = go;
   useImperativeHandle(deckRef, () => ({ go: (d) => goRef.current(d) }), []);
@@ -73,7 +89,10 @@ export function SwipeDeck({ index, count, onIndexChange, children, deckRef, styl
       <Animated.View
         style={{
           opacity: x.interpolate({ inputRange: [-w * 0.5, 0, w * 0.5], outputRange: [0.25, 1, 0.25], extrapolate: 'clamp' }),
-          transform: [{ translateX: x }],
+          transform: [
+            { translateX: x },
+            { scale: x.interpolate({ inputRange: [-w * 0.5, 0, w * 0.5], outputRange: [0.94, 1, 0.94], extrapolate: 'clamp' }) },
+          ],
         }}
       >
         {children}
