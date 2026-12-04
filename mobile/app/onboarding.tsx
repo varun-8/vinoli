@@ -4,7 +4,7 @@ import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { Sparkles } from 'lucide-react-native';
+import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { useVinnoli } from '../src/context/AppContext';
 import { DatePickerField, TimePickerField } from '../src/components/DateTimePickerField';
 import { PlaceAutocomplete, PlaceOption } from '../src/components/PlaceAutocomplete';
@@ -64,18 +64,20 @@ export default function OnboardingScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}
+      style={[styles.root, { backgroundColor: theme.bgCanvas }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <LinearGradient colors={skyColors('Ju')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.heroCard, { paddingTop: insets.top + 14 }]}>
+        <SkyCardBackground planet="Ju" />
         <View style={styles.topRow}>
           <Pressable
             accessibilityRole="button"
             onPress={() => setLang(lang === 'ta' ? 'en' : 'ta')}
-            style={[styles.langBtn, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}
+            style={styles.langBtn}
           >
-            <Text style={[styles.langText, { color: theme.textPrimary }]}>
-              {lang === 'ta' ? 'EN' : 'தமிழ்'}
+            <Text style={styles.langText}>
+              🌐 {lang === 'ta' ? 'EN' : 'தமிழ்'}
             </Text>
           </Pressable>
           <Pressable
@@ -86,7 +88,7 @@ export default function OnboardingScreen() {
               router.replace('/(tabs)');
             }}
           >
-            <Text style={[styles.skipText, { color: theme.textMuted }]}>
+            <Text style={styles.skipText}>
               {t('மாதிரி பார்க்க →', 'Explore sample →')}
             </Text>
           </Pressable>
@@ -94,21 +96,29 @@ export default function OnboardingScreen() {
 
         <Animated.View style={[styles.hero, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
           <Image source={require('../assets/images/vinnoli-icon.jpg')} style={styles.logoImg} />
-          <Text style={[styles.title, { color: theme.textPrimary }]}>
+          <Text style={styles.title}>
             {t('விண்ணொளிக்கு வரவேற்கிறோம்', 'Welcome to Vinnoli')}
           </Text>
-          <Text style={[styles.subtitle, { color: theme.textMuted }]}>
+          <Text style={styles.subtitle}>
             {t(
               'உங்கள் பெயர், பிறந்த தேதி, நேரம் மற்றும் ஊரைத் தேர்ந்தெடுத்து ஜாதகத்தைச் சேமிக்கவும்.',
               'Enter your name, birth date, time, and place to cast & save your personal Vedic chart.'
             )}
           </Text>
+          <View style={styles.feats}>
+            {[['🪐', t('ஜாதகம்', 'Chart')], ['🗓️', t('பஞ்சாங்கம்', 'Panchangam')], ['💍', t('பொருத்தம்', 'Porutham')]].map(([e, l]) => (
+              <View key={l} style={styles.feat}>
+                <Text style={styles.featText}>{e} {l}</Text>
+              </View>
+            ))}
+          </View>
         </Animated.View>
+        </LinearGradient>
 
         <Reveal delay={220} distance={22} duration={480}>
         <Card style={styles.card}>
           <View style={styles.field}>
-            <Text style={[styles.label, { color: theme.textMuted }]}>{t('உங்கள் பெயர்', 'Your Name')}</Text>
+            <Text style={[styles.label, { color: theme.textMuted }]}>{t('👤 உங்கள் பெயர்', '👤 Your Name')}</Text>
             <TextInput
               value={name}
               onChangeText={setName}
@@ -119,12 +129,12 @@ export default function OnboardingScreen() {
           </View>
 
           <View style={styles.row2}>
-            <DatePickerField label={t('பிறந்த தேதி (Calendar)', 'Date of Birth')} value={date} onChange={setDate} />
-            <TimePickerField label={t('பிறந்த நேரம் (Clock)', 'Time of Birth')} value={time} onChange={setTime} />
+            <DatePickerField label={t('📅 பிறந்த தேதி', '📅 Date of Birth')} value={date} onChange={setDate} />
+            <TimePickerField label={t('🕘 பிறந்த நேரம்', '🕘 Time of Birth')} value={time} onChange={setTime} />
           </View>
 
           <PlaceAutocomplete
-            label={t('பிறந்த ஊர் (தட்டச்சு செய்யவும்)', 'Birth Place (Type to search)')}
+            label={t('📍 பிறந்த ஊர் (தட்டச்சு செய்யவும்)', '📍 Birth Place (Type to search)')}
             value={place}
             onFocusInput={scrollToPlace}
             onSelect={(p) => {
@@ -142,8 +152,7 @@ export default function OnboardingScreen() {
               end={{ x: 1, y: 0 }}
               style={styles.ctaBtn}
             >
-              <Sparkles size={17} color="#FFF" />
-              <Text style={styles.ctaText}>{t('என் ஜாதகத்தைச் சேமி & தொடங்கு', 'Save My Chart & Continue')}</Text>
+              <Text style={styles.ctaText}>✨ {t('என் ஜாதகத்தைச் சேமி & தொடங்கு', 'Save My Chart & Continue')}</Text>
             </LinearGradient>
           </PressScale>
         </Card>
@@ -155,11 +164,15 @@ export default function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  container: { padding: 18, gap: 18, paddingBottom: 40 },
+  container: { gap: 18, paddingBottom: 40 },
+  heroCard: { paddingHorizontal: 18, paddingBottom: 26, gap: 14, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  langBtn: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 14, paddingVertical: 6 },
-  langText: { fontSize: 12, fontWeight: '700' },
-  skipText: { fontSize: 13, fontWeight: '600' },
+  langBtn: { backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 99, paddingHorizontal: 14, paddingVertical: 7 },
+  langText: { color: '#FFF', fontSize: 12, fontWeight: '800' },
+  skipText: { color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '700' },
+  feats: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 14 },
+  feat: { backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6 },
+  featText: { color: '#FFF', fontSize: 12, fontWeight: '800' },
   hero: { alignItems: 'center', marginTop: 4 },
   logoImg: {
     width: 88,
@@ -171,9 +184,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.35,
     shadowRadius: 18,
   },
-  title: { fontSize: 26, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5 },
-  subtitle: { fontSize: 13, textAlign: 'center', marginTop: 6, lineHeight: 19, paddingHorizontal: 8 },
-  card: { padding: 18, gap: 14 },
+  title: { color: '#FFF', fontSize: 26, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5 },
+  subtitle: { color: 'rgba(255,255,255,0.88)', fontSize: 13, textAlign: 'center', marginTop: 6, lineHeight: 19, paddingHorizontal: 8 },
+  card: { padding: 18, gap: 14, marginHorizontal: 18 },
   field: { gap: 5 },
   label: { fontSize: 11, fontWeight: '700' },
   input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 14, fontWeight: '600' },
