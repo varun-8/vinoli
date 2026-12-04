@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { BookmarkCheck, ChevronLeft, PencilLine, RotateCcw } from 'lucide-react-native';
+import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { FamilyRelation, RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
 import { DatePickerField, TimePickerField } from '../src/components/DateTimePickerField';
 import { PlaceAutocomplete, PlaceOption } from '../src/components/PlaceAutocomplete';
@@ -102,7 +103,8 @@ export default function NewChartScreen() {
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: theme.bgCanvas }]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: 130 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {/* Compact header */}
-        <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 8 }]}>
+        <LinearGradient colors={skyColors('Mo')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 8 }]}>
+          <SkyCardBackground planet="Mo" />
           <View style={styles.nav}>
             <Pressable onPress={goBack} style={styles.circle} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
               <ChevronLeft size={22} color="#FFF" />
@@ -126,8 +128,8 @@ export default function NewChartScreen() {
                 {displayName}
               </Text>
               <Text style={styles.previewMeta} numberOfLines={1}>
-                {date} · {time}
-                {place ? ` · ${place.label.split(',')[0]}` : ''}
+                📅 {date} · 🕘 {time}
+                {place ? ` · 📍 ${place.label.split(',')[0]}` : ''}
               </Text>
             </View>
             {editing && dirty ? (
@@ -166,12 +168,12 @@ export default function NewChartScreen() {
                   );
                 })}
               </View>
-              <Label>{t('பாலினம்', 'GENDER')}</Label>
+              <Label>{t('⚧ பாலினம்', '⚧ GENDER')}</Label>
               <Segmented
                 options={[
-                  { id: 'male', label: t('ஆண்', 'Male') },
-                  { id: 'female', label: t('பெண்', 'Female') },
-                  { id: 'other', label: t('பிற', 'Other') },
+                  { id: 'male', label: `👨 ${t('ஆண்', 'Male')}` },
+                  { id: 'female', label: `👩 ${t('பெண்', 'Female')}` },
+                  { id: 'other', label: `🧑 ${t('பிற', 'Other')}` },
                 ]}
                 value={gender}
                 onChange={(g) => {
@@ -187,14 +189,14 @@ export default function NewChartScreen() {
             <Card style={styles.card}>
               <View style={styles.row2}>
                 <View style={{ flex: 1 }}>
-                  <DatePickerField label={t('தேதி', 'Date')} value={date} onChange={setDate} />
+                  <DatePickerField label={t('📅 தேதி', '📅 Date')} value={date} onChange={setDate} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <TimePickerField label={t('நேரம்', 'Time')} value={time} onChange={setTime} />
+                  <TimePickerField label={t('🕘 நேரம்', '🕘 Time')} value={time} onChange={setTime} />
                 </View>
               </View>
               <PlaceAutocomplete
-                label={t('பிறந்த ஊர்', 'Birth place')}
+                label={t('📍 பிறந்த ஊர்', '📍 Birth place')}
                 value={place}
                 onFocusInput={scrollToPlace}
                 onSelect={(p) => {
@@ -250,11 +252,11 @@ export default function NewChartScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  hero: { paddingHorizontal: 16, paddingBottom: 22, gap: 18, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
+  hero: { overflow: 'hidden', paddingHorizontal: 16, paddingBottom: 22, gap: 18, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   circle: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   navTitle: { color: '#FFF', fontSize: 18, fontWeight: '800' },
-  preview: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: 'rgba(0,0,0,0.16)', borderRadius: 22, padding: 12 },
+  preview: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 22, padding: 12 },
   avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: '#FFF', fontSize: 23, fontWeight: '800' },
   previewName: { color: '#FFF', fontSize: 18, fontWeight: '800' },
