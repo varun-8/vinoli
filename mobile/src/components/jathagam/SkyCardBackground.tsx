@@ -12,8 +12,26 @@ const STARS = Array.from({ length: 46 }, (_, i) => {
   return { x: h(i * 3 + 1) * 340, y: h(i * 3 + 2) * 300, r: 0.5 + h(i * 3 + 3) * 1.2, o: 0.2 + h(i * 7 + 5) * 0.55 };
 });
 
-/** Gradient colours of a planet-themed sky card. */
-export const skyColors = (planet: PlanetId = 'Sa') => PALETTE[planet].bg;
+let skyDark = true;
+/** Called by the app context whenever the theme flips so sky cards follow it. */
+export const setSkyDark = (d: boolean) => {
+  skyDark = d;
+};
+
+const mix = (hex: string, into: string, k: number) => {
+  const a = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const b = [1, 3, 5].map((i) => parseInt(into.slice(i, i + 2), 16));
+  return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, '0')).join('');
+};
+
+/**
+ * Gradient colours of a planet-themed sky card. In dark mode the hues are sunk into the app's
+ * midnight canvas so the card sits calmly on the page instead of glowing against it.
+ */
+export const skyColors = (planet: PlanetId = 'Sa'): [string, string, string] => {
+  const bg = PALETTE[planet].bg;
+  return skyDark ? [mix(bg[0], '#0E1118', 0.35), mix(bg[1], '#0E1118', 0.5), mix(bg[2], '#0E1118', 0.35)] : bg;
+};
 
 /** Planet-themed night sky for a card: scattered stars and a glowing planet (ringed for Saturn) peeking from a corner. */
 export function SkyCardBackground({ planet = 'Sa', side = 'right' }: { planet?: PlanetId; side?: 'left' | 'right' }) {
@@ -45,7 +63,7 @@ export function SkyCardBackground({ planet = 'Sa', side = 'right' }: { planet?: 
             <Ellipse cx={cx} cy={46} rx={86} ry={19} stroke={pal.glow} strokeOpacity={0.5} strokeWidth={4} fill="none" />
           </G>
         ) : null}
-        <Circle cx={cx} cy={46} r={42} fill="url(#skyOrb)" fillOpacity={0.9} />
+        <Circle cx={cx} cy={46} r={42} fill="url(#skyOrb)" fillOpacity={skyDark ? 0.72 : 0.9} />
         <Circle cx={cx} cy={46} r={42} fill="none" stroke={pal.glow} strokeOpacity={0.3} strokeWidth={1} />
       </Svg>
     </View>

@@ -145,8 +145,7 @@ export default function HomeScreen() {
                 <View style={styles.todayHead}>
                   <Text style={styles.todayCap}>{t('இன்று', 'TODAY')} · {lang === 'ta' ? today.p.vara.ta : today.p.vara.en}</Text>
                   <View style={{ flex: 1 }} />
-                  <Text style={styles.todayMore}>{t('நாட்காட்டி', 'Calendar')}</Text>
-                  <ChevronRight size={15} color="rgba(255,255,255,0.85)" />
+                  <ChevronRight size={16} color="rgba(255,255,255,0.8)" />
                 </View>
                 <View style={styles.todayDateRow}>
                   <Text style={styles.todayDay}>{Number(todayStr.slice(8))}</Text>
@@ -155,7 +154,7 @@ export default function HomeScreen() {
                       {new Date(todayStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                     </Text>
                     <Text style={styles.todayTamil} numberOfLines={1}>
-                      {today.x.tamilMonthTa} {today.x.tamilDay} · {lang === 'ta' ? today.x.tamilYearTa : today.x.tamilYearEn}
+                      {today.x.tamilMonthTa} {today.x.tamilDay}
                     </Text>
                   </View>
                   <Text style={styles.todayMoon}>{moonPhaseEmoji(today.p.tithi.index, today.p.tithi.pakshaEn.startsWith('Shukla'))}</Text>
@@ -164,21 +163,12 @@ export default function HomeScreen() {
                   {lang === 'ta' ? today.p.tithi.ta : today.p.tithi.en} · {lang === 'ta' ? today.p.nakshatra.ta : today.p.nakshatra.en}
                 </Text>
                 {today.x.vratamType || today.festival ? (
-                  <View style={styles.todayBadges}>
-                    {today.x.vratamType ? (
-                      <View style={styles.todayBadge}>
-                        <Text style={styles.todayBadgeTxt}>
-                          {VRATAM_EMOJI[today.x.vratamType as VratamType]} {today.x.vratamTa}
-                        </Text>
-                      </View>
-                    ) : null}
-                    {today.festival ? (
-                      <View style={styles.todayBadge}>
-                        <Text style={styles.todayBadgeTxt} numberOfLines={1}>
-                          🪔 {lang === 'ta' ? today.festival.ta : today.festival.en}
-                        </Text>
-                      </View>
-                    ) : null}
+                  <View style={styles.todayBadge}>
+                    <Text style={styles.todayBadgeTxt} numberOfLines={1}>
+                      {today.x.vratamType
+                        ? `${VRATAM_EMOJI[today.x.vratamType as VratamType]} ${today.x.vratamTa}`
+                        : `🪔 ${lang === 'ta' ? today.festival!.ta : today.festival!.en}`}
+                    </Text>
                   </View>
                 ) : null}
                 <View style={styles.todayRow}>
@@ -191,9 +181,6 @@ export default function HomeScreen() {
                     <Text style={styles.todayVal}>{today.p.abhijit.start} – {today.p.abhijit.end}</Text>
                   </View>
                 </View>
-                <Text style={styles.todaySun}>
-                  🌅 {today.p.sunrise.toUpperCase()}   🌇 {today.p.sunset.toUpperCase()}
-                </Text>
               </LinearGradient>
             </PressScale>
           </Reveal>
@@ -367,16 +354,13 @@ const styles = StyleSheet.create({
   locLine: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
   today: { borderRadius: 26, padding: 16, gap: 10, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,211,110,0.3)' },
   todayHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  todayMore: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '700' },
   todayDateRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   todayDay: { color: '#FFF', fontSize: 52, fontWeight: '800', letterSpacing: -2, lineHeight: 56 },
   todayMonth: { color: '#FFF', fontSize: 15, fontWeight: '800' },
   todayTamil: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600', marginTop: 2 },
   todayMoon: { fontSize: 38 },
-  todayBadges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  todayBadge: { backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '100%' },
+  todayBadge: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '100%' },
   todayBadgeTxt: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
-  todaySun: { color: 'rgba(255,255,255,0.85)', fontSize: 12.5, fontWeight: '700' },
   todayCap: { color: 'rgba(255,255,255,0.88)', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8 },
   todayMain: { color: '#FFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
   todayRow: { flexDirection: 'row', gap: 8 },

@@ -1,3 +1,4 @@
+import { setSkyDark } from '../components/jathagam/SkyCardBackground';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BirthInput, castBirthChart, FullChartResult } from '../vedic/chart';
@@ -220,7 +221,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (l === 'ta' || l === 'en') setLangState(l);
         const ay = v.vinnoli_ayanamsa;
         if (AYANAMSA_OPTIONS.some((o) => o.id === ay)) setAyanamsaState(ay as AyanamsaType);
-        if (v.vinnoli_dark === '0') setDark(false);
+        if (v.vinnoli_dark === '0') {
+          setSkyDark(false);
+          setDark(false);
+        }
         if (v.vinnoli_active_profile) setActiveInput(JSON.parse(v.vinnoli_active_profile) as SavedProfile);
         if (v.vinnoli_location) {
           const parsed = JSON.parse(v.vinnoli_location) as AppLocation;
@@ -257,6 +261,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const toggleDark = () => {
     setDark((prev) => {
       const next = !prev;
+      setSkyDark(next);
       AsyncStorage.setItem('vinnoli_dark', next ? '1' : '0').catch(() => {});
       return next;
     });
