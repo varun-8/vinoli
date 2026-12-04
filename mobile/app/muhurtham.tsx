@@ -3,7 +3,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { AlertTriangle, Briefcase, CalendarRange, CheckCircle2, ChevronLeft, ChevronRight, Heart, Home, Info, Plane, Sparkles, Star } from 'lucide-react-native';
+import { Briefcase, ChevronLeft, ChevronRight, Heart, Home, Plane } from 'lucide-react-native';
+import { useToday } from '../src/components/calendar/useToday';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { useVinnoli } from '../src/context/AppContext';
@@ -18,20 +19,22 @@ const ACTIVITIES: {
   id: MuhurthamActivity;
   icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
   tone: ToneKey;
+  emoji: string;
   subTa: string;
   subEn: string;
 }[] = [
-  { id: 'marriage', icon: Heart, tone: 'bride', subTa: 'திருமண நாள்', subEn: 'Wedding dates' },
-  { id: 'griha', icon: Home, tone: 'groom', subTa: 'புதிய இல்லம்', subEn: 'New home' },
-  { id: 'business', icon: Briefcase, tone: 'venture', subTa: 'தொழில் தொடக்கம்', subEn: 'New venture' },
-  { id: 'travel', icon: Plane, tone: 'journey', subTa: 'பயணம்', subEn: 'Journey' },
+  { id: 'marriage', icon: Heart, tone: 'bride', emoji: '💍', subTa: 'திருமண நாள்', subEn: 'Wedding dates' },
+  { id: 'griha', icon: Home, tone: 'groom', emoji: '🏠', subTa: 'புதிய இல்லம்', subEn: 'New home' },
+  { id: 'business', icon: Briefcase, tone: 'venture', emoji: '💼', subTa: 'தொழில் தொடக்கம்', subEn: 'New venture' },
+  { id: 'travel', icon: Plane, tone: 'journey', emoji: '🧳', subTa: 'பயணம்', subEn: 'Journey' },
 ];
 
 const MONTHS_TA = ['ஜன', 'பிப்', 'மார்', 'ஏப்', 'மே', 'ஜூன்', 'ஜூலை', 'ஆக', 'செப்', 'அக்', 'நவ', 'டிச'];
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const TAMIL_MONTHS = ['சித்திரை', 'வைகாசி', 'ஆனி', 'ஆடி', 'ஆவணி', 'புரட்டாசி', 'ஐப்பசி', 'கார்த்திகை', 'மார்கழி', 'தை', 'மாசி', 'பங்குனி'];
 
-const pad = (n: number) => String(n).padStart(2, '0');
+const RATING_EMOJI: Record<MuhurthamRating, string> = { excellent: '🌟', good: '👍', fair: '😐', avoid: '⛔' };
+
 
 export default function MuhurthamScreen() {
   const { lang, theme, t, chart, location } = useVinnoli();
@@ -44,8 +47,7 @@ export default function MuhurthamScreen() {
   const [openDay, setOpenDay] = useState<MuhurthamDay | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
 
-  const now = new Date();
-  const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const todayStr = useToday(); // rolls over at midnight so the search window stays current
 
   const days = useMemo(
     () =>
@@ -103,7 +105,7 @@ export default function MuhurthamScreen() {
             </Pressable>
             <Text style={styles.heroTitle}>{t('முகூர்த்த நாள் தேடல்', 'Muhurtham Finder')}</Text>
             <View style={styles.heroIcon}>
-              <Icon size={20} color="#FFF" strokeWidth={2.2} />
+              <Text style={{ fontSize: 22 }}>{act.emoji}</Text>
             </View>
           </View>
           <Text style={styles.heroIntro}>
@@ -115,8 +117,7 @@ export default function MuhurthamScreen() {
           <View style={styles.statRow}>
             <View style={styles.stat}>
               <View style={styles.statHead}>
-                <Sparkles size={13} color="#FFF" />
-                <Text style={styles.statLabel}>{t('நல்ல நாட்கள்', 'Favourable')}</Text>
+                <Text style={styles.statLabel}>✨ {t('நல்ல நாட்கள்', 'Favourable')}</Text>
               </View>
               <Text style={styles.statNum}>{favourable.length}</Text>
             </View>
@@ -128,8 +129,7 @@ export default function MuhurthamScreen() {
               accessibilityLabel={t('சிறந்த நாள் விவரம்', 'Best day details')}
             >
               <View style={styles.statHead}>
-                <Star size={13} color="#FFF" fill="#FFF" />
-                <Text style={styles.statLabel}>{t('சிறந்த நாள்', 'Best day')}</Text>
+                <Text style={styles.statLabel}>⭐ {t('சிறந்த நாள்', 'Best day')}</Text>
               </View>
               <Text style={styles.statNum} numberOfLines={1}>
                 {best ? fmtDate(best.dateStr) : '—'}
@@ -137,21 +137,19 @@ export default function MuhurthamScreen() {
             </Pressable>
             <View style={styles.stat}>
               <View style={styles.statHead}>
-                <CalendarRange size={13} color="#FFF" />
-                <Text style={styles.statLabel}>{t('காலம்', 'Range')}</Text>
+                <Text style={styles.statLabel}>📅 {t('காலம்', 'Range')}</Text>
               </View>
-              <Text style={styles.statNum}>{windowDays}</Text>
+              <Text style={styles.statNum}>{windowDays} <Text style={styles.statUnit}>{t('நாள்', 'days')}</Text></Text>
             </View>
           </View>
         </LinearGradient>
 
         <View style={styles.body}>
           <Reveal delay={60} style={{ gap: 10 }}>
-            <Text style={[styles.cap, { color: theme.textMuted }]}>{t('எதற்காக?', 'WHAT FOR')}</Text>
+            <Text style={[styles.cap, { color: theme.textMuted }]}>🎯 {t('எதற்காக?', 'WHAT FOR')}</Text>
             <View style={styles.actGrid}>
               {ACTIVITIES.map((a) => {
                 const active = a.id === activity;
-                const AIcon = a.icon;
                 const [c1] = toneFor(a.tone);
                 return (
                   <View key={a.id} style={styles.actCell}>
@@ -170,8 +168,8 @@ export default function MuhurthamScreen() {
                         { backgroundColor: active ? c1 : theme.bgSurface, borderColor: active ? c1 : theme.border, borderWidth: 1 },
                       ]}
                     >
-                      <View style={[styles.actIcon, { backgroundColor: active ? 'rgba(255,255,255,0.25)' : c1 + '1F' }]}>
-                        <AIcon size={20} color={active ? '#FFF' : c1} strokeWidth={2.2} />
+                      <View style={[styles.actIcon, { backgroundColor: active ? 'rgba(255,255,255,0.25)' : theme.bgSubtle }]}>
+                        <Text style={{ fontSize: 21 }}>{a.emoji}</Text>
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={[styles.actText, { color: active ? '#FFF' : theme.textPrimary }]} numberOfLines={2}>
@@ -190,7 +188,7 @@ export default function MuhurthamScreen() {
           </Reveal>
 
           <Reveal delay={100} style={{ gap: 10 }}>
-            <Text style={[styles.cap, { color: theme.textMuted }]}>{t('எவ்வளவு நாட்கள்?', 'HOW FAR AHEAD')}</Text>
+            <Text style={[styles.cap, { color: theme.textMuted }]}>🗓️ {t('எவ்வளவு நாட்கள்?', 'HOW FAR AHEAD')}</Text>
             <Segmented
               options={[
                 { id: '30', label: t('30 நாள்', '30 days') },
@@ -205,7 +203,7 @@ export default function MuhurthamScreen() {
           <Reveal key={`rhythm-${activity}-${windowDays}`} delay={120} distance={10}>
             <Card style={styles.rhythm}>
               <View style={styles.rhythmHead}>
-                <Text style={[styles.rhythmTitle, { color: theme.textPrimary }]}>{t('நாட்களின் தாளம்', 'Rhythm of the days')}</Text>
+                <Text style={[styles.rhythmTitle, { color: theme.textPrimary }]}>📊 {t('நாட்களின் தாளம்', 'Rhythm of the days')}</Text>
                 <View style={styles.legend}>
                   {([['excellent', t('உத்தமம்', 'Best')], ['good', t('நன்று', 'Good')], ['fair', t('மத்திமம்', 'Fair')], ['avoid', t('தவிர்', 'Avoid')]] as [MuhurthamRating, string][]).map(([r, label]) => (
                     <View key={r} style={styles.lg}>
@@ -239,7 +237,7 @@ export default function MuhurthamScreen() {
           </Reveal>
 
           <View style={{ gap: 10 }}>
-            <Text style={[styles.cap, { color: theme.textMuted }]}>{t('நாட்கள்', 'DAYS')}</Text>
+            <Text style={[styles.cap, { color: theme.textMuted }]}>🌸 {t('நாட்கள்', 'DAYS')}</Text>
             <Segmented<'fav' | 'all'>
               value={showAll ? 'all' : 'fav'}
               onChange={(v) => setShowAll(v === 'all')}
@@ -288,7 +286,7 @@ export default function MuhurthamScreen() {
                         </Text>
                         <View style={styles.pillLine}>
                           <View style={[styles.ratePill, { backgroundColor: rm.soft }]}>
-                            <Text style={{ color: rm.color, fontSize: 11, fontWeight: '800' }}>{t(rm.ta, rm.en)}</Text>
+                            <Text style={{ color: rm.color, fontSize: 11, fontWeight: '800' }}>{RATING_EMOJI[d.rating]} {t(rm.ta, rm.en)}</Text>
                           </View>
                           <Text style={{ color: theme.textMuted, fontSize: 11, fontWeight: '700' }}>{d.score}/100</Text>
                         </View>
@@ -303,17 +301,15 @@ export default function MuhurthamScreen() {
                     <View style={styles.chipWrap}>
                       {goods.slice(0, 2).map((g) => (
                         <View key={g} style={[styles.reasonChip, { backgroundColor: theme.greenSoft }]}>
-                          <CheckCircle2 size={12} color={theme.green} />
                           <Text style={{ color: theme.green, fontSize: 11.5, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
-                            {g}
+                            ✅ {g}
                           </Text>
                         </View>
                       ))}
                       {cautions.length > 0 ? (
                         <View style={[styles.reasonChip, { backgroundColor: theme.roseSoft }]}>
-                          <AlertTriangle size={12} color={theme.rose} />
                           <Text style={{ color: theme.rose, fontSize: 11.5, fontWeight: '700' }} numberOfLines={1}>
-                            {t(`${cautions.length} கவனிக்க`, `${cautions.length} to watch`)}
+                            ⚠️ {t(`${cautions.length} கவனிக்க`, `${cautions.length} to watch`)}
                           </Text>
                         </View>
                       ) : null}
@@ -325,7 +321,7 @@ export default function MuhurthamScreen() {
           })}
 
           <View style={[styles.note, { backgroundColor: theme.accentBlueSoft }]}>
-            <Info size={15} color={theme.accentBlue} />
+            <Text style={{ fontSize: 15 }}>ℹ️</Text>
             <Text style={[styles.noteText, { color: theme.textPrimary }]}>
               {t(
                 'திதி, நட்சத்திரம் சூரிய உதய நேரத்தை அடிப்படையாகக் கொண்டவை. முக்கிய காரியங்களுக்கு குடும்ப ஜோதிடரை அணுகி ராகு காலம், லக்ன சுத்தி ஆகியவற்றையும் சரிபார்க்கவும்.',
@@ -366,6 +362,7 @@ const styles = StyleSheet.create({
   noteText: { flex: 1, fontSize: 12, lineHeight: 18 },
   stat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 18, padding: 12, gap: 2 },
   statNum: { color: '#FFF', fontSize: 20, fontWeight: '800' },
+  statUnit: { fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.85)' },
   statLabel: { color: 'rgba(255,255,255,0.88)', fontSize: 11.5, fontWeight: '700' },
   body: { padding: 16, gap: 14 },
   actGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
