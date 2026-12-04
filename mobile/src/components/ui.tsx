@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, LayoutChangeEvent, Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Easing, LayoutChangeEvent, Pressable, PressableProps, ScrollView, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Text } from './AppText';
 import { useVinnoli } from '../context/AppContext';
 
@@ -132,7 +132,7 @@ export function Segmented<T extends string>({
       {options.map((o) => {
         const active = o.id === value;
         return (
-          <Pressable key={o.id} onPress={() => onChange(o.id)} style={segStyles.btn}>
+          <Pressable key={o.id} onPress={() => onChange(o.id)} style={segStyles.btn} accessibilityRole="tab" accessibilityState={{ selected: active }}>
             <Text
               numberOfLines={1}
               style={[segStyles.text, { color: active ? theme.accentBlue : theme.textMuted }]}
@@ -308,3 +308,52 @@ export function StateView({
     </Card>
   );
 }
+
+/** Scrollable underline tabs for page sections: active tab is bold and accent-coloured with a thin indicator. */
+export function TabStrip<T extends string>({
+  tabs,
+  value,
+  onChange,
+  small = false,
+}: {
+  tabs: { id: T; label: string; icon?: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }> }[];
+  value: T;
+  onChange: (id: T) => void;
+  small?: boolean;
+}) {
+  const { theme } = useVinnoli();
+  return (
+    <View style={[tabStyles.wrap, { borderBottomColor: theme.border }]}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={tabStyles.row}>
+        {tabs.map((tb) => {
+          const on = tb.id === value;
+          const Icon = tb.icon;
+          return (
+            <Pressable
+              key={tb.id}
+              onPress={() => onChange(tb.id)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              style={[tabStyles.tab, small && tabStyles.tabSmall]}
+            >
+              <View style={tabStyles.inner}>
+                {Icon ? <Icon size={small ? 14 : 16} color={on ? theme.accentBlue : theme.textMuted} strokeWidth={on ? 2.4 : 2} /> : null}
+                <Text style={{ color: on ? theme.accentBlue : theme.textMuted, fontSize: small ? 13 : 14, fontWeight: on ? '800' : '600' }}>{tb.label}</Text>
+              </View>
+              <View style={[tabStyles.bar, { backgroundColor: on ? theme.accentBlue : 'transparent' }]} />
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
+const tabStyles = StyleSheet.create({
+  wrap: { borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { paddingHorizontal: 4, gap: 6 },
+  tab: { minHeight: 48, paddingHorizontal: 12, justifyContent: 'flex-end' },
+  tabSmall: { minHeight: 42 },
+  inner: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingBottom: 10 },
+  bar: { height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+});

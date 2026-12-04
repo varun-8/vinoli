@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BirthInput, castBirthChart, FullChartResult } from '../vedic/chart';
 import { AyanamsaType, Lang } from '../vedic/constants';
@@ -201,31 +201,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const ob = await AsyncStorage.getItem('vinnoli_onboarded');
-        if (ob === '1') setOnboarded(true);
-        const vm = await AsyncStorage.getItem('vinnoli_view_mode');
+        // One native round-trip instead of eight sequential reads: faster cold start.
+        const rows = await AsyncStorage.multiGet([
+          'vinnoli_onboarded',
+          'vinnoli_view_mode',
+          'vinnoli_lang',
+          'vinnoli_ayanamsa',
+          'vinnoli_dark',
+          'vinnoli_active_profile',
+          'vinnoli_location',
+          'vinnoli_profiles',
+        ]);
+        const v = Object.fromEntries(rows) as Record<string, string | null>;
+        if (v.vinnoli_onboarded === '1') setOnboarded(true);
+        const vm = v.vinnoli_view_mode;
         if (vm === 'user' || vm === 'astrologer') setViewModeState(vm);
-        const l = await AsyncStorage.getItem('vinnoli_lang');
+        const l = v.vinnoli_lang;
         if (l === 'ta' || l === 'en') setLangState(l);
-        const ay = await AsyncStorage.getItem('vinnoli_ayanamsa');
+        const ay = v.vinnoli_ayanamsa;
         if (AYANAMSA_OPTIONS.some((o) => o.id === ay)) setAyanamsaState(ay as AyanamsaType);
-        const d = await AsyncStorage.getItem('vinnoli_dark');
-        if (d === '0') setDark(false);
-        const p = await AsyncStorage.getItem('vinnoli_active_profile');
-        if (p) {
-          const parsed = JSON.parse(p) as SavedProfile;
-          setActiveInput(parsed);
-        }
-        const loc = await AsyncStorage.getItem('vinnoli_location');
-        if (loc) {
-          const parsed = JSON.parse(loc) as AppLocation;
+        if (v.vinnoli_dark === '0') setDark(false);
+        if (v.vinnoli_active_profile) setActiveInput(JSON.parse(v.vinnoli_active_profile) as SavedProfile);
+        if (v.vinnoli_location) {
+          const parsed = JSON.parse(v.vinnoli_location) as AppLocation;
           if (parsed && typeof parsed.lat === 'number') {
             setLocationState(parsed);
             setLocationConfirmed(true); // already saved once: do not prompt again
           }
         }
-        const list = await AsyncStorage.getItem('vinnoli_profiles');
-        if (list) setSavedProfiles(JSON.parse(list));
+        if (v.vinnoli_profiles) setSavedProfiles(JSON.parse(v.vinnoli_profiles));
       } catch {
         // Ignore storage errors
       } finally {
@@ -329,11 +333,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const theme = dark ? DARK_THEME : LIGHT_THEME;
-  const t = (ta: string, en: string) => (lang === 'ta' ? ta : en);
+  const t = useCallback((ta: string, en: string) => (lang === 'ta' ? ta : en), [lang]);
 
-  return (
-    <AppContext.Provider
-      value={{
+  // Memoised so screens only re-render when something they read actually changed.
+  const value = useMemo<AppContextValue>(
+    () => ({
         ready,
         onboarded,
         viewMode,
@@ -360,11 +364,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         confirmLocation,
         locationPickerOpen,
         openLocationPicker,
-      }}
-    >
-      {children}
-    </AppContext.Provider>
+    }),
+    // The setters above close over these values only; they change exactly when one of them does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ready, onboarded, viewMode, lang, dark, ayanamsa, theme, t, activeInput, chart, savedProfiles, location, locationConfirmed, locationPickerOpen]
   );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 
 export function useVinnoli() {

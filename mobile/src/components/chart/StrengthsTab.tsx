@@ -4,7 +4,7 @@ import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
 import { GRAHAS, RASIS } from '../../vedic/constants';
 import { computeBhavaBala, computeShadbala, computeVimshopaka, SEVEN, VimshopakaScheme, VIMSHOPAKA_WEIGHTS } from '../../vedic/strengthMetrics';
-import { Card } from '../ui';
+import { Card, TabStrip } from '../ui';
 import { Bar } from './parts';
 
 type Sub = 'shubatvam' | 'shadbala' | 'bhava' | 'vimshopaka' | 'ashtakavarga';
@@ -277,16 +277,7 @@ export function StrengthsTab() {
 
   return (
     <View style={{ gap: 14 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subRow}>
-        {subs.map((s) => {
-          const on = sub === s.id;
-          return (
-            <Pressable key={s.id} onPress={() => setSub(s.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.subChip, { backgroundColor: on ? theme.accentBlue : theme.bgSurface, borderColor: on ? theme.accentBlue : theme.border }]}>
-              <Text style={{ color: on ? '#FFF' : theme.textMuted, fontSize: 13, fontWeight: '800' }}>{L(s.ta, s.en)}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      <TabStrip<Sub> small value={sub} onChange={setSub} tabs={subs.map((x) => ({ id: x.id, label: L(x.ta, x.en) }))} />
       {sub === 'shubatvam' ? shubatvam : null}
       {sub === 'shadbala' ? shadbala : null}
       {sub === 'bhava' ? bhavaView : null}
@@ -297,8 +288,6 @@ export function StrengthsTab() {
 }
 
 const styles = StyleSheet.create({
-  subRow: { gap: 8, paddingRight: 8 },
-  subChip: { borderRadius: 99, borderWidth: 1, paddingHorizontal: 15, paddingVertical: 9 },
   hint: { fontSize: 12.5, lineHeight: 18 },
   card: { padding: 16, gap: 10 },
   cardTitle: { fontSize: 17, fontWeight: '800' },

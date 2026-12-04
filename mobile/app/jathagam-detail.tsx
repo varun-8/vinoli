@@ -6,7 +6,7 @@ import { Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { Activity, CalendarDays, ChevronLeft, ChevronRight, Clock, Crown, Globe2, Grid, Hourglass, LayoutDashboard, MapPin, Moon, Orbit, Pencil, ScrollText, Sparkles, Star, TrendingUp } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
 import { AYANAMSA_OPTIONS } from '../src/services/ayanamsa';
-import { Card, PressScale, Reveal } from '../src/components/ui';
+import { Card, Reveal, TabStrip } from '../src/components/ui';
 import { PlanetsTab } from '../src/components/chart/PlanetsTab';
 import { DashaTab } from '../src/components/chart/DashaTab';
 import { StrengthsTab } from '../src/components/chart/StrengthsTab';
@@ -90,29 +90,19 @@ export default function JathagamDetail() {
         </Pressable>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}>
-        {([
-          ['overview', t('கண்ணோட்டம்', 'Overview'), LayoutDashboard],
-          ['planets', t('கிரகங்கள்', 'Planets'), Orbit],
-          ['dasha', t('தசை', 'Dasha'), Hourglass],
-          ['strengths', t('பலங்கள்', 'Strengths'), TrendingUp],
-          ['charts', t('கட்டங்கள்', 'Charts'), Grid],
-        ] as [Tab, string, IconType][]).map(([id, label, Icon]) => {
-          const on = tab === id;
-          return (
-            <PressScale
-              key={id}
-              onPress={() => setTab(id)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
-              style={[styles.tabBtn, { backgroundColor: on ? theme.accentBlue : theme.bgSurface, borderColor: on ? theme.accentBlue : theme.border }]}
-            >
-              <Icon size={15} color={on ? '#FFF' : theme.textMuted} strokeWidth={2.4} />
-              <Text style={{ color: on ? '#FFF' : theme.textPrimary, fontSize: 13.5, fontWeight: '800' }}>{label}</Text>
-            </PressScale>
-          );
-        })}
-      </ScrollView>
+      <View style={styles.tabsWrap}>
+        <TabStrip<Tab>
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { id: 'overview', label: t('கண்ணோட்டம்', 'Overview'), icon: LayoutDashboard },
+            { id: 'planets', label: t('கிரகங்கள்', 'Planets'), icon: Orbit },
+            { id: 'dasha', label: t('தசை', 'Dasha'), icon: Hourglass },
+            { id: 'strengths', label: t('பலங்கள்', 'Strengths'), icon: TrendingUp },
+            { id: 'charts', label: t('கட்டங்கள்', 'Charts'), icon: Grid },
+          ]}
+        />
+      </View>
 
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Math.max(insets.bottom, 12) + 32 }]} showsVerticalScrollIndicator={false}>
         {tab === 'charts' ? (
@@ -278,9 +268,7 @@ const styles = StyleSheet.create({
   barBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
   barTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
   barSub: { fontSize: 12, fontWeight: '600', marginTop: 1 },
-  tabsScroll: { flexGrow: 0 },
-  tabs: { paddingHorizontal: 16, paddingVertical: 8, gap: 8 },
-  tabBtn: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 99, paddingHorizontal: 15, paddingVertical: 9 },
+  tabsWrap: { paddingHorizontal: 12 },
   chipStrip: { gap: 8, paddingHorizontal: 16 },
   chip: { borderWidth: 1, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 9, minWidth: 52, alignItems: 'center' },
   heroCard: { padding: 18, gap: 4 },
