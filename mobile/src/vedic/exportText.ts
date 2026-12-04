@@ -375,6 +375,7 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
       byHouse[n].forEach((id) => rel.add(id));
     });
     spec.planets.forEach((w) => {
+      if (/female native/i.test(w) && inp.gender !== 'female') return; // Jupiter is the spouse karaka only for a woman
       PLANET_WORDS.forEach(([re, id]) => re.test(w) && rel.add(id));
       if (/Lagna lord/i.test(w)) rel.add(houseLord(1));
       const m = w.match(/(\d+)(?:st|nd|rd|th) lord/);
@@ -430,7 +431,7 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   h('NATIVE');
   L.push(
     `- ${inp.name}, ${inp.gender ?? 'gender not specified'}, born ${inp.date} ${inp.unknownTime ? '(time unknown)' : inp.time} (${inp.timezone}), ${inp.place}`,
-    `- Lagna ${chart.ascendant.en} · Moon sign ${chart.moonSign.en}`,
+    `- Lagna ${chart.ascendant.en} · Moon sign ${chart.moonSign.en} · Moon star ${chart.nakshatra.en} pada ${chart.nakshatra.pada}`,
     `- Today: ${todayStr}`
   );
 
@@ -475,9 +476,19 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
     `- Antaram ${d.currentAntaram.lordEn}: ${fmtDate(d.currentAntaram.startIso)} → ${fmtDate(d.currentAntaram.endIso)}`
   );
   if (sec.dashaTimeline) {
-    L.push('- Mahadashas: ' + d.mahadashas.slice(0, 10).map((m) => `${m.lordEn} ${fmtDate(m.startIso).slice(0, 7)}→${fmtDate(m.endIso).slice(0, 7)}`).join('; '));
+    // Only the span of a human life (birth → age 85); later mahadashas are noise.
+    const lifeEnd = Date.parse(chart.utcIso) + 85 * 365.25 * 86400000;
+    const span = (a: { lordEn: string; startIso: string; endIso: string }) => `${a.lordEn} ${fmtDate(a.startIso).slice(0, 7)}→${fmtDate(a.endIso).slice(0, 7)}`;
+    L.push('- Mahadashas: ' + d.mahadashas.filter((m) => Date.parse(m.startIso) < lifeEnd).map(span).join('; '));
     const sub = d.currentMahadasha.subPeriods ?? [];
-    if (sub.length) L.push(`- Bhuktis in ${d.currentMahadasha.lordEn} Mahadasha: ` + sub.map((b) => `${b.lordEn} ${fmtDate(b.startIso).slice(0, 7)}→${fmtDate(b.endIso).slice(0, 7)}`).join('; '));
+    if (sub.length) L.push(`- Bhuktis in ${d.currentMahadasha.lordEn} Mahadasha: ` + sub.map(span).join('; '));
+    // If the next mahadasha begins within 6 years, its early bhuktis are needed for any forecast.
+    const idx = d.mahadashas.findIndex((m) => m.startIso === d.currentMahadasha.startIso);
+    const next = d.mahadashas[idx + 1];
+    if (next && Date.parse(next.startIso) - today.getTime() < 6 * 365.25 * 86400000) {
+      const soon = (next.subPeriods ?? []).filter((b) => Date.parse(b.startIso) - today.getTime() < 6 * 365.25 * 86400000);
+      if (soon.length) L.push(`- Early bhuktis in ${next.lordEn} Mahadasha (next): ` + soon.map(span).join('; '));
+    }
   }
 
   // ---------- Yogas ----------
@@ -503,7 +514,10 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
         /* ignore */
       }
     }
-    L.push(`- Saturn phase: ${chart.shaniPhase.titleEn} (Saturn in house ${chart.shaniPhase.houseFromMoon} from Moon)`);
+    // Only worth a line when a Saturn phase is running (or the question is about timing).
+    if (chart.shaniPhase.active || focuses.includes('timing')) {
+      L.push(`- Saturn phase: ${chart.shaniPhase.titleEn} (Saturn in house ${chart.shaniPhase.houseFromMoon} from Moon)`);
+    }
     const kaal = chart.yogas.find((y) => /kala|kaal/i.test(y.id) || /sarpa|kaal/i.test(y.nameEn));
     if (kaal && marriageLike) L.push(`- ${kaal.nameEn}: ${kaal.present ? 'present' : 'not present'}`);
   }

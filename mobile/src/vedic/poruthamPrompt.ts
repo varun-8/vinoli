@@ -65,6 +65,17 @@ export function buildMatchPrompt(r: PoruthamResult, lang: 'ta' | 'en', bride: st
   L.push('');
   L.push(...personBlock('Groom', r.groomChart, year));
 
+  // The app's own computed findings, so the AI does not have to redo them.
+  L.push('');
+  L.push('COMPUTED COMPATIBILITY (10 porutham, Tamil method)');
+  const bad = r.items.filter((i) => i.status === 'mismatch').map((i) => i.id);
+  const mid = r.items.filter((i) => i.status === 'partial').map((i) => i.id);
+  L.push(`  Score ${r.totalScore}/10 — ${r.verdictEn}. Failed: ${bad.length ? bad.join(', ') : 'none'}${mid.length ? `. Partial: ${mid.join(', ')}` : ''}`);
+  if (r.dosham?.length) {
+    L.push('  Doshams (bride / groom → result): ' + r.dosham.map((d) => `${d.id} ${d.bride.state}/${d.groom.state} → ${d.status}`).join('; '));
+  }
+  if (r.dashaSandhi) L.push(`  Dasha timing: bride ${r.dashaSandhi.bride.lordEn} (${r.dashaSandhi.bride.state}), groom ${r.dashaSandhi.groom.lordEn} (${r.dashaSandhi.groom.state})`);
+
   const q = (opts.question ?? '').trim();
   if (q) {
     L.push('');

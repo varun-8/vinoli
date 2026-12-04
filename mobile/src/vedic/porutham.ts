@@ -401,8 +401,8 @@ export function evaluateSevvaiDosha(chart: FullChartResult): SevvaiDoshaCheck {
     noteEn: !hasDosha
       ? 'Free from Sevvai Dosham.'
       : cancelled
-        ? `Sevvai in house ${housesFromEn} — cancelled: ${reasonEn}.`
-        : `Sevvai Dosham present (house ${housesFromEn}).`,
+        ? `Mars is in 2/4/7/8/12 from ${housesFromEn} — cancelled: ${reasonEn}.`
+        : `Sevvai Dosham present (Mars in 2/4/7/8/12 from ${housesFromEn}).`,
     noteTa: !hasDosha
       ? 'செவ்வாய் தோஷம் இல்லை.'
       : cancelled
