@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
 import { Card, PressScale, Reveal, Segmented } from '../src/components/ui';
 import { AYANAMSA_OPTIONS } from '../src/services/ayanamsa';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
+import { ensureResourcesInstalled, getResourceStatus, InstalledResourceState } from '../src/services/resources';
 
 function Row({ emoji, title, sub, right, value, onPress }: { emoji: string; title: string; sub?: string; right?: React.ReactNode; value?: string; onPress?: () => void }) {
   const { theme } = useVinnoli();
@@ -70,6 +71,20 @@ export default function SettingsScreen() {
   const router = useRouter();
   const rel = RELATION_LABELS[activeInput.relation] || RELATION_LABELS.other;
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
+  const [resState, setResState] = useState<InstalledResourceState | null>(null);
+  const [syncingRes, setSyncingRes] = useState(false);
+
+  useEffect(() => {
+    void getResourceStatus().then(setResState);
+  }, []);
+
+  const refreshResources = async () => {
+    if (syncingRes) return;
+    setSyncingRes(true);
+    await ensureResourcesInstalled(undefined, true);
+    setResState(await getResourceStatus());
+    setSyncingRes(false);
+  };
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
@@ -243,6 +258,23 @@ export default function SettingsScreen() {
                 <Text style={[styles.valueTxt, { color: theme.textPrimary }]}>v{Constants.expoConfig?.version ?? '1.0.0'}</Text>
               </View>
             </View>
+            <Divider />
+            <Row
+              emoji="📦"
+              title={t('கூடுதல் வளங்கள்', 'Downloaded Resources')}
+              sub={
+                syncingRes
+                  ? t('பதிவிறக்குகிறது…', 'Downloading resources…')
+                  : resState
+                    ? t(
+                        `நிறுவப்பட்டது · v${resState.version} (${Math.round(resState.totalBytes / 1024)} KB)`,
+                        `Installed · v${resState.version} (${Math.round(resState.totalBytes / 1024)} KB)`,
+                      )
+                    : t('நிறுவிய பின் பதிவிறக்கப்படும் (தட்டவும்)', 'Downloads after install (tap to sync)')
+              }
+              value={syncingRes ? '…' : resState ? t('தயார்', 'Ready') : t('ஒத்திசை', 'Sync')}
+              onPress={refreshResources}
+            />
           </Group>
           <Text style={[styles.note, { color: theme.textMuted }]}>
             {t('ஜோதிடக் கணிப்புகள் பாரம்பரிய முறைப்படி வழிகாட்டுதலுக்காக மட்டுமே; முக்கிய முடிவுகளுக்கு அனுபவமுள்ள ஜோதிடரை அணுகவும். உங்கள் தரவு இந்தச் சாதனத்திலேயே இருக்கும்.', 'Predictions follow traditional methods and are for guidance only; consult an experienced astrologer for major decisions. Your data stays on this device.')}

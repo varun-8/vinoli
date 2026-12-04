@@ -1,0 +1,7 @@
+releases/
+*.apk
+.next/
+node_modules/
+mobile/node_modules/
+mobile/android/
+mobile/ios/

@@ -9,6 +9,7 @@ import { useVinnoli } from '../src/context/AppContext';
 import { DatePickerField, TimePickerField } from '../src/components/DateTimePickerField';
 import { PlaceAutocomplete, PlaceOption } from '../src/components/PlaceAutocomplete';
 import { Card, PressScale, Reveal } from '../src/components/ui';
+import { getCachedResourceUri } from '../src/services/resources';
 
 export default function OnboardingScreen() {
   const { lang, setLang, theme, t, addFamilyProfile, skipOnboarding } = useVinnoli();
@@ -95,7 +96,14 @@ export default function OnboardingScreen() {
         </View>
 
         <Animated.View style={[styles.hero, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
-          <Image source={require('../assets/images/vinnoli-icon.jpg')} style={styles.logoImg} />
+          <Image
+            source={
+              getCachedResourceUri('vinnoli-icon')
+                ? { uri: getCachedResourceUri('vinnoli-icon')! }
+                : require('../assets/images/icon.png')
+            }
+            style={styles.logoImg}
+          />
           <Text style={styles.title}>
             {t('விண்ணொளிக்கு வரவேற்கிறோம்', 'Welcome to Vinnoli')}
           </Text>

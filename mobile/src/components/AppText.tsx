@@ -8,6 +8,7 @@ import {
   TextProps,
   TextStyle,
 } from 'react-native';
+import { areCustomFontsReady } from '../services/resources';
 
 /**
  * Global type scale: slightly smaller than the raw sizes, but only at the default OS text size.
@@ -28,16 +29,22 @@ const FAMILY = {
 export function themedTextStyle(style: TextProps['style']): TextStyle {
   const flat = (StyleSheet.flatten(style) || {}) as TextStyle;
   const w = String(flat.fontWeight ?? '400');
+  const customReady = areCustomFontsReady();
   const fontFamily =
     flat.fontFamily ??
-    (w === '700' || w === 'bold' || w === '800' || w === '900'
-      ? FAMILY.bold
-      : w === '600'
-        ? FAMILY.semi
-        : w === '500'
-          ? FAMILY.medium
-          : FAMILY.regular);
-  const out: { -readonly [K in keyof TextStyle]: TextStyle[K] } = { ...flat, fontFamily, fontWeight: 'normal' };
+    (customReady
+      ? w === '700' || w === 'bold' || w === '800' || w === '900'
+        ? FAMILY.bold
+        : w === '600'
+          ? FAMILY.semi
+          : w === '500'
+            ? FAMILY.medium
+            : FAMILY.regular
+      : undefined);
+  const out: { -readonly [K in keyof TextStyle]: TextStyle[K] } = {
+    ...flat,
+    ...(fontFamily ? { fontFamily, fontWeight: 'normal' as const } : {}),
+  };
   if (typeof flat.fontSize === 'number') out.fontSize = Math.round(flat.fontSize * SCALE * 2) / 2;
   if (typeof flat.lineHeight === 'number') out.lineHeight = Math.round(flat.lineHeight * SCALE * 2) / 2;
   if (flat.fontSize === undefined) out.fontSize = Math.round(14 * SCALE * 2) / 2;

@@ -1,0 +1,36 @@
+{
+  "version": "1.74.0",
+  "baseUrl": "https://raw.githubusercontent.com/varun-8/vinoli/main/resources",
+  "resources": [
+    {
+      "key": "HindMadurai_400Regular",
+      "type": "font",
+      "path": "fonts/HindMadurai_400Regular.ttf",
+      "bytes": 133224
+    },
+    {
+      "key": "HindMadurai_500Medium",
+      "type": "font",
+      "path": "fonts/HindMadurai_500Medium.ttf",
+      "bytes": 134308
+    },
+    {
+      "key": "HindMadurai_600SemiBold",
+      "type": "font",
+      "path": "fonts/HindMadurai_600SemiBold.ttf",
+      "bytes": 135768
+    },
+    {
+      "key": "HindMadurai_700Bold",
+      "type": "font",
+      "path": "fonts/HindMadurai_700Bold.ttf",
+      "bytes": 138836
+    },
+    {
+      "key": "vinnoli-icon",
+      "type": "image",
+      "path": "images/vinnoli-icon.jpg",
+      "bytes": 445588
+    }
+  ]
+}

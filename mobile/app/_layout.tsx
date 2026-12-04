@@ -1,15 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LocationConfirm } from '../src/components/LocationConfirm';
-import {
-  HindMadurai_400Regular,
-  HindMadurai_500Medium,
-  HindMadurai_600SemiBold,
-  HindMadurai_700Bold,
-  useFonts,
-} from '@expo-google-fonts/hind-madurai';
 import { AppProvider, useVinnoli } from '../src/context/AppContext';
+import { ensureResourcesInstalled, subscribeFontsReady } from '../src/services/resources';
 
 function RootNavigator() {
   const { ready, onboarded, theme } = useVinnoli();
@@ -45,13 +39,14 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({
-    HindMadurai_400Regular,
-    HindMadurai_500Medium,
-    HindMadurai_600SemiBold,
-    HindMadurai_700Bold,
-  });
-  if (!fontsLoaded && !fontError) return null;
+  const [, setFontsVersion] = useState(0);
+
+  useEffect(() => {
+    const unsub = subscribeFontsReady(() => setFontsVersion((v) => v + 1));
+    void ensureResourcesInstalled();
+    return unsub;
+  }, []);
+
   return (
     <SafeAreaProvider>
       <AppProvider>
