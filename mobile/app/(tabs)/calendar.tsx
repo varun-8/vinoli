@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../src/components/AppText';
+import { ArrowRight, Moon, Sparkles, Sun } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVinnoli } from '../../src/context/AppContext';
 import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
 import { computeDayDetails, computeTamilFestivals } from '../../src/vedic/dayDetails';
 import { computeTarabala } from '../../src/vedic/findings';
 import { Holiday, holidaysByDate, loadIndiaHolidays } from '../../src/services/holidays';
-import { Reveal } from '../../src/components/ui';
+import { Card, Reveal } from '../../src/components/ui';
 import { CalendarSwitch } from '../../src/components/calendar/CalendarSwitch';
 import { CalendarHeader } from '../../src/components/calendar/CalendarHeader';
 import { SwipeDeck, SwipeDeckHandle } from '../../src/components/SwipeDeck';
@@ -22,7 +24,7 @@ const sameFestival = (a: string, b: string) => FESTIVAL_KEYS.some((k) => new Reg
 const GREG_MONTHS_TA = ['ஜனவரி', 'பிப்ரவரி', 'மார்ச்', 'ஏப்ரல்', 'மே', 'ஜூன்', 'ஜூலை', 'ஆகஸ்ட்', 'செப்டம்பர்', 'அக்டோபர்', 'நவம்பர்', 'டிசம்பர்'];
 
 export default function TamilCalendarScreen() {
-  const { lang, theme, chart, location, openLocationPicker } = useVinnoli();
+  const { lang, theme, t, chart, location, openLocationPicker } = useVinnoli();
   const insets = useSafeAreaInsets();
 
   const todayStr = useToday();
@@ -189,6 +191,47 @@ export default function TamilCalendarScreen() {
         >
           <DayGrid cells={monthCells} todayStr={todayStr} selectedDate={selectedDate} holidayMap={holidayMap} onSelect={openDay} />
         </SwipeDeck>
+
+        <Reveal delay={40} distance={10}>
+          <Pressable onPress={() => setSheetOpen(true)} accessibilityRole="button">
+            <Card style={[styles.summaryCard, { borderLeftWidth: 4, borderLeftColor: day.chandraAlert ? theme.rose : theme.accentBlue }]}>
+              <View style={styles.summaryTop}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[styles.summaryOver, { color: theme.accentBlue }]}>
+                    {selectedDate === todayStr ? t('இன்றைய சுருக்கம்', 'TODAY AT A GLANCE') : selectedDate} · {lang === 'ta' ? day.extras.rituTa : day.extras.rituEn}
+                  </Text>
+                  <Text style={[styles.summaryTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                    {lang === 'ta' ? day.extras.tamilMonthTa : day.extras.tamilMonthEn} {day.extras.tamilDay} · {lang === 'ta' ? day.panchangam.vara.ta : day.panchangam.vara.en}
+                  </Text>
+                </View>
+                <View style={[styles.summaryBtn, { backgroundColor: theme.accentBlueSoft }]}>
+                  <Text style={{ color: theme.accentBlue, fontSize: 11.5, fontWeight: '800' }}>{t('முழு விபரம்', 'Details')}</Text>
+                  <ArrowRight size={13} color={theme.accentBlue} />
+                </View>
+              </View>
+              <View style={styles.summaryPills}>
+                <View style={[styles.summaryPill, { backgroundColor: theme.bgSubtle }]}>
+                  <Sparkles size={12} color={theme.gold} />
+                  <Text style={[styles.summaryPillTxt, { color: theme.textPrimary }]} numberOfLines={1}>
+                    {lang === 'ta' ? day.panchangam.nakshatra.ta : day.panchangam.nakshatra.en}
+                  </Text>
+                </View>
+                <View style={[styles.summaryPill, { backgroundColor: theme.bgSubtle }]}>
+                  <Moon size={12} color={theme.accentBlue} />
+                  <Text style={[styles.summaryPillTxt, { color: theme.textPrimary }]} numberOfLines={1}>
+                    {lang === 'ta' ? day.panchangam.tithi.ta : day.panchangam.tithi.en}
+                  </Text>
+                </View>
+                <View style={[styles.summaryPill, { backgroundColor: theme.bgSubtle }]}>
+                  <Sun size={12} color={theme.amber} />
+                  <Text style={[styles.summaryPillTxt, { color: theme.textPrimary }]} numberOfLines={1}>
+                    {day.panchangam.sunrise}
+                  </Text>
+                </View>
+              </View>
+            </Card>
+          </Pressable>
+        </Reveal>
       </ScrollView>
 
       <MonthPicker
@@ -216,4 +259,12 @@ export default function TamilCalendarScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   container: { paddingHorizontal: 14, paddingTop: 8, gap: 12 },
+  summaryCard: { padding: 14, gap: 10 },
+  summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  summaryOver: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.7 },
+  summaryTitle: { fontSize: 16, fontWeight: '800' },
+  summaryBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 6 },
+  summaryPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  summaryPill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 5 },
+  summaryPillTxt: { fontSize: 11.5, fontWeight: '700' },
 });

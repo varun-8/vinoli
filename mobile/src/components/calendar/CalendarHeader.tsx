@@ -63,6 +63,9 @@ export function CalendarHeader(p: Props) {
           <Text style={styles.navCap} numberOfLines={1}>{p.prevLabel}</Text>
         </Pressable>
         <Pressable onPress={p.onPickMonth} style={{ flex: 1, alignItems: 'center' }} accessibilityRole="button" accessibilityLabel={t('மாதத்தைத் தேர்ந்தெடு', 'Pick a month')}>
+          <View style={styles.yearPill}>
+            <Text style={styles.year}>ௐ  {p.tamilYearLabel}</Text>
+          </View>
           <Text style={styles.tamil} numberOfLines={1} adjustsFontSizeToFit>
             {p.tamilMonthSpan.replace(' – ', ' · ')}
           </Text>
@@ -70,7 +73,6 @@ export function CalendarHeader(p: Props) {
             <Text style={styles.month}>{p.monthTitle}</Text>
             <ChevronDown size={14} color="rgba(255,255,255,0.9)" />
           </View>
-          <Text style={styles.year}>{p.tamilYearLabel}</Text>
         </Pressable>
         <Pressable onPress={p.onNext} hitSlop={6} style={styles.navWrap} accessibilityRole="button" accessibilityLabel={t('அடுத்த மாதம்', 'Next month')}>
           <View style={styles.nav}>
@@ -84,18 +86,19 @@ export function CalendarHeader(p: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 26, padding: 14, gap: 12, overflow: 'hidden' },
+  card: { borderRadius: 28, padding: 15, gap: 12, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,233,168,0.18)' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  loc: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 99, paddingHorizontal: 12, minHeight: 36, maxWidth: '62%' },
+  loc: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', borderRadius: 99, paddingHorizontal: 12, minHeight: 34, maxWidth: '62%' },
   locText: { color: '#FFF', fontSize: 12, fontWeight: '700', flexShrink: 1 },
-  today: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 99, paddingHorizontal: 12, minHeight: 36 },
+  today: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', borderRadius: 99, paddingHorizontal: 12, minHeight: 34 },
   todayText: { color: '#FFF', fontSize: 12, fontWeight: '800' },
   main: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   navWrap: { alignItems: 'center', gap: 3, width: 52 },
   navCap: { color: 'rgba(255,255,255,0.8)', fontSize: 10.5, fontWeight: '700' },
   monthRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
-  nav: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
-  tamil: { color: '#FFF', fontSize: 26, fontWeight: '800', letterSpacing: -0.4 },
-  month: { color: 'rgba(255,255,255,0.95)', fontSize: 15, fontWeight: '700' },
-  year: { color: 'rgba(255,255,255,0.8)', fontSize: 12, fontWeight: '600', marginTop: 2 },
+  nav: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  yearPill: { backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 2, marginBottom: 4 },
+  tamil: { color: '#FFF', fontSize: 25, fontWeight: '800', letterSpacing: -0.4 },
+  month: { color: 'rgba(255,255,255,0.95)', fontSize: 14.5, fontWeight: '700' },
+  year: { color: '#FDE68A', fontSize: 11, fontWeight: '800', letterSpacing: 0.3 },
 });

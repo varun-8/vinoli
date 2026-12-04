@@ -276,7 +276,7 @@ const TAMIL_MONTHS = [
   { en: 'Aadi', ta: 'ஆடி' },
   { en: 'Aavani', ta: 'ஆவணி' },
   { en: 'Purattasi', ta: 'புரட்டாசி' },
-  { en: 'Aippasi', ta: 'அப்பசி' },
+  { en: 'Aippasi', ta: 'ஐப்பசி' },
   { en: 'Karthigai', ta: 'கார்த்திகை' },
   { en: 'Margazhi', ta: 'மார்கழி' },
   { en: 'Thai', ta: 'தை' },

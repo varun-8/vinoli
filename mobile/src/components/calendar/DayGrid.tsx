@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
 import type { Holiday } from '../../services/holidays';
@@ -33,9 +34,9 @@ export function DayGrid({ cells, todayStr, selectedDate, holidayMap, onSelect }:
   ];
   return (
     <View style={[styles.wrap, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-      <View style={styles.weekRow}>
+      <View style={[styles.weekRow, { backgroundColor: theme.bgSubtle }]}>
         {weekdays.map((wd, i) => (
-          <Text key={wd} style={[styles.weekLabel, { color: i === 0 ? theme.rose : theme.textMuted }]}>
+          <Text key={wd} style={[styles.weekLabel, { color: i === 0 ? theme.rose : i === 6 ? theme.accentBlue : theme.textMuted }]}>
             {wd}
           </Text>
         ))}
@@ -48,48 +49,92 @@ export function DayGrid({ cells, todayStr, selectedDate, holidayMap, onSelect }:
           const isSunday = idx % 7 === 0;
           const hol = holidayMap[cell.dateStr];
           const isPublic = hol?.some((h) => h.kind === 'public');
-          const iconName: CalIconName | null = cell.vratamType ? VRATAM_ICON[cell.vratamType as VratamType] : cell.tamilDay === 1 ? ICON.monthStart : hol || cell.festival ? ICON.festival : null;
-          const iconColor = isToday ? '#FFF' : cell.vratamType ? VRATAM_META[cell.vratamType as VratamType].fixedColor : cell.tamilDay === 1 ? theme.gold : theme.amber;
-          const tint = cell.vratamType ? VRATAM_META[cell.vratamType as VratamType].fixedColor + '1C' : hol || cell.festival ? theme.amberSoft : 'transparent';
+          const iconName: CalIconName | null = cell.vratamType
+            ? VRATAM_ICON[cell.vratamType as VratamType]
+            : cell.tamilDay === 1
+              ? ICON.monthStart
+              : hol || cell.festival
+                ? ICON.festival
+                : null;
+          const baseAccent = cell.vratamType
+            ? VRATAM_META[cell.vratamType as VratamType].fixedColor
+            : cell.tamilDay === 1
+              ? theme.gold
+              : theme.amber;
+          const iconColor = isToday ? '#FFF' : baseAccent;
+          const tint = cell.vratamType
+            ? `${baseAccent}18`
+            : cell.tamilDay === 1
+              ? theme.goldSoft
+              : hol || cell.festival
+                ? theme.amberSoft
+                : isSelected
+                  ? theme.accentBlueSoft
+                  : 'transparent';
           const numColor = isToday ? '#FFF' : isSunday || isPublic ? theme.rose : theme.textPrimary;
+          const content = (
+            <>
+              <Text style={[styles.num, { color: numColor }]}>{cell.day}</Text>
+              <View style={styles.iconSlot}>{iconName ? <CalIcon name={iconName} size={16} color={iconColor} /> : null}</View>
+              <Text style={[styles.tamil, { color: isToday ? 'rgba(255,255,255,0.88)' : theme.textMuted }]}>{cell.tamilDay}</Text>
+              {cell.chandraAlert ? (
+                <View style={[styles.alertBadge, { backgroundColor: isToday ? 'rgba(255,255,255,0.28)' : theme.roseSoft }]}>
+                  <View style={[styles.alertDot, { backgroundColor: isToday ? '#FFF' : theme.rose }]} />
+                </View>
+              ) : null}
+            </>
+          );
           return (
             <Pressable
               key={cell.dateStr}
               onPress={() => onSelect(cell.dateStr)}
-              style={({ pressed }) => [styles.dayCell, pressed && { opacity: 0.6 }]}
+              style={({ pressed }) => [styles.dayCell, pressed && { opacity: 0.65 }]}
               accessibilityRole="button"
               accessibilityLabel={`${cell.dateStr}${isToday ? ', today' : ''}`}
             >
-              <View
-                style={[
-                  styles.tile,
-                  { backgroundColor: isToday ? theme.accentBlue : tint },
-                  isSelected && { borderColor: isToday ? theme.accentBlue : theme.textPrimary, borderWidth: 1.5 },
-                ]}
-              >
-                <Text style={[styles.num, { color: numColor }]}>{cell.day}</Text>
-                <View style={styles.iconSlot}>{iconName ? <CalIcon name={iconName} size={15} color={iconColor} /> : null}</View>
-                <Text style={[styles.tamil, { color: isToday ? 'rgba(255,255,255,0.85)' : theme.textMuted }]}>{cell.tamilDay}</Text>
-                {cell.chandraAlert ? <View style={[styles.alertDot, { backgroundColor: isToday ? '#FFF' : theme.rose }]} /> : null}
-              </View>
+              {isToday ? (
+                <LinearGradient
+                  colors={theme.gradientPrimary}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={[styles.tile, styles.todayTile, isSelected && { borderColor: '#FDE68A', borderWidth: 1.5 }]}
+                >
+                  {content}
+                </LinearGradient>
+              ) : (
+                <View
+                  style={[
+                    styles.tile,
+                    { backgroundColor: tint },
+                    iconName ? { borderColor: `${baseAccent}30`, borderWidth: 1 } : null,
+                    isSelected && { borderColor: theme.accentBlue, borderWidth: 1.5 },
+                  ]}
+                >
+                  {content}
+                </View>
+              )}
             </Pressable>
           );
         })}
       </View>
       <View style={[styles.legend, { borderTopColor: theme.border }]}>
-        <Text style={[styles.legendTitle, { color: theme.textPrimary }]}>{t('குறிப்புகள்', 'Key')}</Text>
+        <Text style={[styles.legendTitle, { color: theme.textPrimary }]}>{t('குறிப்புகள்', 'Calendar Key')}</Text>
         <View style={styles.legendGrid}>
           {legend.map(([ic, col, ta, en]) => (
             <View key={ic} style={[styles.legendChip, { width: chipW, backgroundColor: theme.bgSubtle }]}>
-              <CalIcon name={ic} size={16} color={col} />
-              <Text style={[styles.legendText, { color: theme.textPrimary }]}>
+              <View style={[styles.legendDot, { backgroundColor: `${col}22` }]}>
+                <CalIcon name={ic} size={14} color={col} />
+              </View>
+              <Text style={[styles.legendText, { color: theme.textPrimary }]} numberOfLines={1}>
                 {t(ta, en)}
               </Text>
             </View>
           ))}
           <View style={[styles.legendChip, { width: chipW, backgroundColor: theme.bgSubtle }]}>
-            <CalIcon name="circle-medium" size={20} color={theme.rose} />
-            <Text style={[styles.legendText, { color: theme.textPrimary }]}>
+            <View style={[styles.legendDot, { backgroundColor: theme.roseSoft }]}>
+              <CalIcon name="circle-medium" size={14} color={theme.rose} />
+            </View>
+            <Text style={[styles.legendText, { color: theme.textPrimary }]} numberOfLines={1}>
               {t('சந்திராஷ்டமம்', 'Chandrashtamam')}
             </Text>
           </View>
@@ -103,20 +148,23 @@ export function DayGrid({ cells, todayStr, selectedDate, holidayMap, onSelect }:
 }
 
 const styles = StyleSheet.create({
-  wrap: { borderRadius: 26, borderWidth: StyleSheet.hairlineWidth, padding: 8, paddingBottom: 12 },
-  weekRow: { flexDirection: 'row', marginTop: 4, marginBottom: 6 },
-  weekLabel: { flex: 1, textAlign: 'center', fontSize: 13, fontWeight: '700' },
+  wrap: { borderRadius: 28, borderWidth: StyleSheet.hairlineWidth, padding: 10, paddingBottom: 14 },
+  weekRow: { flexDirection: 'row', borderRadius: 14, paddingVertical: 8, marginBottom: 6 },
+  weekLabel: { flex: 1, textAlign: 'center', fontSize: 12.5, fontWeight: '800' },
   daysWrap: { flexDirection: 'row', flexWrap: 'wrap' },
-  dayCell: { width: '14.2857%', height: 62, padding: 2 },
-  tile: { flex: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
-  num: { fontSize: 16, fontWeight: '800', lineHeight: 19 },
-  iconSlot: { height: 19, alignItems: 'center', justifyContent: 'center' },
-  tamil: { position: 'absolute', bottom: 3, right: 6, fontSize: 10.5, fontWeight: '700' },
-  alertDot: { position: 'absolute', top: 5, left: 6, width: 5, height: 5, borderRadius: 3 },
-  legend: { marginTop: 10, paddingTop: 12, paddingHorizontal: 4, gap: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  dayCell: { width: '14.2857%', height: 64, padding: 2.5 },
+  tile: { flex: 1, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
+  todayTile: { shadowColor: '#2F7FD6', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
+  num: { fontSize: 15.5, fontWeight: '800', lineHeight: 18 },
+  iconSlot: { height: 18, alignItems: 'center', justifyContent: 'center' },
+  tamil: { position: 'absolute', bottom: 3, right: 6, fontSize: 10, fontWeight: '700' },
+  alertBadge: { position: 'absolute', top: 4, left: 4, width: 10, height: 10, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
+  alertDot: { width: 5, height: 5, borderRadius: 2.5 },
+  legend: { marginTop: 12, paddingTop: 12, paddingHorizontal: 4, gap: 10, borderTopWidth: StyleSheet.hairlineWidth },
   legendTitle: { fontSize: 13, fontWeight: '800' },
   legendGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  legendChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7, minHeight: 38 },
-  legendText: { flex: 1, fontSize: 12, fontWeight: '700', lineHeight: 16 },
+  legendChip: { flexDirection: 'row', alignItems: 'center', gap: 7, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 6, minHeight: 38 },
+  legendDot: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  legendText: { flex: 1, fontSize: 11.5, fontWeight: '700', lineHeight: 15 },
   legendNote: { fontSize: 11.5, fontWeight: '500', lineHeight: 16 },
 });

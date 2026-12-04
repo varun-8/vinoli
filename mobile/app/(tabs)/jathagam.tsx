@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -32,6 +32,9 @@ type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth
 export default function JathagamScreen() {
   const { theme, t, lang, activeInput, chart, savedProfiles, selectProfile, deleteProfile, addFamilyProfile, ayanamsa } = useVinnoli();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isCompact = width < 370;
+  const isTablet = width >= 680;
   const router = useRouter();
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
   const [nowMs] = useState(() => Date.now());
@@ -92,8 +95,8 @@ export default function JathagamScreen() {
 
   const rel = RELATION_LABELS[activeInput.relation] || RELATION_LABELS.other;
   const facts: { emoji: string; label: string; value: string; sub: string }[] = [
-    { emoji: '🌙', label: t('ராசி', 'Rasi'), value: L(chart.moonSign.ta, chart.moonSign.en), sub: t('சந்திரன்', 'Moon sign') },
-    { emoji: '✨', label: t('லக்னம்', 'Lagna'), value: L(chart.ascendant.ta, chart.ascendant.en), sub: t('உதயம்', 'Ascendant') },
+    { emoji: '🌙', label: t('ராசி', 'Rasi'), value: L(chart.moonSign.ta, chart.moonSign.en), sub: chart.placements.find((p) => p.id === 'Mo')?.degFormatted ?? t('சந்திரன்', 'Moon') },
+    { emoji: '✨', label: t('லக்னம்', 'Lagna'), value: L(chart.ascendant.ta, chart.ascendant.en), sub: chart.lagna.degFormatted },
     { emoji: '⭐', label: t('நட்சத்திரம்', 'Star'), value: L(chart.nakshatra.ta, chart.nakshatra.en), sub: t(`பாதம் ${chart.nakshatra.pada}`, `Pada ${chart.nakshatra.pada}`) },
   ];
   const actions: { icon: IconType; ta: string; en: string; subTa: string; subEn: string; route: string; tone: 'blue' | 'orange' | 'red' }[] = [
@@ -117,7 +120,7 @@ export default function JathagamScreen() {
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
       <ScrollView
-        contentContainerStyle={[styles.container, { paddingBottom: 64 + Math.max(insets.bottom, 12) + 28 }]}
+        contentContainerStyle={[styles.container, isTablet && styles.containerWide, { paddingBottom: 64 + Math.max(insets.bottom, 12) + 28 }]}
         showsVerticalScrollIndicator={false}
       >
         <ScreenTitle
@@ -187,11 +190,16 @@ export default function JathagamScreen() {
                 <View style={styles.heroTag}>
                   <Text style={styles.heroTagText}>{L(rel.ta, rel.en)}</Text>
                 </View>
-                <ChevronRight size={20} color="rgba(255,255,255,0.85)" />
+                <View style={styles.heroRight}>
+                  <View style={styles.ayanamsaPill}>
+                    <Text style={styles.ayanamsaTxt}>{ayanamsa.toUpperCase()}</Text>
+                  </View>
+                  <ChevronRight size={18} color="rgba(255,255,255,0.85)" />
+                </View>
               </View>
 
               <View>
-                <Text style={styles.heroName} numberOfLines={2}>
+                <Text style={[styles.heroName, isCompact && { fontSize: 24 }]} numberOfLines={2}>
                   {activeInput.name}
                 </Text>
                 <View style={styles.metaRow}>
@@ -255,22 +263,30 @@ export default function JathagamScreen() {
 
         {/* Running dasha, on its own */}
         <Reveal key={`d-${activeInput.id}`} delay={90} distance={12}>
-          <Card style={styles.dashaCard}>
+          <Card style={[styles.dashaCard, { borderLeftWidth: 4, borderLeftColor: theme.accentBlue }]}>
             <View style={styles.dashaHead}>
               <View style={[styles.dashaIcon, { backgroundColor: theme.accentBlueSoft }]}>
                 <Hourglass size={16} color={theme.accentBlue} />
               </View>
               <Text style={[styles.dashaCap, { color: theme.textMuted }]}>{t('நடப்பு தசை', 'RUNNING DASHA')}</Text>
               <View style={{ flex: 1 }} />
-              <Text style={[styles.leftText, { color: theme.accentBlue }]}>{t(`${yearsLeft} ஆண்டு மீதம்`, `${yearsLeft} yrs left`)}</Text>
+              <View style={[styles.leftPill, { backgroundColor: theme.accentBlueSoft }]}>
+                <Text style={[styles.leftText, { color: theme.accentBlue }]}>{t(`${yearsLeft} ஆண்டு மீதம்`, `${yearsLeft} yrs left`)}</Text>
+              </View>
             </View>
-            <View style={styles.dashaTitleRow}>
-              <Text style={[styles.dashaName, { color: theme.textPrimary }]}>
-                {L(dm.lordTa, dm.lordEn)} <Text style={[styles.dashaSub, { color: theme.textMuted }]}>{t('தசை', 'Dasha')}</Text>
-              </Text>
-              <Text style={[styles.dashaBhukti, { color: theme.textMuted }]}>
-                {t('புக்தி', 'Bhukti')} · {L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn)}
-              </Text>
+            <View style={styles.dashaLevels}>
+              {[
+                { cap: t('மகா தசை', 'MAHA'), val: L(dm.lordTa, dm.lordEn), active: true },
+                { cap: t('புக்தி', 'BHUKTI'), val: L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn), active: false },
+                { cap: t('அந்தரம்', 'ANTARAM'), val: L(chart.dasha.currentAntaram.lordTa, chart.dasha.currentAntaram.lordEn), active: false },
+              ].map((lv) => (
+                <View key={lv.cap} style={[styles.dashaLevelBox, { backgroundColor: lv.active ? theme.accentBlueSoft : theme.bgSubtle }]}>
+                  <Text style={[styles.dashaLevelCap, { color: lv.active ? theme.accentBlue : theme.textMuted }]}>{lv.cap}</Text>
+                  <Text style={[styles.dashaLevelVal, { color: theme.textPrimary }]} numberOfLines={1}>
+                    {lv.val}
+                  </Text>
+                </View>
+              ))}
             </View>
             <View style={[styles.dashaTrack, { backgroundColor: theme.bgSubtle }]}>
               <LinearGradient colors={theme.gradientPrimary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.dashaFill, { width: `${Math.round(dashaProgress * 100)}%` }]} />
@@ -409,31 +425,35 @@ export default function JathagamScreen() {
 const styles = StyleSheet.create({
   hero: { borderRadius: 28, padding: 20, gap: 18, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,233,168,0.22)' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  heroRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  ayanamsaPill: { backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3 },
+  ayanamsaTxt: { color: '#FDE68A', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
   heroName: { color: '#FFF', fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
-  factRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 20, paddingVertical: 14 },
+  factRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRadius: 20, paddingVertical: 14 },
   fact: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 6 },
   factSep: { width: StyleSheet.hairlineWidth, height: 38, backgroundColor: 'rgba(255,255,255,0.3)' },
   factEmoji: { fontSize: 17, marginBottom: 1 },
   insightRow: { flexDirection: 'row', gap: 8 },
-  insight: { flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 10, gap: 2 },
+  insight: { flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 10, gap: 2 },
   insightTxt: { color: '#FFF', fontSize: 13, fontWeight: '800' },
   insightCap: { color: 'rgba(255,255,255,0.65)', fontSize: 10, fontWeight: '700' },
-  openRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: -4 },
-  openTxt: { color: '#FFE9A8', fontSize: 12.5, fontWeight: '800' },
+  openRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, alignSelf: 'center', backgroundColor: 'rgba(255,233,168,0.14)', borderWidth: 1, borderColor: 'rgba(255,233,168,0.28)', borderRadius: 99, paddingHorizontal: 14, paddingVertical: 6 },
+  openTxt: { color: '#FFE9A8', fontSize: 12, fontWeight: '800' },
   nextRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   nextTxt: { fontSize: 12.5, fontWeight: '600' },
   factLabel: { color: 'rgba(255,255,255,0.65)', fontSize: 10.5, fontWeight: '700', letterSpacing: 0.4 },
   factValue: { color: '#FFF', fontSize: 16, fontWeight: '800' },
-  factSub: { color: 'rgba(255,255,255,0.6)', fontSize: 10.5, fontWeight: '600' },
+  factSub: { color: 'rgba(255,255,255,0.72)', fontSize: 10.5, fontWeight: '600' },
   dashaCard: { padding: 18, gap: 14 },
   dashaHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dashaIcon: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   dashaCap: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.9 },
-  leftText: { fontSize: 12, fontWeight: '800' },
-  dashaTitleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
-  dashaName: { fontSize: 24, fontWeight: '800', letterSpacing: -0.3 },
-  dashaSub: { fontSize: 14, fontWeight: '600' },
-  dashaBhukti: { fontSize: 13, fontWeight: '700' },
+  leftPill: { borderRadius: 99, paddingHorizontal: 9, paddingVertical: 4 },
+  leftText: { fontSize: 11.5, fontWeight: '800' },
+  dashaLevels: { flexDirection: 'row', gap: 8 },
+  dashaLevelBox: { flex: 1, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 10, gap: 2 },
+  dashaLevelCap: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.7 },
+  dashaLevelVal: { fontSize: 14.5, fontWeight: '800' },
   dashaTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
   dashaFill: { height: 8, borderRadius: 4 },
   yearsRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: -4 },
@@ -441,6 +461,7 @@ const styles = StyleSheet.create({
   yearPct: { fontSize: 12, fontWeight: '800' },
   root: { flex: 1 },
   container: { padding: 16, gap: 16 },
+  containerWide: { maxWidth: 680, width: '100%', alignSelf: 'center' },
   addFab: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   switcher: { paddingHorizontal: 16, gap: 14 },
   switchItem: { alignItems: 'center', gap: 6, width: 62 },

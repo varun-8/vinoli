@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -269,6 +269,10 @@ const TAB_ORDER = ['porutham', 'dosham', 'sandhi'] as const;
 export default function PoruthamScreen() {
   const { lang, theme, t, savedProfiles, ayanamsa } = useVinnoli();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isCompact = width < 370;
+  const isTablet = width >= 680;
+  const ringSize = isCompact ? 84 : isTablet ? 116 : 100;
 
   const [brideName, setBrideName] = useState('');
   const [brideDate, setBrideDate] = useState('1996-08-22');
@@ -465,7 +469,7 @@ export default function PoruthamScreen() {
           />
         </View>
 
-        <View style={styles.body}>
+        <View style={[styles.body, isTablet && styles.bodyWide]}>
           <Segmented<'match' | 'history'>
             value={mainView}
             onChange={setMainView}
@@ -493,19 +497,24 @@ export default function PoruthamScreen() {
                   const col = rec.isMatched ? theme.green : rec.totalScore >= 5 ? theme.amber : theme.rose;
                   const soft = rec.isMatched ? theme.greenSoft : rec.totalScore >= 5 ? theme.amberSoft : theme.roseSoft;
                   return (
-                    <Card key={rec.id} style={styles.histCard}>
+                    <Card key={rec.id} style={[styles.histCard, { borderLeftWidth: 4, borderLeftColor: col }]}>
                       <Pressable onPress={() => openRecord(rec)} accessibilityRole="button" style={styles.histTop}>
-                        <View style={[styles.histScore, { backgroundColor: soft }]}>
-                          <Text style={{ color: col, fontSize: 20, fontWeight: '800' }}>{rec.totalScore}</Text>
-                          <Text style={{ color: col, fontSize: 10, fontWeight: '800' }}>/10</Text>
+                        <View style={[styles.histScore, { backgroundColor: soft, borderColor: col, borderWidth: 1 }]}>
+                          <Text style={{ color: col, fontSize: 19, fontWeight: '800' }}>{rec.totalScore}</Text>
+                          <Text style={{ color: col, fontSize: 9.5, fontWeight: '800', opacity: 0.8 }}>/10</Text>
                         </View>
-                        <View style={{ flex: 1, gap: 2 }}>
+                        <View style={{ flex: 1, gap: 3 }}>
                           <Text style={[styles.histNames, { color: theme.textPrimary }]} numberOfLines={1}>
-                            {rec.bride.name} ♥ {rec.groom.name}
+                            {rec.bride.name}  ♥  {rec.groom.name}
                           </Text>
-                          <Text style={[styles.formHint, { color: theme.textMuted }]} numberOfLines={1}>
-                            {fmtWhen(rec.savedAt)} · {t(rec.verdictTa, rec.verdictEn)}
-                          </Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <View style={[styles.statusPill, { backgroundColor: soft, paddingHorizontal: 7, paddingVertical: 2 }]}>
+                              <Text style={{ color: col, fontSize: 10.5, fontWeight: '800' }}>{t(rec.verdictTa, rec.verdictEn)}</Text>
+                            </View>
+                            <Text style={[styles.formHint, { color: theme.textMuted }]} numberOfLines={1}>
+                              {fmtWhen(rec.savedAt)}
+                            </Text>
+                          </View>
                         </View>
                         <ArrowRight size={18} color={theme.textMuted} />
                       </Pressable>
@@ -536,6 +545,55 @@ export default function PoruthamScreen() {
 
           {mainView === 'match' && phase === 'form' ? (
             <>
+              <Reveal distance={12} duration={360}>
+                <LinearGradient colors={skyColors('Ve')} start={{ x: 0.05, y: 0 }} end={{ x: 0.95, y: 1 }} style={styles.coupleHero}>
+                  <SkyCardBackground planet="Ve" side="left" />
+                  <View style={styles.coupleHeroRow}>
+                    <Pressable
+                      onPress={() => setActive('bride')}
+                      accessibilityRole="button"
+                      style={[
+                        styles.partnerPill,
+                        active === 'bride' && styles.partnerPillActive,
+                      ]}
+                    >
+                      <LinearGradient colors={theme.brideTone} style={styles.partnerDot}>
+                        <Text style={styles.partnerDotTxt}>♀</Text>
+                      </LinearGradient>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.partnerName} numberOfLines={1}>{bride}</Text>
+                        <Text style={styles.partnerMeta} numberOfLines={1}>
+                          {bridePlace ? `${brideDate} · ✓` : t('இடம் தேவை', 'Place needed')}
+                        </Text>
+                      </View>
+                    </Pressable>
+
+                    <View style={styles.heartJoin}>
+                      <Heart size={14} color="#FDE68A" fill="#FDE68A" />
+                    </View>
+
+                    <Pressable
+                      onPress={() => setActive('groom')}
+                      accessibilityRole="button"
+                      style={[
+                        styles.partnerPill,
+                        active === 'groom' && styles.partnerPillActive,
+                      ]}
+                    >
+                      <LinearGradient colors={theme.groomTone} style={styles.partnerDot}>
+                        <Text style={styles.partnerDotTxt}>♂</Text>
+                      </LinearGradient>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.partnerName} numberOfLines={1}>{groom}</Text>
+                        <Text style={styles.partnerMeta} numberOfLines={1}>
+                          {groomPlace ? `${groomDate} · ✓` : t('இடம் தேவை', 'Place needed')}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  </View>
+                </LinearGradient>
+              </Reveal>
+
               {savedProfiles.length > 0 ? (
                 <Reveal delay={30} style={{ gap: 8 }}>
                   <Text style={[styles.overline, { color: theme.textMuted }]}>
@@ -551,18 +609,12 @@ export default function PoruthamScreen() {
                 </Reveal>
               ) : null}
 
-              <Segmented<Who>
-                value={active}
-                onChange={setActive}
-                options={[
-                  { id: 'bride', label: `♀ ${brideName.trim() || t('மணமகள்', 'Bride')}${bridePlace ? '  ✓' : ''}` },
-                  { id: 'groom', label: `♂ ${groomName.trim() || t('மணமகன்', 'Groom')}${groomPlace ? '  ✓' : ''}` },
-                ]}
-              />
-
               <Reveal key={active} delay={20} distance={10} style={{ zIndex: 30 }}>
-                <Card style={styles.formCard}>
+                <Card style={[styles.formCard, { borderTopWidth: 3, borderTopColor: active === 'bride' ? theme.brideTone[0] : theme.groomTone[0] }]}>
                   <View style={styles.formHead}>
+                    <LinearGradient colors={active === 'bride' ? theme.brideTone : theme.groomTone} style={styles.formBadge}>
+                      <Text style={styles.formBadgeTxt}>{active === 'bride' ? '♀' : '♂'}</Text>
+                    </LinearGradient>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.formTitle, { color: theme.textPrimary }]}>
                         {active === 'bride' ? t('மணமகள் விபரம்', 'Bride details') : t('மணமகன் விபரம்', 'Groom details')}
@@ -581,14 +633,13 @@ export default function PoruthamScreen() {
                   />
                   <View style={styles.row2}>
                     <View style={{ flex: 1 }}>
-                      <DatePickerField large label={t('பிறந்த தேதி', 'Date')} value={cur.date} onChange={cur.setDate} />
+                      <DatePickerField label={t('பிறந்த தேதி', 'Date')} value={cur.date} onChange={cur.setDate} />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <TimePickerField large label={t('பிறந்த நேரம்', 'Time')} value={cur.time} onChange={cur.setTime} />
+                      <TimePickerField label={t('பிறந்த நேரம்', 'Time')} value={cur.time} onChange={cur.setTime} />
                     </View>
                   </View>
                   <PlaceAutocomplete
-                    large
                     label={t('பிறந்த ஊர்', 'Birth Place')}
                     value={cur.place}
                     onFocusInput={() => scrollToY(300)}
@@ -635,53 +686,94 @@ export default function PoruthamScreen() {
               {/* Verdict */}
               <Reveal distance={18} duration={480}>
                 <LinearGradient colors={result.isMatched ? theme.verdictMatch : theme.verdictCaution} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.verdictCard}>
-                  {result.isMatched ? <FloatingHearts color="rgba(255,255,255,0.7)" /> : null}
+                  <SkyCardBackground planet="Ve" side="left" />
+                  {result.isMatched ? <FloatingHearts color="rgba(255,255,255,0.65)" /> : null}
                   <View style={styles.vTop}>
-                    <ScoreRing size={96} score={result.totalScore} total={10} color="#FFFFFF" track="rgba(255,255,255,0.25)" textColor="#FFFFFF" />
-                    <View style={{ flex: 1, gap: 5 }}>
-                      <Text style={styles.verdictText} numberOfLines={2}>
+                    <ScoreRing size={ringSize} score={result.totalScore} total={10} color="#FFFFFF" track="rgba(255,255,255,0.22)" textColor="#FFFFFF" />
+                    <View style={{ flex: 1, gap: 6 }}>
+                      <View style={styles.verdictBadge}>
+                        <Sparkles size={11} color="#FDE68A" />
+                        <Text style={styles.verdictBadgeTxt}>
+                          {result.isMatched ? t('பொருத்தமான ஜோடி', 'COMPATIBLE MATCH') : t('கவனம் தேவை', 'NEEDS REVIEW')}
+                        </Text>
+                      </View>
+                      <Text style={[styles.verdictText, isCompact && { fontSize: 15.5, lineHeight: 20 }]} numberOfLines={2}>
                         {t(result.verdictTa, result.verdictEn)}
                       </Text>
-                      <Text style={styles.coupleLine} numberOfLines={1}>
-                        ♀ {bride} · {result.brideNakTa}
-                      </Text>
-                      <Text style={styles.coupleLine} numberOfLines={1}>
-                        ♂ {groom} · {result.groomNakTa}
-                      </Text>
+                      <View style={styles.couplePill}>
+                        <Text style={styles.coupleLine} numberOfLines={1}>
+                          ♀ {bride} · {result.brideNakTa} ({result.brideRasiTa})
+                        </Text>
+                      </View>
+                      <View style={styles.couplePill}>
+                        <Text style={styles.coupleLine} numberOfLines={1}>
+                          ♂ {groom} · {result.groomNakTa} ({result.groomRasiTa})
+                        </Text>
+                      </View>
                     </View>
                   </View>
-                  <View style={styles.segRow}>
+                  <View style={styles.mapGrid}>
                     {result.items.map((it, i) => (
-                      <Pop key={it.id} delay={400 + i * 60}>
-                        <View style={[styles.seg, { backgroundColor: it.status === 'match' ? '#FFFFFF' : it.status === 'partial' ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.2)' }]} />
+                      <View key={it.id} style={styles.mapCell}>
+                      <Pop delay={380 + i * 55}>
+                        <View
+                          style={[
+                            styles.mapDot,
+                            it.status === 'match'
+                              ? { backgroundColor: '#FFFFFF' }
+                              : it.status === 'partial'
+                                ? { backgroundColor: 'rgba(255,255,255,0.5)' }
+                                : { backgroundColor: 'rgba(0,0,0,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+                          ]}
+                        >
+                          <Text style={{ fontSize: 15, opacity: it.status === 'mismatch' ? 0.55 : 1 }}>{meta(it.id).emoji}</Text>
+                        </View>
                       </Pop>
+                      </View>
                     ))}
                   </View>
-                  <Text style={styles.legendLine}>
-                    {counts.match} {t('உண்டு', 'match')}  ·  {counts.partial} {t('மத்திமம்', 'partial')}  ·  {counts.mismatch} {t('இல்லை', 'avoid')}
-                  </Text>
+                  <View style={styles.statStrip}>
+                    <View style={styles.statPill}>
+                      <Text style={styles.statNum}>{counts.match}</Text>
+                      <Text style={styles.statLbl}>{t('உண்டு', 'Match')}</Text>
+                    </View>
+                    <View style={styles.statPill}>
+                      <Text style={styles.statNum}>{counts.partial}</Text>
+                      <Text style={styles.statLbl}>{t('மத்திமம்', 'Partial')}</Text>
+                    </View>
+                    <View style={styles.statPill}>
+                      <Text style={styles.statNum}>{counts.mismatch}</Text>
+                      <Text style={styles.statLbl}>{t('இல்லை', 'Avoid')}</Text>
+                    </View>
+                  </View>
                 </LinearGradient>
               </Reveal>
 
               {/* Section tabs */}
-              <View style={[styles.tileRow, { backgroundColor: theme.bgSubtle }]}>
+              <View style={[styles.tileRow, { backgroundColor: theme.bgSubtle, borderColor: theme.border, borderWidth: StyleSheet.hairlineWidth }]}>
                 {tiles.map((x) => {
                   const on = tab === x.id;
                   const col = statusColor(x.status);
+                  const soft = statusSoft(x.status);
                   return (
                     <Pressable
                       key={x.id}
                       onPress={() => setTab(x.id)}
                       accessibilityRole="tab"
                       accessibilityState={{ selected: on }}
-                      style={[styles.tile, on && { backgroundColor: theme.bgSurface, borderColor: col, borderWidth: 1.5 }]}
+                      style={[
+                        styles.tile,
+                        on && { backgroundColor: theme.bgSurface, borderColor: col, borderWidth: 1.5, shadowColor: col, shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+                      ]}
                     >
                       <Text style={{ color: on ? theme.textPrimary : theme.textMuted, fontSize: 11.5, fontWeight: '800' }} numberOfLines={1}>
                         {x.emoji} {lang === 'ta' ? x.ta : x.en}
                       </Text>
-                      <Text style={{ color: col, fontSize: 13.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit>
-                        {x.value}
-                      </Text>
+                      <View style={[styles.tileValuePill, on && { backgroundColor: soft }]}>
+                        <Text style={{ color: col, fontSize: 12.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit>
+                          {x.value}
+                        </Text>
+                      </View>
                     </Pressable>
                   );
                 })}
@@ -697,11 +789,18 @@ export default function PoruthamScreen() {
                   {([
                     { key: 'mand', title: t('கட்டாய பொருத்தங்கள்', 'MANDATORY · MUST PASS'), emoji: '⚖️', list: mandatory },
                     { key: 'other', title: t('மற்ற 8 பொருத்தங்கள்', 'THE OTHER 8 PORUTHAMS'), emoji: '✨', list: others },
-                  ] as const).map((sec) => (
+                  ] as const).map((sec) => {
+                    const passed = sec.list.filter((x) => x.status === 'match').length;
+                    return (
                     <View key={sec.key} style={{ gap: 8 }}>
-                      <Text style={[styles.overline, { color: theme.textMuted, paddingHorizontal: 2 }]}>
-                        {sec.emoji} {sec.title}
-                      </Text>
+                      <View style={styles.secHeader}>
+                        <Text style={[styles.overline, { color: theme.textMuted }]}>
+                          {sec.emoji} {sec.title}
+                        </Text>
+                        <View style={[styles.secCountPill, { backgroundColor: theme.bgSubtle }]}>
+                          <Text style={[styles.secCountTxt, { color: theme.textPrimary }]}>{passed}/{sec.list.length}</Text>
+                        </View>
+                      </View>
                       <Card style={styles.listCard}>
                         {sec.list.map((it, i) => {
                           const open = openId === it.id || (sec.key === 'mand' && it.status !== 'match' && openId === null);
@@ -715,7 +814,7 @@ export default function PoruthamScreen() {
                                 accessibilityState={{ expanded: open }}
                                 style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: theme.bgSubtle }]}
                               >
-                                <View style={[styles.gridIcon, { backgroundColor: statusSoft(it.status) }]}>
+                                <View style={[styles.gridIcon, { backgroundColor: statusSoft(it.status), borderWidth: 1.5, borderColor: col }]}>
                                   <Text style={styles.rowEmoji}>{M.emoji}</Text>
                                 </View>
                                 <View style={{ flex: 1 }}>
@@ -744,7 +843,8 @@ export default function PoruthamScreen() {
                         })}
                       </Card>
                     </View>
-                  ))}
+                    );
+                  })}
                 </View>
               </Reveal>
                 </View>
@@ -767,7 +867,7 @@ export default function PoruthamScreen() {
                             <Text style={{ color: statusColor(d.status), fontSize: 11, fontWeight: '800' }}>{statusLabel(d.status)}</Text>
                           </View>
                         </View>
-                        <View style={styles.sevRow}>
+                        <View style={[styles.sevRow, isCompact && { flexDirection: 'column' }]}>
                           {([['bride', bride, d.bride], ['groom', groom, d.groom]] as const).map(([k, who, c]) => {
                             const chip = personChip(c);
                             return (
@@ -901,19 +1001,20 @@ const styles = StyleSheet.create({
   histNames: { fontSize: 16, fontWeight: '800' },
   histActions: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth },
   histBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10 },
-  body: { padding: 16, gap: 12 },
+  body: { padding: 16, gap: 10 },
+  bodyWide: { maxWidth: 680, width: '100%', alignSelf: 'center' },
   strip: { gap: 8, paddingVertical: 2 },
   chip: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center' },
-  formCard: { padding: 16, gap: 12, overflow: 'visible' },
-  fieldLabel: { fontSize: 12.5, fontWeight: '700', marginBottom: -6 },
+  formCard: { padding: 12, gap: 9, overflow: 'visible' },
+  fieldLabel: { fontSize: 11.5, fontWeight: '700', marginBottom: -4 },
   formHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   formTitle: { fontSize: 15, fontWeight: '800' },
   formHint: { fontSize: 11.5, lineHeight: 16 },
   step: { fontSize: 11, fontWeight: '800', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 99, overflow: 'hidden' },
-  input: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, minHeight: 50, fontSize: 15, fontWeight: '700' },
-  row2: { flexDirection: 'row', gap: 10 },
-  nextBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 46, borderRadius: 14 },
-  matchBtn: { borderRadius: 16, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, minHeight: 42, fontSize: 14, fontWeight: '700' },
+  row2: { flexDirection: 'row', gap: 8 },
+  nextBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, borderRadius: 12 },
+  matchBtn: { borderRadius: 16, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   matchBtnText: { fontSize: 16, fontWeight: '800' },
   overline: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 },
   tileRow: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 18 },
@@ -924,20 +1025,42 @@ const styles = StyleSheet.create({
   dashaCap: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.8 },
   dashaDates: { flexDirection: 'row', justifyContent: 'space-between' },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  verdictCard: { borderRadius: 24, padding: 16, gap: 12, overflow: 'hidden' },
+  verdictCard: { borderRadius: 28, padding: 18, gap: 13, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   vTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  coupleLine: { color: 'rgba(255,255,255,0.88)', fontSize: 12.5, fontWeight: '600' },
-  legendLine: { color: 'rgba(255,255,255,0.8)', fontSize: 11.5, fontWeight: '700', textAlign: 'center' },
-  segRow: { flexDirection: 'row', gap: 4 },
-  seg: { flex: 1, minWidth: 18, height: 5, borderRadius: 3 },
+  verdictBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 },
+  verdictBadgeTxt: { color: '#FDE68A', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
+  coupleLine: { color: 'rgba(255,255,255,0.9)', fontSize: 12.5, fontWeight: '600' },
+  statStrip: { flexDirection: 'row', gap: 8 },
+  statPill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: 12, paddingVertical: 6 },
+  statNum: { color: '#FFF', fontSize: 13.5, fontWeight: '800' },
+  statLbl: { color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '700' },
+  secHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
+  secCountPill: { borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 },
+  secCountTxt: { fontSize: 11, fontWeight: '800' },
+  mapGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
+  mapCell: { width: '20%', alignItems: 'center' },
+  mapDot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   verdictText: { color: '#FFF', fontSize: 17, fontWeight: '800', lineHeight: 22 },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 4 },
-  listCard: { padding: 0, overflow: 'hidden' },
-  listRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8 },
-  listName: { fontSize: 14, fontWeight: '800' },
+  listCard: { padding: 0, overflow: 'hidden', borderRadius: 22 },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 14, paddingVertical: 11 },
+  listName: { fontSize: 14.5, fontWeight: '800' },
   listNote: { paddingHorizontal: 16, paddingVertical: 12, borderLeftWidth: 4 },
-  rowEmoji: { fontSize: 16 },
-  gridIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  rowEmoji: { fontSize: 17 },
+  gridIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  coupleHero: { borderRadius: 24, padding: 12, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,233,168,0.18)' },
+  coupleHeroRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  partnerPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9, padding: 9, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  partnerPillActive: { backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(253,230,138,0.65)' },
+  partnerDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  partnerDotTxt: { color: '#FFF', fontSize: 14, fontWeight: '800' },
+  partnerName: { color: '#FFF', fontSize: 13, fontWeight: '800' },
+  partnerMeta: { color: 'rgba(255,255,255,0.74)', fontSize: 10.5, fontWeight: '600' },
+  heartJoin: { width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
+  formBadge: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  formBadgeTxt: { color: '#FFF', fontSize: 17, fontWeight: '800' },
+  couplePill: { backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start', maxWidth: '100%' },
+  tileValuePill: { borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 },
   doshaCard: { padding: 14, gap: 8 },
   doshaIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   doshaMain: { fontSize: 14, fontWeight: '700', lineHeight: 20 },
