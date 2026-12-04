@@ -18,17 +18,18 @@ import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
 import { Reveal } from '../ui';
 import { SkyCardBackground, skyColors } from '../jathagam/SkyCardBackground';
-import { DayData, VRATAM_EMOJI, VratamType } from './meta';
+import { DayData, VratamType } from './meta';
+import { CalIcon, CalIconName, ICON, VRATAM_ICON } from './CalIcon';
 import { SHUBHA_ACTIVITIES, useRatingMeta } from './ShubhaMuhurtham';
 import { findMuhurthamDays, MUHURTHAM_RULES } from '../../vedic/muhurtham';
 
-function SheetCard({ emoji, title, children }: { emoji: string; title: string; children: React.ReactNode }) {
+function SheetCard({ icon, tone, title, children }: { icon: CalIconName; tone?: string; title: string; children: React.ReactNode }) {
   const { theme } = useVinnoli();
   return (
     <View style={[styles.sCard, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
       <View style={styles.sCardHead}>
-        <View style={[styles.emojiBubble, { backgroundColor: theme.bgSubtle }]}>
-          <Text style={styles.emojiHead}>{emoji}</Text>
+        <View style={[styles.emojiBubble, { backgroundColor: (tone ?? theme.accentBlue) + '1F' }]}>
+          <CalIcon name={icon} size={19} color={tone ?? theme.accentBlue} />
         </View>
         <Text style={[styles.sCardTitle, { color: theme.textPrimary }]}>{title}</Text>
       </View>
@@ -179,21 +180,22 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
                   <View style={styles.headChips}>
                     {meta ? (
                       <View style={styles.headChip}>
-                        <Text style={styles.headChipTxt}>
-                          {VRATAM_EMOJI[extras.vratamType as VratamType]} {t(meta.nameTa, meta.nameEn)}
-                        </Text>
+                        <CalIcon name={VRATAM_ICON[extras.vratamType as VratamType]} size={14} color="#FFF" />
+                        <Text style={styles.headChipTxt}>{t(meta.nameTa, meta.nameEn)}</Text>
                       </View>
                     ) : null}
                     {holidays.map((h) => (
                       <View key={h.name} style={styles.headChip}>
+                        <CalIcon name={ICON.festival} size={14} color="#FFF" />
                         <Text style={styles.headChipTxt} numberOfLines={1}>
-                          🪔 {holidayName(h)}
+                          {holidayName(h)}
                         </Text>
                       </View>
                     ))}
                     {extras.tamilDay === 1 ? (
                       <View style={styles.headChip}>
-                        <Text style={styles.headChipTxt}>☀️ {t('மாதப் பிறப்பு', 'Month begins')}</Text>
+                        <CalIcon name={ICON.monthStart} size={14} color="#FFF" />
+                        <Text style={styles.headChipTxt}>{t('மாதப் பிறப்பு', 'Month begins')}</Text>
                       </View>
                     ) : null}
                   </View>
@@ -208,7 +210,7 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
           >
             <Staggered key={dateStr}>
             {shubha.length ? (
-              <SheetCard emoji="🌸" title={t('சுப முகூர்த்தம்', 'Shubha Muhurtham')}>
+              <SheetCard icon={ICON.muhurtham} tone={theme.gold} title={t('சுப முகூர்த்தம்', 'Shubha Muhurtham')}>
                 <View style={{ gap: 12 }}>
                   {shubha.map(({ id, icon: Icon, res }) => {
                     const rm = ratingMeta(res.rating);
@@ -232,7 +234,7 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
               </SheetCard>
             ) : null}
 
-            <SheetCard emoji="🪷" title={t('தமிழ் நாள்காட்டி', 'Tamil calendar')}>
+            <SheetCard icon={ICON.tamil} tone={theme.gold} title={t('தமிழ் நாள்காட்டி', 'Tamil calendar')}>
               <View style={{ gap: 14 }}>
                 <KV label={t('தமிழ் தேதி', 'Tamil date')} value={`${extras.tamilMonthTa} ${extras.tamilDay} · ${p.vara.ta}`} />
                 <KV label={t('வருடம் (60 ஆண்டு சுழற்சி)', 'Samvatsara (60-year cycle)')} value={yearName} />
@@ -266,7 +268,7 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
               </View>
             </SheetCard>
 
-            <SheetCard emoji="📜" title={t('பஞ்சாங்கம்', 'Panchangam')}>
+            <SheetCard icon={ICON.panchangam} tone={theme.accentBlue} title={t('பஞ்சாங்கம்', 'Panchangam')}>
               <View style={{ gap: 14 }}>
                 <KV label={t('வாரம்', 'Vaaram')} value={p.vara.ta} />
                 <KV label={t('திதி', 'Tithi')} value={`${tithiLine}\n${endLine(dt.tithiEnd)}`} />
@@ -276,7 +278,7 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
               </View>
             </SheetCard>
 
-            <SheetCard emoji="🌗" title={t('சூரியன் & சந்திரன்', 'Sun & Moon')}>
+            <SheetCard icon={ICON.sunMoon} tone={theme.amber} title={t('சூரியன் & சந்திரன்', 'Sun & Moon')}>
               <View style={{ gap: 14 }}>
                 <TimeRow icon={<Sunrise size={16} color={theme.amber} />} label={t('சூரிய உதயம்', 'Sunrise')} time={p.sunrise.toUpperCase()} />
                 <TimeRow icon={<Sunset size={16} color={theme.rose} />} label={t('சூரிய அஸ்தமனம்', 'Sunset')} time={dt.sunset.toUpperCase()} />
@@ -286,7 +288,7 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
               </View>
             </SheetCard>
 
-            <SheetCard emoji="⚠️" title={t('அசுப நேரங்கள்', 'Inauspicious times')}>
+            <SheetCard icon={ICON.avoid} tone={theme.rose} title={t('அசுப நேரங்கள்', 'Inauspicious times')}>
               <View style={{ gap: 14 }}>
                 <TimeRow dot={theme.rose} label={t('ராகு காலம்', 'Rahu Kalam')} time={rng({ startTime: p.rahuKalam.start, endTime: p.rahuKalam.end })} />
                 <TimeRow dot={theme.amber} label={t('எமகண்டம்', 'Yamagandam')} time={rng({ startTime: p.yamagandam.start, endTime: p.yamagandam.end })} />
@@ -294,7 +296,7 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
               </View>
             </SheetCard>
 
-            <SheetCard emoji="✨" title={t('சுப நேரங்கள்', 'Auspicious times')}>
+            <SheetCard icon={ICON.good} tone={theme.green} title={t('சுப நேரங்கள்', 'Auspicious times')}>
               <View style={{ gap: 14 }}>
                 <TimeRow
                   icon={<Sparkles size={16} color={theme.green} />}
@@ -326,7 +328,7 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
               </Text>
             </View>
 
-            <SheetCard emoji="🚫" title={t('சந்திராஷ்டமம்', 'Chandrashtamam')}>
+            <SheetCard icon={ICON.chandrashtamam} tone={theme.rose} title={t('சந்திராஷ்டமம்', 'Chandrashtamam')}>
               <View style={{ gap: 8 }}>
                 <Text style={[styles.sText, { color: theme.textMuted }]}>
                   {t('ராசி', 'Rasi')}: {extras.chandrashtamamTa}
@@ -340,7 +342,7 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
               </View>
             </SheetCard>
 
-            <SheetCard emoji="⭐" title={t('உங்கள் தாரா பலம்', 'Your Tarabala')}>
+            <SheetCard icon={ICON.tara} tone={theme.indigo} title={t('உங்கள் தாரா பலம்', 'Your Tarabala')}>
               <View style={{ gap: 8 }}>
                 <View style={styles.pillRow}>
                   <View style={[styles.pill, { backgroundColor: tara.auspicious ? theme.greenSoft : tara.natureEn === 'Avoid' ? theme.roseSoft : theme.amberSoft }]}>
@@ -365,28 +367,37 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
             </SheetCard>
 
             {meta || holidays.length > 0 || extras.tamilDay === 1 ? (
-              <SheetCard emoji="🪔" title={t('நிகழ்வுகள் & விழாக்கள்', 'Events & festivals')}>
+              <SheetCard icon={ICON.events} tone={theme.amber} title={t('நிகழ்வுகள் & விழாக்கள்', 'Events & festivals')}>
                 <View style={{ gap: 10 }}>
                   {meta ? (
                     <View style={{ gap: 4 }}>
-                      <Text style={[styles.kvValue, { color: meta.fixedColor }]}>
-                        {VRATAM_EMOJI[extras.vratamType as VratamType]} {t(meta.nameTa, meta.nameEn)} · {t(meta.deityTa, meta.deityEn)}
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <CalIcon name={VRATAM_ICON[extras.vratamType as VratamType]} size={20} color={meta.fixedColor} />
+                        <Text style={[styles.kvValue, { color: meta.fixedColor, flexShrink: 1 }]}>
+                          {t(meta.nameTa, meta.nameEn)} · {t(meta.deityTa, meta.deityEn)}
+                        </Text>
+                      </View>
                       <Text style={[styles.sText, { color: theme.textMuted }]}>{t(meta.procTa, meta.procEn)}</Text>
                     </View>
                   ) : null}
                   {holidays.map((h) => (
-                    <Text key={h.name} style={[styles.kvValue, { color: theme.textPrimary }]}>
-                      🪔 {holidayName(h)}
-                      <Text style={{ color: theme.textMuted, fontWeight: '500' }}>
-                        {'  '}({h.kind === 'public' ? t('அரசு விடுமுறை', 'Public holiday') : t('அனுசரிப்பு', 'Observance')})
+                    <View key={h.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <CalIcon name={ICON.festival} size={18} color={theme.amber} />
+                      <Text style={[styles.kvValue, { color: theme.textPrimary, flexShrink: 1 }]}>
+                        {holidayName(h)}
+                        <Text style={{ color: theme.textMuted, fontWeight: '500' }}>
+                          {'  '}({h.kind === 'public' ? t('அரசு விடுமுறை', 'Public holiday') : t('அனுசரிப்பு', 'Observance')})
+                        </Text>
                       </Text>
-                    </Text>
+                    </View>
                   ))}
                   {extras.tamilDay === 1 ? (
-                    <Text style={[styles.kvValue, { color: theme.textPrimary }]}>
-                      ☀️ {t('தமிழ் மாதப் பிறப்பு', 'Tamil month begins')} · {extras.tamilMonthTa}
-                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <CalIcon name={ICON.monthStart} size={18} color={theme.gold} />
+                      <Text style={[styles.kvValue, { color: theme.textPrimary, flexShrink: 1 }]}>
+                        {t('தமிழ் மாதப் பிறப்பு', 'Tamil month begins')} · {extras.tamilMonthTa}
+                      </Text>
+                    </View>
                   ) : null}
                 </View>
               </SheetCard>
@@ -414,14 +425,13 @@ const styles = StyleSheet.create({
   sheetMon: { color: '#FFF', fontSize: 19, fontWeight: '800' },
   sheetSub: { color: 'rgba(255,255,255,0.85)', fontSize: 13.5, fontWeight: '600', marginTop: 2 },
   headChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-  headChip: { backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '100%' },
+  headChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '100%' },
   headChipTxt: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
   sCard: { borderRadius: 24, padding: 18, gap: 16, borderWidth: StyleSheet.hairlineWidth },
   inlineCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   compass: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   sCardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   emojiBubble: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  emojiHead: { fontSize: 18 },
   sCardTitle: { fontSize: 18, fontWeight: '800' },
   kvLabel: { fontSize: 13, fontWeight: '700' },
   kvValue: { fontSize: 15, fontWeight: '700', lineHeight: 22 },
