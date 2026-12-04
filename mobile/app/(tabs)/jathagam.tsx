@@ -24,6 +24,7 @@ import { AiExportCard } from '../../src/components/AiExportCard';
 import { ConfirmSheet } from '../../src/components/ConfirmSheet';
 import { ActionSheet } from '../../src/components/ActionSheet';
 import { castBirthChart } from '../../src/vedic/chart';
+import { ChartOverview } from '../../src/components/jathagam/ChartOverview';
 import { SkyCardBackground } from '../../src/components/jathagam/SkyCardBackground';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
@@ -245,6 +246,11 @@ export default function JathagamScreen() {
               </View>
             </LinearGradient>
           </PressScale>
+        </Reveal>
+
+        {/* Overview + 3D strength map */}
+        <Reveal key={`ov-${activeInput.id}`} delay={75} distance={12}>
+          <ChartOverview />
         </Reveal>
 
         {/* Running dasha, on its own */}
