@@ -238,12 +238,6 @@ export default function JathagamScreen() {
           </PressScale>
         </Reveal>
 
-        {/* AI prompt */}
-        <Reveal key={`ai-${activeInput.id}`} delay={90} distance={12} style={{ gap: 10 }}>
-          <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('AI உதவி', 'ASK AI')}</Text>
-          <AiExportCard />
-        </Reveal>
-
         {/* Quick tools */}
         <Reveal key={`a-${activeInput.id}`} delay={80} distance={12} style={{ gap: 10 }}>
           <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('கருவிகள்', 'TOOLS')}</Text>
@@ -266,6 +260,12 @@ export default function JathagamScreen() {
               </View>
             ))}
           </View>
+        </Reveal>
+
+        {/* AI prompt */}
+        <Reveal key={`ai-${activeInput.id}`} delay={90} distance={12} style={{ gap: 10 }}>
+          <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('AI உதவி', 'ASK AI')}</Text>
+          <AiExportCard />
         </Reveal>
 
         {/* Overview + 3D strength map */}
