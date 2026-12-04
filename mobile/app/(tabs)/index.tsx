@@ -19,7 +19,11 @@ import {
 import { RELATION_LABELS, SavedProfile, TileKey, useVinnoli } from '../../src/context/AppContext';
 import { castBirthChart } from '../../src/vedic/chart';
 import { PressScale, Reveal } from '../../src/components/ui';
-import { SkyCardBackground } from '../../src/components/jathagam/SkyCardBackground';
+import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
+import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
+import { computeTamilFestivals } from '../../src/vedic/dayDetails';
+import { moonPhaseEmoji, VRATAM_EMOJI, VratamType } from '../../src/components/calendar/meta';
+import { useToday } from '../../src/components/calendar/useToday';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -47,7 +51,7 @@ const QUICK: Tile[] = [
 ];
 
 export default function HomeScreen() {
-  const { lang, theme, t, location, openLocationPicker, activeInput, savedProfiles, selectProfile, ayanamsa, chart } = useVinnoli();
+  const { lang, theme, t, location, openLocationPicker, activeInput, savedProfiles, selectProfile, ayanamsa } = useVinnoli();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -58,15 +62,18 @@ export default function HomeScreen() {
   const [gridW, setGridW] = useState(0);
   const tileW = Math.floor(((gridW || width - pad * 2) - gap * 2) / 3);
 
-  const [nowMs] = useState(() => Date.now());
-  const dm = chart.dasha.currentMahadasha;
-  const dashaPct = Math.min(1, Math.max(0, (nowMs - Date.parse(dm.startIso)) / (Date.parse(dm.endIso) - Date.parse(dm.startIso))));
-  const heroFacts = [
-    { k: t('ராசி', 'RASI'), v: lang === 'ta' ? chart.moonSign.ta : chart.moonSign.en },
-    { k: t('லக்னம்', 'LAGNA'), v: lang === 'ta' ? chart.ascendant.ta : chart.ascendant.en },
-    { k: t('நட்சத்திரம்', 'STAR'), v: lang === 'ta' ? chart.nakshatra.ta : chart.nakshatra.en },
-  ];
-
+  // Today's almanac highlights for the current location; recomputed when the date rolls over.
+  const todayStr = useToday();
+  const today = useMemo(() => {
+    try {
+      const p = computePanchangam(todayStr, location.lat, location.lng, location.timezone);
+      const x = getTamilCalendarExtras(todayStr, location.lat, location.lng, location.timezone);
+      const festival = computeTamilFestivals(todayStr, location.lat, location.lng, location.timezone, x)[0];
+      return { p, x, festival };
+    } catch {
+      return null;
+    }
+  }, [todayStr, location.lat, location.lng, location.timezone]);
   const greeting = (() => {
     const h = new Date().getHours();
     return h < 12 ? t('காலை வணக்கம்', 'Good morning') : h < 17 ? t('மதிய வணக்கம்', 'Good afternoon') : t('மாலை வணக்கம்', 'Good evening');
@@ -132,45 +139,55 @@ export default function HomeScreen() {
           </Pressable>
         </Reveal>
 
-        {/* Active chart hero */}
-        <Reveal delay={40} distance={14}>
-          <PressScale onPress={() => router.push('/jathagam-detail' as Href)} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={t('ஜாதகம் திற', 'Open chart')}>
-            <LinearGradient colors={['#17122E', '#2C2460', '#14102B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-              <SkyCardBackground />
-              <View style={styles.heroTop}>
-                <View style={styles.heroTag}>
-                  <View style={styles.heroLive} />
-                  <Text style={styles.heroTagTxt}>{t('செயலில் உள்ள ஜாதகம்', 'ACTIVE CHART')}</Text>
+        {/* Today */}
+        {today ? (
+          <Reveal delay={30}>
+            <PressScale onPress={() => router.push('/(tabs)/calendar' as Href)} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={t('இன்றைய பஞ்சாங்கம்', "Today's almanac")}>
+              <LinearGradient colors={skyColors('Su')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.today}>
+                <SkyCardBackground planet="Su" />
+                <View style={styles.todayHead}>
+                  <Text style={styles.todayCap}>{t('இன்று', 'TODAY')} · {lang === 'ta' ? today.p.vara.ta : today.p.vara.en}</Text>
+                  <View style={{ flex: 1 }} />
+                  <ChevronRight size={16} color="rgba(255,255,255,0.8)" />
                 </View>
-                <ChevronRight size={18} color="rgba(255,255,255,0.8)" />
-              </View>
-              <Text style={styles.heroName} numberOfLines={1}>
-                {activeInput.name}
-              </Text>
-              <View style={styles.heroFacts}>
-                {heroFacts.map((f) => (
-                  <View key={f.k} style={styles.heroFact}>
-                    <Text style={styles.heroKey}>{f.k}</Text>
-                    <Text style={styles.heroVal} numberOfLines={1} adjustsFontSizeToFit>
-                      {f.v}
+                <View style={styles.todayDateRow}>
+                  <Text style={styles.todayDay}>{Number(todayStr.slice(8))}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.todayMonth} numberOfLines={1}>
+                      {new Date(todayStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                    </Text>
+                    <Text style={styles.todayTamil} numberOfLines={1}>
+                      {today.x.tamilMonthTa} {today.x.tamilDay}
                     </Text>
                   </View>
-                ))}
-              </View>
-              <View style={styles.heroDasha}>
-                <View style={styles.heroDashaRow}>
-                  <Text style={styles.heroDashaTxt}>
-                    ⏳ {lang === 'ta' ? dm.lordTa : dm.lordEn} {t('தசை', 'Dasha')} · {t('புக்தி', 'Bhukti')} {lang === 'ta' ? chart.dasha.currentBhukti.lordTa : chart.dasha.currentBhukti.lordEn}
-                  </Text>
-                  <Text style={styles.heroDashaPct}>{Math.round(dashaPct * 100)}%</Text>
+                  <Text style={styles.todayMoon}>{moonPhaseEmoji(today.p.tithi.index, today.p.tithi.pakshaEn.startsWith('Shukla'))}</Text>
                 </View>
-                <View style={styles.heroTrack}>
-                  <LinearGradient colors={['#FDE68A', '#F59E0B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.heroFill, { width: `${Math.round(dashaPct * 100)}%` }]} />
+                <Text style={styles.todayMain} numberOfLines={1}>
+                  {lang === 'ta' ? today.p.tithi.ta : today.p.tithi.en} · {lang === 'ta' ? today.p.nakshatra.ta : today.p.nakshatra.en}
+                </Text>
+                {today.x.vratamType || today.festival ? (
+                  <View style={styles.todayBadge}>
+                    <Text style={styles.todayBadgeTxt} numberOfLines={1}>
+                      {today.x.vratamType
+                        ? `${VRATAM_EMOJI[today.x.vratamType as VratamType]} ${today.x.vratamTa}`
+                        : `🪔 ${lang === 'ta' ? today.festival!.ta : today.festival!.en}`}
+                    </Text>
+                  </View>
+                ) : null}
+                <View style={styles.todayRow}>
+                  <View style={styles.todayPill}>
+                    <Text style={styles.todayKey}>🔴 {t('ராகு காலம்', 'Rahu Kalam')}</Text>
+                    <Text style={styles.todayVal}>{today.p.rahuKalam.start} – {today.p.rahuKalam.end}</Text>
+                  </View>
+                  <View style={styles.todayPill}>
+                    <Text style={styles.todayKey}>✨ {t('அபிஜித்', 'Abhijit')}</Text>
+                    <Text style={styles.todayVal}>{today.p.abhijit.start} – {today.p.abhijit.end}</Text>
+                  </View>
                 </View>
-              </View>
-            </LinearGradient>
-          </PressScale>
-        </Reveal>
+              </LinearGradient>
+            </PressScale>
+          </Reveal>
+        ) : null}
 
         {/* Featured */}
         <View style={styles.featRow}>
@@ -340,22 +357,21 @@ const styles = StyleSheet.create({
   locChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7, marginTop: 10, maxWidth: '100%' },
   locLine: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
   circleBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  hero: { borderRadius: 28, padding: 16, gap: 12, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,233,168,0.16)' },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroTag: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 },
-  heroLive: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#4ADE80' },
-  heroTagTxt: { color: '#FFE9A8', fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
-  heroName: { color: '#FFF', fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
-  heroFacts: { flexDirection: 'row', gap: 8 },
-  heroFact: { flex: 1, backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10, gap: 2, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.18)' },
-  heroKey: { color: 'rgba(255,255,255,0.65)', fontSize: 9.5, fontWeight: '800', letterSpacing: 0.8 },
-  heroVal: { color: '#FFF', fontSize: 14, fontWeight: '800' },
-  heroDasha: { gap: 6 },
-  heroDashaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  heroDashaTxt: { color: 'rgba(255,255,255,0.9)', fontSize: 12, fontWeight: '700', flex: 1 },
-  heroDashaPct: { color: '#FDE68A', fontSize: 12, fontWeight: '800' },
-  heroTrack: { height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.16)', overflow: 'hidden' },
-  heroFill: { height: 5, borderRadius: 3 },
+  today: { borderRadius: 26, padding: 16, gap: 10, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,211,110,0.3)' },
+  todayHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  todayDateRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  todayDay: { color: '#FFF', fontSize: 52, fontWeight: '800', letterSpacing: -2, lineHeight: 56 },
+  todayMonth: { color: '#FFF', fontSize: 15, fontWeight: '800' },
+  todayTamil: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600', marginTop: 2 },
+  todayMoon: { fontSize: 38 },
+  todayBadge: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '100%' },
+  todayBadgeTxt: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
+  todayCap: { color: 'rgba(255,255,255,0.88)', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8 },
+  todayMain: { color: '#FFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
+  todayRow: { flexDirection: 'row', gap: 8 },
+  todayPill: { flex: 1, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 11, gap: 2 },
+  todayKey: { color: 'rgba(255,255,255,0.7)', fontSize: 10.5, fontWeight: '700' },
+  todayVal: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
   featRow: { flexDirection: 'row', gap: 12 },
   feat: { borderRadius: 26, padding: 16, minHeight: 116, justifyContent: 'space-between', overflow: 'hidden' },
   featMark: { position: 'absolute', right: -14, bottom: -14 },
