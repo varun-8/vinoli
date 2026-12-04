@@ -52,7 +52,6 @@ function RootNavigator() {
         <Stack.Screen name="newchart" options={{ headerShown: false, animation: 'fade_from_bottom' }} />
         <Stack.Screen name="muhurtham" options={{ headerShown: false }} />
         <Stack.Screen name="ai-prompt" options={{ headerShown: false, animation: 'fade_from_bottom' }} />
-        <Stack.Screen name="pancha-pakshi" options={{ headerShown: false }} />
         <Stack.Screen name="ai-chat" options={{ headerShown: false, animation: 'fade_from_bottom' }} />
         <Stack.Screen name="jathagam-detail" options={{ headerShown: false }} />
         <Stack.Screen name="settings" options={{ headerShown: false }} />
