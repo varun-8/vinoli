@@ -72,13 +72,25 @@ export function DayGrid({ cells, todayStr, selectedDate, holidayMap, onSelect }:
         })}
       </View>
       <View style={[styles.legend, { borderTopColor: theme.border }]}>
-        {legend.map(([e, ta, en]) => (
-          <Text key={e} style={[styles.legendItem, { color: theme.textMuted }]}>
-            {e} {t(ta, en)}
-          </Text>
-        ))}
-        <Text style={[styles.legendItem, { color: theme.textMuted }]}>
-          <Text style={{ color: theme.rose }}>●</Text> {t('சந்திராஷ்டமம்', 'Chandrashtamam')}
+        <Text style={[styles.legendTitle, { color: theme.textPrimary }]}>{t('குறிப்புகள்', 'Key')}</Text>
+        <View style={styles.legendGrid}>
+          {legend.map(([e, ta, en]) => (
+            <View key={e} style={[styles.legendChip, { backgroundColor: theme.bgSubtle }]}>
+              <Text style={styles.legendEmoji}>{e}</Text>
+              <Text style={[styles.legendText, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {t(ta, en)}
+              </Text>
+            </View>
+          ))}
+          <View style={[styles.legendChip, { backgroundColor: theme.bgSubtle }]}>
+            <Text style={[styles.legendEmoji, { color: theme.rose }]}>●</Text>
+            <Text style={[styles.legendText, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {t('சந்திராஷ்டமம்', 'Chandrashtamam')}
+            </Text>
+          </View>
+        </View>
+        <Text style={[styles.legendNote, { color: theme.textMuted }]}>
+          {t('சிறிய எண் = தமிழ் தேதி · சிவப்பு எண் = ஞாயிறு / அரசு விடுமுறை', 'Small number = Tamil date · red number = Sunday / public holiday')}
         </Text>
       </View>
     </View>
@@ -94,8 +106,13 @@ const styles = StyleSheet.create({
   tile: { flex: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
   num: { fontSize: 16, fontWeight: '800', lineHeight: 19 },
   emoji: { fontSize: 15, lineHeight: 19 },
-  tamil: { position: 'absolute', bottom: 3, right: 6, fontSize: 9.5, fontWeight: '600' },
+  tamil: { position: 'absolute', bottom: 3, right: 6, fontSize: 10.5, fontWeight: '700' },
   alertDot: { position: 'absolute', top: 5, left: 6, width: 5, height: 5, borderRadius: 3 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4, marginTop: 8, paddingTop: 10, paddingHorizontal: 6, borderTopWidth: StyleSheet.hairlineWidth },
-  legendItem: { fontSize: 11, fontWeight: '600' },
+  legend: { marginTop: 10, paddingTop: 12, paddingHorizontal: 4, gap: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  legendTitle: { fontSize: 13, fontWeight: '800' },
+  legendGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  legendChip: { width: '32.4%', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, paddingHorizontal: 9, minHeight: 38 },
+  legendEmoji: { fontSize: 15 },
+  legendText: { flex: 1, fontSize: 12, fontWeight: '700' },
+  legendNote: { fontSize: 11.5, fontWeight: '500', lineHeight: 16 },
 });
