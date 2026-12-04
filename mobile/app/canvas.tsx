@@ -3,7 +3,9 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, Eye, Hand } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ChevronLeft } from 'lucide-react-native';
+import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { useVinnoli } from '../src/context/AppContext';
 import { MobileVedicChart } from '../src/components/MobileVedicChart';
 import { Card, Reveal, Segmented } from '../src/components/ui';
@@ -51,18 +53,27 @@ export default function InteractiveCanvasScreen() {
 
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <Reveal>
-          <Text style={[styles.name, { color: theme.textPrimary }]}>{chart.input.name}</Text>
-          <Text style={[styles.meta, { color: theme.textMuted }]}>
-            {lang === 'ta' ? chart.ascendant.ta : chart.ascendant.en} {t('லக்னம்', 'Lagna')} ·{' '}
-            {lang === 'ta' ? chart.moonSign.ta : chart.moonSign.en}
-          </Text>
+          <LinearGradient colors={skyColors('Mo')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.hero}>
+            <SkyCardBackground planet="Mo" />
+            <Text style={styles.name} numberOfLines={1}>{chart.input.name}</Text>
+            <View style={styles.heroChips}>
+              <View style={styles.heroChip}>
+                <Text style={styles.heroChipText}>
+                  🌅 {lang === 'ta' ? chart.ascendant.ta : chart.ascendant.en} {t('லக்னம்', 'Lagna')}
+                </Text>
+              </View>
+              <View style={styles.heroChip}>
+                <Text style={styles.heroChipText}>🌙 {lang === 'ta' ? chart.moonSign.ta : chart.moonSign.en}</Text>
+              </View>
+            </View>
+          </LinearGradient>
         </Reveal>
 
         <Reveal delay={60}>
           <Segmented
             options={[
-              { id: 'south', label: t('தென்னிந்திய', 'South Indian') },
-              { id: 'north', label: t('வடஇந்திய', 'North Indian') },
+              { id: 'south', label: `🧭 ${t('தென்னிந்திய', 'South Indian')}` },
+              { id: 'north', label: `💠 ${t('வடஇந்திய', 'North Indian')}` },
             ]}
             value={styleMode}
             onChange={setStyleMode}
@@ -71,7 +82,7 @@ export default function InteractiveCanvasScreen() {
 
         <Reveal delay={100}>
           <View style={styles.hintRow}>
-            <Hand size={13} color={theme.textMuted} />
+            <Text style={{ fontSize: 13 }}>👆</Text>
             <Text style={[styles.hint, { color: theme.textMuted }]}>
               {t(
                 'கிரகத்தைத் தட்டினால் அதன் பார்வை வீடுகள் ஒளிரும்.',
@@ -157,7 +168,7 @@ export default function InteractiveCanvasScreen() {
 
               <View>
                 <View style={styles.barLabelRow}>
-                  <Text style={[styles.barLabel, { color: theme.textMuted }]}>{t('மொத்த பலம்', 'STRENGTH SCORE')}</Text>
+                  <Text style={[styles.barLabel, { color: theme.textMuted }]}>💪 {t('மொத்த பலம்', 'STRENGTH SCORE')}</Text>
                   <Text style={[styles.barLabel, { color: strengthColor }]}>
                     {sel.score >= 0 ? `+${sel.score}` : sel.score}
                   </Text>
@@ -169,8 +180,7 @@ export default function InteractiveCanvasScreen() {
 
               <View style={{ gap: 6 }}>
                 <View style={styles.aspectTitleRow}>
-                  <Eye size={13} color={theme.accentBlue} />
-                  <Text style={[styles.barLabel, { color: theme.textMuted }]}>{t('பார்வை பெறும் வீடுகள்', 'ASPECTS (DRISHTI)')}</Text>
+                  <Text style={[styles.barLabel, { color: theme.textMuted }]}>👁️ {t('பார்வை பெறும் வீடுகள்', 'ASPECTS (DRISHTI)')}</Text>
                 </View>
                 <View style={styles.aspectWrap}>
                   {aspectTargets.map((a) => (
@@ -188,6 +198,7 @@ export default function InteractiveCanvasScreen() {
             </Card>
           ) : (
             <Card style={styles.empty}>
+              <Text style={{ fontSize: 30 }}>🪐</Text>
               <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
                 {t('ஒரு கிரகத்தைத் தேர்ந்தெடுக்கவும்', 'Select a planet')}
               </Text>
@@ -231,8 +242,11 @@ const styles = StyleSheet.create({
   backText: { fontSize: 15, fontWeight: '600' },
   headerTitle: { fontSize: 16, fontWeight: '700' },
   container: { padding: 16, gap: 14, paddingBottom: 48 },
-  name: { fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
-  meta: { fontSize: 13, marginTop: 2 },
+  hero: { borderRadius: 28, padding: 18, gap: 10, overflow: 'hidden' },
+  name: { color: '#FFF', fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  heroChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  heroChip: { backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6 },
+  heroChipText: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
   hintRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   hint: { fontSize: 12, flex: 1 },
   strip: { gap: 8, paddingVertical: 2 },
