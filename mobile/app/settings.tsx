@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -247,12 +247,10 @@ export default function SettingsScreen() {
         <Reveal delay={230}>
           <Group label={t('பற்றி', 'ABOUT')}>
             <View style={styles.about}>
-              <LinearGradient colors={theme.gradientPrimary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logo}>
-                <Text style={styles.logoTxt}>வி</Text>
-              </LinearGradient>
+              <Image source={require('../assets/images/icon.png')} style={styles.logo} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.rowTitle, { color: theme.textPrimary, fontSize: 17 }]}>{t('விண்ணொளி', 'Vinnoli')}</Text>
-                <Text style={[styles.rowSub, { color: theme.textMuted }]}>{t('தமிழ் ஜோதிடம் & பஞ்சாங்கம்', 'Tamil astrology & almanac')}</Text>
+                <Text style={[styles.rowTitle, { color: theme.textPrimary, fontSize: 17 }]}>Vinnoli</Text>
+                <Text style={[styles.rowSub, { color: theme.textMuted }]}>{t('தமிழ் ஜோதிடம் & பஞ்சாங்கம்', 'Vedic astrology & almanac')}</Text>
               </View>
               <View style={[styles.valuePill, { backgroundColor: theme.bgSubtle }]}>
                 <Text style={[styles.valueTxt, { color: theme.textPrimary }]}>v{Constants.expoConfig?.version ?? '1.0.0'}</Text>
@@ -302,8 +300,7 @@ const styles = StyleSheet.create({
   valuePill: { borderRadius: 99, paddingHorizontal: 11, paddingVertical: 5, maxWidth: 150 },
   valueTxt: { fontSize: 12, fontWeight: '800' },
   about: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
-  logo: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  logoTxt: { color: '#FFF', fontSize: 22, fontWeight: '800' },
+  logo: { width: 48, height: 48, borderRadius: 16 },
   avatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   initial: { color: '#FFF', fontSize: 24, fontWeight: '800' },
   pLabel: { color: 'rgba(255,255,255,0.72)', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 },

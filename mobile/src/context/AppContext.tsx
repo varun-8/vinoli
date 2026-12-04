@@ -181,6 +181,8 @@ interface AppContextValue {
   confirmLocation: (l?: AppLocation) => void;
   locationPickerOpen: boolean;
   openLocationPicker: () => void;
+  initError: string | null;
+  retryInit: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -198,49 +200,71 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [savedProfiles, setSavedProfiles] = useState<SavedProfile[]>([DEFAULT_BIRTH_INPUT]);
+  const [initError, setInitError] = useState<string | null>(null);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        // One native round-trip instead of eight sequential reads: faster cold start.
-        const rows = await AsyncStorage.multiGet([
-          'vinnoli_onboarded',
-          'vinnoli_view_mode',
-          'vinnoli_lang',
-          'vinnoli_ayanamsa',
-          'vinnoli_dark',
-          'vinnoli_active_profile',
-          'vinnoli_location',
-          'vinnoli_profiles',
-        ]);
-        const v = Object.fromEntries(rows) as Record<string, string | null>;
-        if (v.vinnoli_onboarded === '1') setOnboarded(true);
-        const vm = v.vinnoli_view_mode;
-        if (vm === 'user' || vm === 'astrologer') setViewModeState(vm);
-        const l = v.vinnoli_lang;
-        if (l === 'ta' || l === 'en') setLangState(l);
-        const ay = v.vinnoli_ayanamsa;
-        if (AYANAMSA_OPTIONS.some((o) => o.id === ay)) setAyanamsaState(ay as AyanamsaType);
-        if (v.vinnoli_dark === '0') {
-          setSkyDark(false);
-          setDark(false);
+  const hydrate = useCallback(async () => {
+    setInitError(null);
+    try {
+      // One native round-trip instead of eight sequential reads: faster cold start.
+      const rows = await AsyncStorage.multiGet([
+        'vinnoli_onboarded',
+        'vinnoli_view_mode',
+        'vinnoli_lang',
+        'vinnoli_ayanamsa',
+        'vinnoli_dark',
+        'vinnoli_active_profile',
+        'vinnoli_location',
+        'vinnoli_profiles',
+      ]);
+      const v = Object.fromEntries(rows) as Record<string, string | null>;
+      if (v.vinnoli_onboarded === '1') setOnboarded(true);
+      const vm = v.vinnoli_view_mode;
+      if (vm === 'user' || vm === 'astrologer') setViewModeState(vm);
+      const l = v.vinnoli_lang;
+      if (l === 'ta' || l === 'en') setLangState(l);
+      const ay = v.vinnoli_ayanamsa;
+      if (AYANAMSA_OPTIONS.some((o) => o.id === ay)) setAyanamsaState(ay as AyanamsaType);
+      if (v.vinnoli_dark === '0') {
+        setSkyDark(false);
+        setDark(false);
+      }
+      if (v.vinnoli_active_profile) {
+        try {
+          const parsedProfile = JSON.parse(v.vinnoli_active_profile) as SavedProfile;
+          if (parsedProfile && parsedProfile.date) setActiveInput(parsedProfile);
+        } catch {
+          // Keep default profile if stored JSON is corrupted
         }
-        if (v.vinnoli_active_profile) setActiveInput(JSON.parse(v.vinnoli_active_profile) as SavedProfile);
-        if (v.vinnoli_location) {
+      }
+      if (v.vinnoli_location) {
+        try {
           const parsed = JSON.parse(v.vinnoli_location) as AppLocation;
           if (parsed && typeof parsed.lat === 'number') {
             setLocationState(parsed);
             setLocationConfirmed(true); // already saved once: do not prompt again
           }
+        } catch {
+          // Keep default location if stored JSON is corrupted
         }
-        if (v.vinnoli_profiles) setSavedProfiles(JSON.parse(v.vinnoli_profiles));
-      } catch {
-        // Ignore storage errors
-      } finally {
-        setReady(true);
       }
-    })();
+      if (v.vinnoli_profiles) {
+        try {
+          const parsedList = JSON.parse(v.vinnoli_profiles);
+          if (Array.isArray(parsedList) && parsedList.length > 0) setSavedProfiles(parsedList);
+        } catch {
+          // Keep default list if stored JSON is corrupted
+        }
+      }
+    } catch (err) {
+      setInitError(err instanceof Error ? err.message : 'Failed to load saved data');
+    } finally {
+      setReady(true);
+    }
   }, []);
+
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
 
   const setViewMode = (m: ViewMode) => {
     setViewModeState(m);
@@ -376,10 +400,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         confirmLocation,
         locationPickerOpen,
         openLocationPicker,
+        initError,
+        retryInit: () => {
+          setReady(false);
+          void hydrate();
+        },
     }),
-    // The setters above close over these values only; they change exactly when one of them does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ready, onboarded, viewMode, lang, dark, ayanamsa, theme, t, activeInput, chart, savedProfiles, location, locationConfirmed, locationPickerOpen]
+    [ready, onboarded, viewMode, lang, dark, ayanamsa, theme, t, activeInput, chart, savedProfiles, location, locationConfirmed, locationPickerOpen, initError, hydrate]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

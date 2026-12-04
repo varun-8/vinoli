@@ -147,6 +147,8 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         animation: 'shift',
+        lazy: true,
+        freezeOnBlur: true,
         sceneStyle: { backgroundColor: theme.bgCanvas },
       }}
     >
