@@ -155,12 +155,12 @@ export default function CompassScreen() {
                   style={[styles.bodyChip, on && { borderColor: color, backgroundColor: 'rgba(255,255,255,0.1)' }]}
                 >
                   <View style={[styles.bodyIcon, { backgroundColor: on ? color : 'rgba(255,255,255,0.12)' }]}>
-                    <Icon size={15} color={on ? '#0C1330' : 'rgba(255,255,255,0.6)'} />
+                    <Icon size={12} color={on ? '#0C1330' : 'rgba(255,255,255,0.6)'} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.bodyName, !on && { opacity: 0.55 }]}>{name}</Text>
+                    <Text style={[styles.bodyName, !on && { opacity: 0.55 }]} numberOfLines={1}>{name}</Text>
                     <Text style={[styles.bodyWhere, !on && { opacity: 0.55 }]} numberOfLines={1}>
-                      {az == null ? '—' : up ? `${dName(az)} · ${Math.round(az)}°` : t('அடிவானுக்குக் கீழ்', 'Below horizon')}
+                      {az == null ? '—' : up ? `${dName(az)} ${Math.round(az)}°` : t('கீழே', 'Below')}
                     </Text>
                   </View>
                   <View style={[styles.sw, on && { backgroundColor: color }]}>
@@ -173,15 +173,14 @@ export default function CompassScreen() {
             {lock === null ? (
               <PressScale onPress={() => setLock(Math.round(heading) % 360)} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={t('திசையைப் பூட்டு', 'Lock bearing')} style={styles.lockWrap}>
                 <LinearGradient colors={['#FFF1C2', '#F2B84B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.lockBtn}>
-                  <View style={styles.lockIconRing}>
-                    <View style={styles.lockIcon}>
-                      <LockKeyholeOpen size={20} color="#FFE9A8" strokeWidth={2.2} />
-                    </View>
+                  <View style={styles.lockIcon}>
+                    <LockKeyholeOpen size={18} color="#FFE9A8" strokeWidth={2.2} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.lockTitle}>{t('திசையைப் பூட்டு', 'Lock this bearing')}</Text>
-                    <Text style={styles.lockSub}>{t('இலக்கு திசையைக் குறித்து வழிகாட்டும்', 'Mark a target and get left/right guidance')}</Text>
+                    <Text style={styles.lockTitle} numberOfLines={1}>{t('திசையைப் பூட்டு', 'Lock this bearing')}</Text>
+                    <Text style={styles.lockSub} numberOfLines={1}>{t('இடம்/வலம் வழிகாட்டும்', 'Get left / right guidance')}</Text>
                   </View>
+                  <Text style={styles.lockDeg}>{Math.round(heading) % 360}°</Text>
                 </LinearGradient>
               </PressScale>
             ) : (
@@ -197,7 +196,7 @@ export default function CompassScreen() {
                 </View>
                 <PressScale onPress={() => setLock(null)} scaleTo={0.92} accessibilityRole="button" accessibilityLabel={t('பூட்டை நீக்கு', 'Clear lock')}>
                   <View style={styles.unlockBtn}>
-                    <LockKeyhole size={20} color="#4FD1C5" strokeWidth={2.2} />
+                    <LockKeyholeOpen size={18} color="#4FD1C5" strokeWidth={2.2} />
                     <Text style={styles.unlockTxt}>{t('நீக்கு', 'Clear')}</Text>
                   </View>
                 </PressScale>
@@ -312,30 +311,30 @@ export default function CompassScreen() {
 }
 
 const styles = StyleSheet.create({
-  bodyChips: { alignSelf: 'stretch', gap: 8, marginTop: 6 },
-  bodyChip: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
-  bodyIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  bodyName: { color: 'rgba(255,255,255,0.65)', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 },
-  bodyWhere: { color: '#FFFFFF', fontSize: 15, fontWeight: '800', marginTop: 1 },
-  sw: { width: 40, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.18)', padding: 3, justifyContent: 'center' },
-  swKnob: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#FFFFFF', alignSelf: 'flex-start' },
-  lockIconRing: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(12,19,48,0.18)', alignItems: 'center', justifyContent: 'center' },
-  lockIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#0C1330', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,233,168,0.6)' },
+  bodyChips: { alignSelf: 'stretch', flexDirection: 'row', gap: 8, marginTop: 4 },
+  bodyChip: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  bodyIcon: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  bodyName: { color: 'rgba(255,255,255,0.65)', fontSize: 9.5, fontWeight: '800' },
+  bodyWhere: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  sw: { width: 26, height: 16, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.18)', padding: 2, justifyContent: 'center' },
+  swKnob: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#FFFFFF', alignSelf: 'flex-start' },
+  lockDeg: { color: '#1B1405', fontSize: 15, fontWeight: '800' },
+  lockIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#0C1330', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,233,168,0.6)' },
   lockedHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  unlockBtn: { width: 64, minHeight: 56, borderRadius: 22, backgroundColor: 'rgba(79,209,197,0.12)', borderWidth: 1, borderColor: 'rgba(79,209,197,0.5)', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  unlockBtn: { width: 60, height: 56, borderRadius: 18, backgroundColor: 'rgba(79,209,197,0.12)', borderWidth: 1, borderColor: 'rgba(79,209,197,0.5)', alignItems: 'center', justifyContent: 'center', gap: 2 },
   unlockTxt: { color: '#4FD1C5', fontSize: 10.5, fontWeight: '800' },
   toggle: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 99, padding: 3 },
   toggleBtn: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 99 },
   toggleOn: { backgroundColor: '#FFE9A8' },
   toggleTxt: { color: 'rgba(255,255,255,0.8)', fontSize: 11.5, fontWeight: '800' },
   lockWrap: { alignSelf: 'stretch', marginTop: 10 },
-  lockBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 22, paddingVertical: 12, paddingHorizontal: 14 },
-  lockTitle: { color: '#1B1405', fontSize: 15, fontWeight: '800' },
-  lockSub: { color: 'rgba(27,20,5,0.7)', fontSize: 11.5, fontWeight: '600', marginTop: 1 },
-  lockedRow: { flexDirection: 'row', alignItems: 'stretch', gap: 10, alignSelf: 'stretch', marginTop: 10 },
-  deltaBox: { flex: 1, backgroundColor: 'rgba(79,209,197,0.14)', borderRadius: 22, paddingVertical: 12, paddingHorizontal: 16, borderWidth: 1, borderColor: 'rgba(79,209,197,0.5)', gap: 2 },
-  deltaCap: { color: '#4FD1C5', fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
-  deltaTxt: { color: '#E6FFFB', fontSize: 15, fontWeight: '800' },
+  lockBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 18, height: 56, paddingLeft: 10, paddingRight: 16 },
+  lockTitle: { color: '#1B1405', fontSize: 14, fontWeight: '800' },
+  lockSub: { color: 'rgba(27,20,5,0.7)', fontSize: 11, fontWeight: '600' },
+  lockedRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8, alignSelf: 'stretch', marginTop: 10, height: 56 },
+  deltaBox: { flex: 1, justifyContent: 'center', backgroundColor: 'rgba(79,209,197,0.14)', borderRadius: 18, paddingHorizontal: 14, borderWidth: 1, borderColor: 'rgba(79,209,197,0.5)', gap: 2 },
+  deltaCap: { color: '#4FD1C5', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
+  deltaTxt: { color: '#E6FFFB', fontSize: 14, fontWeight: '800' },
   skyRow: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 20, padding: 14 },
   skyIcon: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   skyDir: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3, marginTop: 1 },
