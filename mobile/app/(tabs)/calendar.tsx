@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, PanResponder, ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVinnoli } from '../../src/context/AppContext';
 import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
@@ -9,6 +9,8 @@ import { Holiday, holidaysByDate, loadIndiaHolidays } from '../../src/services/h
 import { Reveal } from '../../src/components/ui';
 import { CalendarSwitch } from '../../src/components/calendar/CalendarSwitch';
 import { CalendarHeader } from '../../src/components/calendar/CalendarHeader';
+import { SwipeDeck, SwipeDeckHandle } from '../../src/components/SwipeDeck';
+import { MonthPicker } from '../../src/components/calendar/MonthPicker';
 import { DayGrid } from '../../src/components/calendar/DayGrid';
 import { DaySheet } from '../../src/components/calendar/DaySheet';
 import { DayData, MonthCell, VRATAM_META, VratamType, localDateStr, pad } from '../../src/components/calendar/meta';
@@ -30,6 +32,8 @@ export default function TamilCalendarScreen() {
   const [month, setMonth] = useState(todayMonth);
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const deck = useRef<SwipeDeckHandle>(null);
   const [holidays, setHolidays] = useState<Holiday[]>([]);
 
   // Holiday feed: load on open, and re-check (once a day at most) whenever the app comes back to the foreground.
@@ -117,11 +121,12 @@ export default function TamilCalendarScreen() {
   const tamilMonthSpan = firstTamilMonth === lastTamilMonth ? firstTamilMonth : `${firstTamilMonth} – ${lastTamilMonth}`;
   const tamilYearLabel = dated[0] ? (lang === 'ta' ? `${dated[0].tamilYearTa} வருடம்` : `${dated[0].tamilYearEn} year`) : '';
 
-  const shiftMonth = (delta: number) => {
-    const d = new Date(year, month + delta, 1);
-    setYear(d.getFullYear());
-    setMonth(d.getMonth());
-    setSelectedDate(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-01`);
+  const MONTH_BASE = 1900;
+  const monthIndex = (year - MONTH_BASE) * 12 + month;
+  const gotoMonth = (y: number, m: number) => {
+    setYear(y);
+    setMonth(m);
+    setSelectedDate(`${y}-${pad(m + 1)}-01`);
   };
   const goToday = () => {
     setYear(todayYear);
@@ -129,19 +134,12 @@ export default function TamilCalendarScreen() {
     setSelectedDate(todayStr);
   };
   const viewingToday = year === todayYear && month === todayMonth && selectedDate === todayStr;
-
-  // Swipe the month grid sideways to change month.
-  const shiftRef = useRef(shiftMonth);
-  shiftRef.current = shiftMonth;
-  const swipe = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
-      onPanResponderRelease: (_, g) => {
-        if (g.dx < -50) shiftRef.current(1);
-        else if (g.dx > 50) shiftRef.current(-1);
-      },
-    })
-  ).current;
+  const monthNames =
+    lang === 'ta' ? GREG_MONTHS_TA : Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString('en-US', { month: 'long' }));
+  const shortName = (m: number) => {
+    const n = monthNames[((m % 12) + 12) % 12];
+    return lang === 'ta' ? n.slice(0, 4) : n.slice(0, 3);
+  };
 
   /** Step the selected day forward/back (used by the day sheet arrows), following month changes. */
   const shiftDay = (delta: number) => {
@@ -173,20 +171,43 @@ export default function TamilCalendarScreen() {
             watermark={dated[0]?.tamilMonthTa.slice(0, 1) ?? ''}
             locationLabel={location.label.split(',')[0]}
             viewingToday={viewingToday}
-            onPrev={() => shiftMonth(-1)}
-            onNext={() => shiftMonth(1)}
+            onPrev={() => deck.current?.go(-1)}
+            onNext={() => deck.current?.go(1)}
+            onPickMonth={() => setPickerOpen(true)}
+            prevLabel={shortName(month - 1)}
+            nextLabel={shortName(month + 1)}
             onToday={goToday}
             onPickLocation={openLocationPicker}
           />
         </Reveal>
 
-        <Reveal key={`${year}-${month}`} distance={8} duration={280}>
-          <View {...swipe.panHandlers}>
+        <SwipeDeck
+          deckRef={deck}
+          index={monthIndex}
+          count={(2100 - MONTH_BASE) * 12}
+          onIndexChange={(i) => gotoMonth(MONTH_BASE + Math.floor(i / 12), i % 12)}
+        >
           <DayGrid cells={monthCells} todayStr={todayStr} selectedDate={selectedDate} holidayMap={holidayMap} onSelect={openDay} />
-          </View>
-        </Reveal>
+        </SwipeDeck>
       </ScrollView>
 
+      <MonthPicker
+        visible={pickerOpen}
+        year={year}
+        month={month}
+        todayYear={todayYear}
+        todayMonth={todayMonth}
+        monthNames={monthNames}
+        onPick={(y, m) => {
+          gotoMonth(y, m);
+          setPickerOpen(false);
+        }}
+        onToday={() => {
+          goToday();
+          setPickerOpen(false);
+        }}
+        onClose={() => setPickerOpen(false)}
+      />
       <DaySheet visible={sheetOpen} onClose={() => setSheetOpen(false)} day={day} onShift={shiftDay} />
     </View>
   );

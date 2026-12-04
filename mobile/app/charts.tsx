@@ -9,6 +9,7 @@ import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCard
 import { useVinnoli } from '../src/context/AppContext';
 import { MobileVedicChart } from '../src/components/MobileVedicChart';
 import { NAKSHATRAS } from '../src/vedic/constants';
+import { SwipeDeck } from '../src/components/SwipeDeck';
 import { Card, Reveal, SectionLabel, Segmented } from '../src/components/ui';
 
 const MAIN_CODES = ['D1', 'D9'];
@@ -32,6 +33,7 @@ export default function DedicatedChartsScreen() {
         : chart.shodasavarga;
 
   const activeVarga = vargaList.find((v) => v.meta.code === selectedCode) || vargaList[0];
+  const aIndex = Math.max(0, vargaList.findIndex((v) => v.meta.code === activeVarga.meta.code));
   const d9 = chart.shodasavarga.find((v) => v.meta.code === 'D9')!;
 
   const facts = [
@@ -124,7 +126,8 @@ export default function DedicatedChartsScreen() {
         </Reveal>
 
         {/* Chart */}
-        <Reveal key={`${selectedCode}-${styleMode}-${filterMode}`} distance={12} duration={320} style={{ gap: 14 }}>
+        <Reveal key={`${styleMode}-${filterMode}`} distance={12} duration={320} style={{ gap: 14 }}>
+          <SwipeDeck index={aIndex} count={vargaList.length} onIndexChange={(i) => setSelectedCode(vargaList[i].meta.code)}>
           <MobileVedicChart
             title={`${activeVarga.meta.code} · ${L(activeVarga.meta.ta, activeVarga.meta.en)}`}
             subtitle={L(activeVarga.meta.domainTa, activeVarga.meta.domainEn)}
@@ -137,14 +140,15 @@ export default function DedicatedChartsScreen() {
             placements={activeVarga.meta.code === 'D1' ? chart.placements : undefined}
             styleMode={styleMode}
           />
+          </SwipeDeck>
 
           {/* How to read */}
           <View style={[styles.hint, { backgroundColor: theme.accentBlueSoft }]}>
             <Text style={{ fontSize: 15 }}>💡</Text>
             <Text style={[styles.hintText, { color: theme.textPrimary }]}>
               {t(
-                'மூலையில் உள்ள சிறிய எண் = பாவம்; கிரகத்தைத் தொட்டால் அதன் பார்வை வீடுகள் ஒளிரும்; ℞ = வக்ரம்.',
-                'Small corner number = house. Tap a planet to light up the houses it aspects. ℞ = retrograde.'
+                'அடுத்த கட்டத்திற்கு இழுக்கவும்; மூலையில் உள்ள சிறிய எண் = பாவம்; கிரகத்தைத் தொட்டால் அதன் பார்வை வீடுகள் ஒளிரும்; ℞ = வக்ரம்.',
+                'Swipe the chart for the next kattam. Small corner number = house. Tap a planet to light its aspects. ℞ = retrograde.'
               )}
             </Text>
           </View>

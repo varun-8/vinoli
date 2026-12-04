@@ -17,6 +17,9 @@ interface Props {
   onNext: () => void;
   onToday: () => void;
   onPickLocation: () => void;
+  onPickMonth: () => void;
+  prevLabel: string;
+  nextLabel: string;
 }
 
 /** Month header card: location chip, Today button, month navigation and Tamil month / year labels. */
@@ -53,18 +56,27 @@ export function CalendarHeader(p: Props) {
       </View>
 
       <View style={styles.main}>
-        <Pressable onPress={p.onPrev} hitSlop={6} style={styles.nav} accessibilityRole="button" accessibilityLabel={t('முந்தைய மாதம்', 'Previous month')}>
-          <ChevronLeft size={22} color="#FFF" />
+        <Pressable onPress={p.onPrev} hitSlop={6} style={styles.navWrap} accessibilityRole="button" accessibilityLabel={t('முந்தைய மாதம்', 'Previous month')}>
+          <View style={styles.nav}>
+            <ChevronLeft size={22} color="#FFF" />
+          </View>
+          <Text style={styles.navCap} numberOfLines={1}>{p.prevLabel}</Text>
         </Pressable>
-        <View style={{ flex: 1, alignItems: 'center' }}>
+        <Pressable onPress={p.onPickMonth} style={{ flex: 1, alignItems: 'center' }} accessibilityRole="button" accessibilityLabel={t('மாதத்தைத் தேர்ந்தெடு', 'Pick a month')}>
           <Text style={styles.tamil} numberOfLines={1} adjustsFontSizeToFit>
             {p.tamilMonthSpan.replace(' – ', ' · ')}
           </Text>
-          <Text style={styles.month}>{p.monthTitle}</Text>
+          <View style={styles.monthRow}>
+            <Text style={styles.month}>{p.monthTitle}</Text>
+            <ChevronDown size={14} color="rgba(255,255,255,0.9)" />
+          </View>
           <Text style={styles.year}>{p.tamilYearLabel}</Text>
-        </View>
-        <Pressable onPress={p.onNext} hitSlop={6} style={styles.nav} accessibilityRole="button" accessibilityLabel={t('அடுத்த மாதம்', 'Next month')}>
-          <ChevronRight size={22} color="#FFF" />
+        </Pressable>
+        <Pressable onPress={p.onNext} hitSlop={6} style={styles.navWrap} accessibilityRole="button" accessibilityLabel={t('அடுத்த மாதம்', 'Next month')}>
+          <View style={styles.nav}>
+            <ChevronRight size={22} color="#FFF" />
+          </View>
+          <Text style={styles.navCap} numberOfLines={1}>{p.nextLabel}</Text>
         </Pressable>
       </View>
     </LinearGradient>
@@ -79,8 +91,11 @@ const styles = StyleSheet.create({
   today: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 99, paddingHorizontal: 12, minHeight: 36 },
   todayText: { color: '#FFF', fontSize: 12, fontWeight: '800' },
   main: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  navWrap: { alignItems: 'center', gap: 3, width: 52 },
+  navCap: { color: 'rgba(255,255,255,0.8)', fontSize: 10.5, fontWeight: '700' },
+  monthRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
   nav: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
   tamil: { color: '#FFF', fontSize: 26, fontWeight: '800', letterSpacing: -0.4 },
-  month: { color: 'rgba(255,255,255,0.92)', fontSize: 15, fontWeight: '700', marginTop: 3 },
+  month: { color: 'rgba(255,255,255,0.95)', fontSize: 15, fontWeight: '700' },
   year: { color: 'rgba(255,255,255,0.8)', fontSize: 12, fontWeight: '600', marginTop: 2 },
 });

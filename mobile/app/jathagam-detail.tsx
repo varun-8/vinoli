@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { PlanetsTab } from '../src/components/chart/PlanetsTab';
 import { DashaTab } from '../src/components/chart/DashaTab';
 import { StrengthsTab } from '../src/components/chart/StrengthsTab';
 import { MobileVedicChart } from '../src/components/MobileVedicChart';
+import { SwipeDeck, SwipeDeckHandle } from '../src/components/SwipeDeck';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 type Tab = 'overview' | 'planets' | 'dasha' | 'strengths' | 'charts';
@@ -22,12 +23,22 @@ export default function JathagamDetail() {
   const router = useRouter();
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
   const params = useLocalSearchParams<{ tab?: string }>();
-  const [tab, setTab] = useState<Tab>((['overview', 'planets', 'dasha', 'strengths', 'charts'] as string[]).includes(params.tab ?? '') ? (params.tab as Tab) : 'overview');
+  const [tab, setTab] = useState<Tab>((['overview', 'planets', 'dasha', 'strengths', 'charts'] as string[]).includes(params.tab ?? '') ? (params.tab as Tab) : 'charts');
   const [varga, setVarga] = useState('D1');
   const [nowMs] = useState(() => Date.now());
 
   const rel = RELATION_LABELS[activeInput.relation] || RELATION_LABELS.other;
   const vSel = chart.shodasavarga.find((v) => v.meta.code === varga);
+  const vIndex = Math.max(0, chart.shodasavarga.findIndex((v) => v.meta.code === varga));
+  const deck = useRef<SwipeDeckHandle>(null);
+  const stripRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const chipX = useRef<Record<string, { x: number; w: number }>>({});
+  const stripW = useRef(0);
+  // Keep the selected kattam's chip centred in the strip, also when it changes by swiping.
+  useEffect(() => {
+    const c = chipX.current[varga];
+    if (c) stripRef.current?.scrollTo({ x: Math.max(0, c.x + c.w / 2 - stripW.current / 2), animated: true });
+  }, [varga]);
 
   const yogaCount = chart.yogas.filter((y) => y.present).length;
   const highlights: { icon: IconType; color: string; label: string; value: string; sub: string }[] = [
@@ -95,11 +106,11 @@ export default function JathagamDetail() {
           value={tab}
           onChange={setTab}
           tabs={[
+            { id: 'charts', label: t('கட்டங்கள்', 'Kattangal'), icon: Grid },
             { id: 'overview', label: t('கண்ணோட்டம்', 'Overview'), icon: LayoutDashboard },
             { id: 'planets', label: t('கிரகங்கள்', 'Planets'), icon: Orbit },
             { id: 'dasha', label: t('தசை', 'Dasha'), icon: Hourglass },
             { id: 'strengths', label: t('பலங்கள்', 'Strengths'), icon: TrendingUp },
-            { id: 'charts', label: t('கட்டங்கள்', 'Charts'), icon: Grid },
           ]}
         />
       </View>
@@ -108,12 +119,13 @@ export default function JathagamDetail() {
         {tab === 'charts' ? (
           <Reveal key="chart" distance={10}>
             <View style={{ gap: 16 }}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipStrip} style={{ marginHorizontal: -16 }}>
+              <ScrollView ref={stripRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipStrip} style={{ marginHorizontal: -16 }} onLayout={(e) => { stripW.current = e.nativeEvent.layout.width; }}>
                 {chart.shodasavarga.map((v) => {
                   const on = v.meta.code === varga;
                   return (
                     <Pressable
                       key={v.meta.code}
+                      onLayout={(e) => { chipX.current[v.meta.code] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; }}
                       onPress={() => setVarga(v.meta.code)}
                       accessibilityRole="button"
                       accessibilityState={{ selected: on }}
@@ -125,7 +137,8 @@ export default function JathagamDetail() {
                 })}
               </ScrollView>
               {vSel ? (
-                <Reveal key={varga} distance={8} duration={260} style={{ gap: 12 }}>
+                <SwipeDeck deckRef={deck} index={vIndex} count={chart.shodasavarga.length} onIndexChange={(i) => setVarga(chart.shodasavarga[i].meta.code)}>
+                  <View style={{ gap: 12 }}>
                   <MobileVedicChart
                     title={`${vSel.meta.code} · ${L(vSel.meta.ta, vSel.meta.en)}`}
                     subtitle={L(vSel.meta.domainTa, vSel.meta.domainEn)}
@@ -137,8 +150,23 @@ export default function JathagamDetail() {
                     positions={vSel.positions}
                     placements={varga === 'D1' ? chart.placements : undefined}
                   />
-                </Reveal>
+                  </View>
+                </SwipeDeck>
               ) : null}
+              <View style={styles.pager}>
+                <Pressable disabled={vIndex === 0} onPress={() => deck.current?.go(-1)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('முந்தைய கட்டம்', 'Previous kattam')} style={[styles.pagerBtn, { backgroundColor: theme.bgSurface, borderColor: theme.border, opacity: vIndex === 0 ? 0.35 : 1 }]}>
+                  <ChevronLeft size={20} color={theme.textPrimary} />
+                </Pressable>
+                <View style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+                  <Text style={{ color: theme.textPrimary, fontSize: 13, fontWeight: '800' }}>
+                    {vSel?.meta.code} · {vIndex + 1} / {chart.shodasavarga.length}
+                  </Text>
+                  <Text style={{ color: theme.textMuted, fontSize: 11.5, fontWeight: '600' }}>{t('இழுத்து அடுத்த கட்டத்திற்குச் செல்லவும்', 'Swipe for the next kattam')}</Text>
+                </View>
+                <Pressable disabled={vIndex === chart.shodasavarga.length - 1} onPress={() => deck.current?.go(1)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('அடுத்த கட்டம்', 'Next kattam')} style={[styles.pagerBtn, { backgroundColor: theme.bgSurface, borderColor: theme.border, opacity: vIndex === chart.shodasavarga.length - 1 ? 0.35 : 1 }]}>
+                  <ChevronRight size={20} color={theme.textPrimary} />
+                </Pressable>
+              </View>
               <Pressable onPress={() => router.push('/charts' as Href)} accessibilityRole="button" style={[styles.moreBtn, { backgroundColor: theme.accentBlueSoft }]}>
                 <Grid size={18} color={theme.accentBlue} />
                 <Text style={{ color: theme.accentBlue, fontSize: 14, fontWeight: '800', flex: 1 }}>{t('அனைத்து வர்க்க சக்கரங்கள் (D1–D60)', 'All divisional charts (D1–D60)')}</Text>
@@ -281,6 +309,8 @@ const styles = StyleSheet.create({
   barTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
   barSub: { fontSize: 12, fontWeight: '600', marginTop: 1 },
   tabsWrap: { paddingHorizontal: 12 },
+  pager: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  pagerBtn: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   chipStrip: { gap: 8, paddingHorizontal: 16 },
   chip: { borderWidth: 1, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 9, minWidth: 52, alignItems: 'center' },
   heroCard: { padding: 18, gap: 4 },
