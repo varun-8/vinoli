@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Compass,
   Moon,
@@ -13,7 +16,8 @@ import {
 } from 'lucide-react-native';
 import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
-import { DayData, VRATAM_EMOJI, VratamType } from './meta';
+import { Reveal } from '../ui';
+import { DayData, moonPhaseEmoji, VRATAM_EMOJI, VratamType } from './meta';
 import { SHUBHA_ACTIVITIES, useRatingMeta } from './ShubhaMuhurtham';
 import { findMuhurthamDays, MUHURTHAM_RULES } from '../../vedic/muhurtham';
 
@@ -28,6 +32,20 @@ function SheetCard({ emoji, title, children }: { emoji: string; title: string; c
         <Text style={[styles.sCardTitle, { color: theme.textPrimary }]}>{title}</Text>
       </View>
       {children}
+    </View>
+  );
+}
+
+/** Reveals its children one after another (fade + slide up) every time it mounts. */
+function Staggered({ children }: { children: React.ReactNode }) {
+  const items = React.Children.toArray(children);
+  return (
+    <View style={{ gap: 14 }}>
+      {items.map((c, i) => (
+        <Reveal key={i} delay={Math.min(i, 8) * 55} distance={16} duration={340}>
+          {c}
+        </Reveal>
+      ))}
     </View>
   );
 }
@@ -60,7 +78,7 @@ function TimeRow({ dot, icon, label, time }: { dot?: string; icon?: React.ReactN
 const rng = (s: { startTime: string; endTime: string }) => `${s.startTime}–${s.endTime}`;
 
 /** Full-height bottom sheet with every detail for one date. Closes by X, backdrop tap or swipe down. */
-export function DaySheet({ visible, onClose, day }: { visible: boolean; onClose: () => void; day: DayData }) {
+export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean; onClose: () => void; day: DayData; onShift?: (delta: number) => void }) {
   const { lang, theme, t } = useVinnoli();
   const insets = useSafeAreaInsets();
   const { panchangam: p, extras, tara, chandraAlert, holidays, meta, dateStr, details: dt } = day;
@@ -86,13 +104,14 @@ export function DaySheet({ visible, onClose, day }: { visible: boolean; onClose:
   useEffect(() => {
     if (visible) {
       sheetY.setValue(900);
-      Animated.spring(sheetY, { toValue: 0, friction: 10, tension: 70, useNativeDriver: true }).start();
+      Animated.spring(sheetY, { toValue: 0, friction: 11, tension: 60, useNativeDriver: true }).start();
     }
   }, [visible, sheetY]);
 
   const close = () => {
-    Animated.timing(sheetY, { toValue: 900, duration: 220, useNativeDriver: true }).start(() => closeRef.current());
+    Animated.timing(sheetY, { toValue: 900, duration: 260, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => closeRef.current());
   };
+  const backdropOpacity = sheetY.interpolate({ inputRange: [0, 900], outputRange: [1, 0], extrapolate: 'clamp' });
   const pan = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_, g) => g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx),
@@ -120,33 +139,75 @@ export function DaySheet({ visible, onClose, day }: { visible: boolean; onClose:
   const tithiLine = `${p.tithi.ta} (${p.tithi.pakshaTa})`;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={close} statusBarTranslucent>
       <View style={styles.backdrop}>
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)', opacity: backdropOpacity }]} />
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel={t('மூடு', 'Close')} />
         <Animated.View style={[styles.sheet, { backgroundColor: theme.bgCanvas, transform: [{ translateY: sheetY }] }]}>
           <View {...pan.panHandlers}>
             <View style={styles.grabArea}>
               <View style={[styles.grabber, { backgroundColor: theme.border }]} />
             </View>
-            <View style={[styles.sheetHead, { borderBottomColor: theme.border }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.sheetDate, { color: theme.textPrimary }]}>
-                  {dayNum} {monShort}
-                </Text>
-                <Text style={[styles.sheetSub, { color: theme.textMuted }]}>
-                  {extras.tamilMonthTa} {extras.tamilDay} · {yearName}
-                </Text>
+            <LinearGradient colors={theme.gradientPrimary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.sheetHead}>
+              <Text pointerEvents="none" style={styles.headMoon}>
+                {moonPhaseEmoji(p.tithi.index, p.tithi.pakshaEn.startsWith('Shukla'))}
+              </Text>
+              <View style={styles.headTop}>
+                <Pressable onPress={() => onShift?.(-1)} hitSlop={10} style={styles.headBtn} accessibilityRole="button" accessibilityLabel={t('முந்தைய நாள்', 'Previous day')}>
+                  <ChevronLeft size={20} color="#FFF" />
+                </Pressable>
+                <Pressable onPress={() => onShift?.(1)} hitSlop={10} style={styles.headBtn} accessibilityRole="button" accessibilityLabel={t('அடுத்த நாள்', 'Next day')}>
+                  <ChevronRight size={20} color="#FFF" />
+                </Pressable>
+                <View style={{ flex: 1 }} />
+                <Pressable onPress={close} hitSlop={14} style={styles.headBtn} accessibilityRole="button" accessibilityLabel={t('மூடு', 'Close')}>
+                  <X size={20} color="#FFF" />
+                </Pressable>
               </View>
-              <Pressable onPress={close} hitSlop={14} style={styles.sheetClose} accessibilityRole="button" accessibilityLabel={t('மூடு', 'Close')}>
-                <X size={26} color={theme.textMuted} />
-              </Pressable>
-            </View>
+              <Reveal key={dateStr} distance={8} duration={260}>
+                <View style={styles.headMain}>
+                  <Text style={styles.sheetDate}>{dayNum}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.sheetMon}>
+                      {monShort} · {p.vara.ta}
+                    </Text>
+                    <Text style={styles.sheetSub} numberOfLines={1}>
+                      {extras.tamilMonthTa} {extras.tamilDay} · {yearName}
+                    </Text>
+                  </View>
+                </View>
+                {meta || holidays.length || extras.tamilDay === 1 ? (
+                  <View style={styles.headChips}>
+                    {meta ? (
+                      <View style={styles.headChip}>
+                        <Text style={styles.headChipTxt}>
+                          {VRATAM_EMOJI[extras.vratamType as VratamType]} {t(meta.nameTa, meta.nameEn)}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {holidays.map((h) => (
+                      <View key={h.name} style={styles.headChip}>
+                        <Text style={styles.headChipTxt} numberOfLines={1}>
+                          🪔 {holidayName(h)}
+                        </Text>
+                      </View>
+                    ))}
+                    {extras.tamilDay === 1 ? (
+                      <View style={styles.headChip}>
+                        <Text style={styles.headChipTxt}>☀️ {t('மாதப் பிறப்பு', 'Month begins')}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
+              </Reveal>
+            </LinearGradient>
           </View>
 
           <ScrollView
             contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
             showsVerticalScrollIndicator={false}
           >
+            <Staggered key={dateStr}>
             {shubha.length ? (
               <SheetCard emoji="🌸" title={t('சுப முகூர்த்தம்', 'Shubha Muhurtham')}>
                 <View style={{ gap: 12 }}>
@@ -331,6 +392,7 @@ export function DaySheet({ visible, onClose, day }: { visible: boolean; onClose:
                 </View>
               </SheetCard>
             ) : null}
+            </Staggered>
           </ScrollView>
         </Animated.View>
       </View>
@@ -341,14 +403,21 @@ export function DaySheet({ visible, onClose, day }: { visible: boolean; onClose:
 const styles = StyleSheet.create({
   shubhaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   shubhaIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: { height: '92%', borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden' },
   grabArea: { alignItems: 'center', paddingTop: 10, paddingBottom: 6 },
   grabber: { width: 44, height: 5, borderRadius: 3 },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth },
-  sheetDate: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
-  sheetSub: { fontSize: 14, fontWeight: '500', marginTop: 2 },
-  sheetClose: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  sheetHead: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: 18, gap: 8, overflow: 'hidden' },
+  headMoon: { position: 'absolute', right: -10, bottom: -26, fontSize: 120, opacity: 0.16 },
+  headTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
+  headMain: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  sheetDate: { color: '#FFF', fontSize: 56, fontWeight: '800', letterSpacing: -1.5, lineHeight: 62 },
+  sheetMon: { color: '#FFF', fontSize: 19, fontWeight: '800' },
+  sheetSub: { color: 'rgba(255,255,255,0.85)', fontSize: 13.5, fontWeight: '600', marginTop: 2 },
+  headChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  headChip: { backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '100%' },
+  headChipTxt: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
   sCard: { borderRadius: 24, padding: 18, gap: 16, borderWidth: StyleSheet.hairlineWidth },
   inlineCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   compass: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },

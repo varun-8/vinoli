@@ -7,6 +7,7 @@ import { computeDayDetails, computeTamilFestivals } from '../../src/vedic/dayDet
 import { computeTarabala } from '../../src/vedic/findings';
 import { Holiday, holidaysByDate, loadIndiaHolidays } from '../../src/services/holidays';
 import { Reveal } from '../../src/components/ui';
+import { CalendarBackdrop } from '../../src/components/calendar/CalendarBackdrop';
 import { CalendarSwitch } from '../../src/components/calendar/CalendarSwitch';
 import { CalendarHeader } from '../../src/components/calendar/CalendarHeader';
 import { DayGrid } from '../../src/components/calendar/DayGrid';
@@ -112,6 +113,15 @@ export default function TamilCalendarScreen() {
   };
   const viewingToday = year === now.getFullYear() && month === now.getMonth() && selectedDate === todayStr;
 
+  /** Step the selected day forward/back (used by the day sheet arrows), following month changes. */
+  const shiftDay = (delta: number) => {
+    const [y, m, d] = selectedDate.split('-').map(Number);
+    const n = new Date(y, m - 1, d + delta);
+    setYear(n.getFullYear());
+    setMonth(n.getMonth());
+    setSelectedDate(localDateStr(n));
+  };
+
   const openDay = (dateStr: string) => {
     setSelectedDate(dateStr);
     setSheetOpen(true);
@@ -121,6 +131,7 @@ export default function TamilCalendarScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
+      <CalendarBackdrop />
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomPad }]} showsVerticalScrollIndicator={false}>
         <Reveal>
           <CalendarSwitch current="calendar" />
@@ -157,7 +168,7 @@ export default function TamilCalendarScreen() {
         </Reveal>
       </ScrollView>
 
-      <DaySheet visible={sheetOpen} onClose={() => setSheetOpen(false)} day={day} />
+      <DaySheet visible={sheetOpen} onClose={() => setSheetOpen(false)} day={day} onShift={shiftDay} />
     </View>
   );
 }
