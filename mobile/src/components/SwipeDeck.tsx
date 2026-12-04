@@ -37,12 +37,12 @@ export function SwipeDeck({ index, count, onIndexChange, children, deckRef, styl
       return;
     }
     busy.current = true;
-    const off = width * 0.28;
-    Animated.timing(x, { toValue: -dir * off, duration: 190, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
+    const off = width;
+    Animated.timing(x, { toValue: -dir * off, duration: 170, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
       selfChange.current = true;
       change(target);
       x.setValue(dir * off);
-      Animated.timing(x, { toValue: 0, duration: 340, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
+      Animated.timing(x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
         busy.current = false;
       });
     });
@@ -57,8 +57,8 @@ export function SwipeDeck({ index, count, onIndexChange, children, deckRef, styl
       return;
     }
     if (!dir) return;
-    x.setValue(dir * live.current.w * 0.28);
-    Animated.timing(x, { toValue: 0, duration: 340, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    x.setValue(dir * live.current.w);
+    Animated.timing(x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [index, x]);
   const goRef = useRef(go);
   goRef.current = go;
@@ -70,7 +70,7 @@ export function SwipeDeck({ index, count, onIndexChange, children, deckRef, styl
       onPanResponderMove: (_, g) => {
         const { index: i, count: n } = live.current;
         const valid = g.dx < 0 ? i < n - 1 : i > 0;
-        x.setValue(g.dx * (valid ? 0.55 : 0.18));
+        x.setValue(g.dx * (valid ? 1 : 0.25));
       },
       onPanResponderRelease: (_, g) => {
         const { w: width } = live.current;
@@ -85,15 +85,9 @@ export function SwipeDeck({ index, count, onIndexChange, children, deckRef, styl
   ).current;
 
   return (
-    <View style={style} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width || 320)} {...pan.panHandlers}>
+    <View style={[style, { overflow: 'hidden' }]} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width || 320)} {...pan.panHandlers}>
       <Animated.View
-        style={{
-          opacity: x.interpolate({ inputRange: [-w * 0.3, 0, w * 0.3], outputRange: [0, 1, 0], extrapolate: 'clamp' }),
-          transform: [
-            { translateX: x },
-            { scale: x.interpolate({ inputRange: [-w * 0.3, 0, w * 0.3], outputRange: [0.97, 1, 0.97], extrapolate: 'clamp' }) },
-          ],
-        }}
+        style={{ transform: [{ translateX: x }] }}
       >
         {children}
       </Animated.View>

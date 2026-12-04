@@ -10,6 +10,7 @@ import { useVinnoli } from '../src/context/AppContext';
 import { MobileVedicChart } from '../src/components/MobileVedicChart';
 import { NAKSHATRAS } from '../src/vedic/constants';
 import { FamilyMatch } from '../src/components/chart/FamilyMatch';
+import { GlowPulse } from '../src/components/chart/GlowPulse';
 import { SwipeDeck } from '../src/components/SwipeDeck';
 import { Card, Reveal, SectionLabel, Segmented } from '../src/components/ui';
 
@@ -25,6 +26,8 @@ export default function DedicatedChartsScreen() {
   const [styleMode, setStyleMode] = useState<'south' | 'north'>('south');
   const [filterMode, setFilterMode] = useState<'main' | 'extended' | 'all'>('main');
   const [selectedCode, setSelectedCode] = useState('D1');
+  const [glowOn, setGlowOn] = useState(true);
+  const endGlow = React.useCallback(() => setGlowOn(false), []);
 
   const vargaList =
     filterMode === 'main'
@@ -128,6 +131,8 @@ export default function DedicatedChartsScreen() {
 
         {/* Chart */}
         <Reveal key={`${styleMode}-${filterMode}`} distance={12} duration={320} style={{ gap: 14 }}>
+          <View>
+          {glowOn ? <GlowPulse color={theme.gold} onDone={endGlow} /> : null}
           <SwipeDeck index={aIndex} count={vargaList.length} onIndexChange={(i) => setSelectedCode(vargaList[i].meta.code)}>
           <MobileVedicChart
             title={`${activeVarga.meta.code} · ${L(activeVarga.meta.ta, activeVarga.meta.en)}`}
@@ -142,6 +147,7 @@ export default function DedicatedChartsScreen() {
             styleMode={styleMode}
           />
           </SwipeDeck>
+          </View>
 
           {/* How to read */}
           <View style={[styles.hint, { backgroundColor: theme.accentBlueSoft }]}>

@@ -11,6 +11,7 @@ import { PlanetsTab } from '../src/components/chart/PlanetsTab';
 import { DashaTab } from '../src/components/chart/DashaTab';
 import { StrengthsTab } from '../src/components/chart/StrengthsTab';
 import { MobileVedicChart } from '../src/components/MobileVedicChart';
+import { GlowPulse } from '../src/components/chart/GlowPulse';
 import { SwipeDeck, SwipeDeckHandle } from '../src/components/SwipeDeck';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
@@ -31,6 +32,8 @@ export default function JathagamDetail() {
   const vSel = chart.shodasavarga.find((v) => v.meta.code === varga);
   const vIndex = Math.max(0, chart.shodasavarga.findIndex((v) => v.meta.code === varga));
   const deck = useRef<SwipeDeckHandle>(null);
+  const [glowOn, setGlowOn] = useState(true);
+  const endGlow = React.useCallback(() => setGlowOn(false), []);
   const stripRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const chipX = useRef<Record<string, { x: number; w: number }>>({});
   const stripW = useRef(0);
@@ -137,6 +140,8 @@ export default function JathagamDetail() {
                 })}
               </ScrollView>
               {vSel ? (
+                <View>
+                {glowOn ? <GlowPulse color={theme.gold} onDone={endGlow} /> : null}
                 <SwipeDeck deckRef={deck} index={vIndex} count={chart.shodasavarga.length} onIndexChange={(i) => setVarga(chart.shodasavarga[i].meta.code)}>
                   <View style={{ gap: 12 }}>
                   <MobileVedicChart
@@ -152,6 +157,7 @@ export default function JathagamDetail() {
                   />
                   </View>
                 </SwipeDeck>
+                </View>
               ) : null}
               <View style={styles.pager}>
                 <Pressable disabled={vIndex === 0} onPress={() => deck.current?.go(-1)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('முந்தைய கட்டம்', 'Previous kattam')} style={[styles.pagerBtn, { backgroundColor: theme.bgSurface, borderColor: theme.border, opacity: vIndex === 0 ? 0.35 : 1 }]}>
