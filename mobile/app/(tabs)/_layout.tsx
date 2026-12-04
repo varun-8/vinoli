@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutChangeEvent, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Tabs } from 'expo-router';
+import { Tabs, useFocusEffect } from 'expo-router';
 import { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CalendarDays, HeartHandshake, LayoutGrid, UserRound } from 'lucide-react-native';
@@ -81,6 +81,22 @@ function TabItem({
 // Routes that live inside another tab's slot keep that tab highlighted.
 const ALIAS: Record<string, string> = { panchangam: 'calendar' };
 
+/** Replays a soft rise-and-fade every time a tab comes into focus, so each menu change feels like a transition. */
+function FocusRise({ children }: { children: React.ReactNode }) {
+  const p = useRef(new Animated.Value(1)).current;
+  useFocusEffect(
+    React.useCallback(() => {
+      p.setValue(0);
+      Animated.timing(p, { toValue: 1, duration: 360, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    }, [p])
+  );
+  return (
+    <Animated.View style={{ flex: 1, opacity: p.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
+      {children}
+    </Animated.View>
+  );
+}
+
 function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { theme, t, dark } = useVinnoli();
   const insets = useSafeAreaInsets();
@@ -144,9 +160,10 @@ export default function TabLayout() {
   return (
     <Tabs
       tabBar={(props) => <FloatingTabBar {...props} />}
+      screenLayout={({ children }) => <FocusRise>{children}</FocusRise>}
       screenOptions={{
         headerShown: false,
-        animation: 'shift',
+        animation: 'fade',
         lazy: true,
         freezeOnBlur: true,
         sceneStyle: { backgroundColor: theme.bgCanvas },

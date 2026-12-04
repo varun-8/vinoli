@@ -3,7 +3,6 @@ import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView
 import { Text, TextInput } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
 import Svg, { Circle } from 'react-native-svg';
 import {
   ArrowRight,
@@ -23,7 +22,8 @@ import { useVinnoli } from '../../src/context/AppContext';
 import { CheckStatus, computeFullMarriageMatch, DoshamPerson, PoruthamResult } from '../../src/vedic/porutham';
 import { DatePickerField, TimePickerField } from '../../src/components/DateTimePickerField';
 import { PlaceAutocomplete, PlaceOption } from '../../src/components/PlaceAutocomplete';
-import { Card, PressScale, Reveal, Segmented, StateView } from '../../src/components/ui';
+import { Card, PressScale, Reveal, ScreenTitle, Segmented, StateView } from '../../src/components/ui';
+import { SwipeDeck } from '../../src/components/SwipeDeck';
 import { MatchAiCard } from '../../src/components/MatchAiCard';
 import { buildMatchPrompt } from '../../src/vedic/poruthamPrompt';
 import { deleteMatch, loadMatchHistory, MatchRecord, saveMatch } from '../../src/services/poruthamHistory';
@@ -267,6 +267,8 @@ function Pop({ delay, children }: { delay: number; children: React.ReactNode }) 
 
 type Who = 'bride' | 'groom';
 
+const TAB_ORDER = ['porutham', 'dosham', 'sandhi'] as const;
+
 export default function PoruthamScreen() {
   const { lang, theme, t, savedProfiles, ayanamsa } = useVinnoli();
   const insets = useSafeAreaInsets();
@@ -301,7 +303,6 @@ export default function PoruthamScreen() {
 
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const link = useRef(new Animated.Value(0)).current;
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
@@ -310,14 +311,6 @@ export default function PoruthamScreen() {
   );
 
   const bothReady = !!bridePlace && !!groomPlace;
-  useEffect(() => {
-    Animated.timing(link, {
-      toValue: bothReady ? 1 : bridePlace || groomPlace ? 0.4 : 0,
-      duration: 500,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [bothReady, bridePlace, groomPlace, link]);
 
   const scrollToY = (y: number) => setTimeout(() => scrollRef.current?.scrollTo({ y, animated: true }), 180);
   const toTop = () => scrollRef.current?.scrollTo({ y: 0, animated: true });
@@ -426,7 +419,6 @@ export default function PoruthamScreen() {
       ? { name: brideName, setName: setBrideName, date: brideDate, setDate: setBrideDate, time: brideTime, setTime: setBrideTime, place: bridePlace, setPlace: setBridePlace }
       : { name: groomName, setName: setGroomName, date: groomDate, setDate: setGroomDate, time: groomTime, setTime: setGroomTime, place: groomPlace, setPlace: setGroomPlace };
   const cur = person(active);
-  const tone = active === 'bride' ? theme.brideTone : theme.groomTone;
 
   const mandatory = result?.items.filter((i) => i.critical) ?? [];
   const others = result?.items.filter((i) => !i.critical) ?? [];
@@ -438,33 +430,6 @@ export default function PoruthamScreen() {
   const nm = (it: { nameTa: string; nameEn: string }) => splitName(lang === 'ta' ? it.nameTa : it.nameEn);
   const loaderNames = (result?.items ?? []).map((i) => nm(i).main);
   const meta = (id: string) => PORUTHAM_META[id];
-
-  /** Big tappable avatar used as the Bride / Groom selector in the hero. */
-  const avatar = (who: Who) => {
-    const isActive = active === who;
-    const p = person(who);
-    const tn = who === 'bride' ? theme.brideTone : theme.groomTone;
-    return (
-      <Pressable onPress={() => setActive(who)} accessibilityRole="tab" accessibilityState={{ selected: isActive }} style={styles.avatarCol}>
-        <View style={[styles.avatarRing, { borderColor: isActive ? '#FFF' : 'rgba(255,255,255,0.28)' }]}>
-          <LinearGradient colors={tn} style={styles.avatarBig}>
-            <Text style={styles.avatarGlyphBig}>{who === 'bride' ? '♀' : '♂'}</Text>
-          </LinearGradient>
-          {p.place ? (
-            <View style={[styles.avatarBadge, { backgroundColor: theme.green }]}>
-              <Check size={11} color="#FFF" strokeWidth={3.4} />
-            </View>
-          ) : null}
-        </View>
-        <Text style={[styles.avatarName, { opacity: isActive ? 1 : 0.75 }]} numberOfLines={1}>
-          {who === 'bride' ? bride : groom}
-        </Text>
-        <Text style={styles.avatarSub} numberOfLines={1}>
-          {p.place ? p.place.label.split(',')[0] : t('ஊர் தேவை', 'Place needed')}
-        </Text>
-      </Pressable>
-    );
-  };
 
   const personChip = (c: DoshamPerson) =>
     c.state === 'present'
@@ -496,28 +461,12 @@ export default function PoruthamScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Hero */}
-        <LinearGradient colors={skyColors('Ve')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 14 }]}>
-          <SkyCardBackground planet="Ve" side="left" />
-          <Heart pointerEvents="none" size={190} color="rgba(255,255,255,0.07)" fill="rgba(255,255,255,0.07)" style={styles.heroMark} />
-          <Text style={styles.heroTitle}>💞 {t('திருமணப் பொருத்தம்', 'Marriage Porutham')}</Text>
-          <Text style={styles.heroSub}>{t('🔟 பொருத்தம் · 🔴 செவ்வாய் தோஷம் · ⏳ தசா சந்தி', '🔟 Poruthams · 🔴 Sevvai dosham · ⏳ Dasha sandhi')}</Text>
-
-          {phase === 'form' ? (
-            <View style={styles.coupleStage}>
-              {avatar('bride')}
-              <View style={styles.linkBox}>
-                <View style={styles.linkTrack}>
-                  <Animated.View style={[styles.linkFill, { width: link.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
-                </View>
-                <View style={[styles.linkHeart, { backgroundColor: bothReady ? '#FFF' : 'rgba(255,255,255,0.22)' }]}>
-                  <Heart size={16} color={bothReady ? theme.rose : '#FFF'} fill={bothReady ? theme.rose : 'transparent'} />
-                </View>
-              </View>
-              {avatar('groom')}
-            </View>
-          ) : null}
-        </LinearGradient>
+        <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16 }}>
+          <ScreenTitle
+            title={t('திருமணப் பொருத்தம்', 'Marriage Porutham')}
+            subtitle={t('10 பொருத்தம் · தோஷம் · தசா சந்தி', '10 poruthams · dosham · dasa sandhi')}
+          />
+        </View>
 
         <View style={styles.body}>
           <Segmented<'match' | 'history'>
@@ -605,12 +554,18 @@ export default function PoruthamScreen() {
                 </Reveal>
               ) : null}
 
-              <Reveal key={active} delay={40} distance={10} style={{ zIndex: 30 }}>
+              <Segmented<Who>
+                value={active}
+                onChange={setActive}
+                options={[
+                  { id: 'bride', label: `♀ ${brideName.trim() || t('மணமகள்', 'Bride')}${bridePlace ? '  ✓' : ''}` },
+                  { id: 'groom', label: `♂ ${groomName.trim() || t('மணமகன்', 'Groom')}${groomPlace ? '  ✓' : ''}` },
+                ]}
+              />
+
+              <Reveal key={active} delay={20} distance={10} style={{ zIndex: 30 }}>
                 <Card style={styles.formCard}>
                   <View style={styles.formHead}>
-                    <LinearGradient colors={tone} style={styles.formAvatar}>
-                      <Text style={styles.tabGlyph}>{active === 'bride' ? '♀' : '♂'}</Text>
-                    </LinearGradient>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.formTitle, { color: theme.textPrimary }]}>
                         {active === 'bride' ? t('மணமகள் விபரம்', 'Bride details') : t('மணமகன் விபரம்', 'Groom details')}
@@ -619,6 +574,7 @@ export default function PoruthamScreen() {
                     </View>
                     <Text style={[styles.step, { color: theme.textMuted, backgroundColor: theme.bgSubtle }]}>{active === 'bride' ? '1/2' : '2/2'}</Text>
                   </View>
+                  <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>{t('பெயர்', 'Name')}</Text>
                   <TextInput
                     value={cur.name}
                     onChangeText={cur.setName}
@@ -628,13 +584,14 @@ export default function PoruthamScreen() {
                   />
                   <View style={styles.row2}>
                     <View style={{ flex: 1 }}>
-                      <DatePickerField label={t('பிறந்த தேதி', 'Date')} value={cur.date} onChange={cur.setDate} />
+                      <DatePickerField large label={t('பிறந்த தேதி', 'Date')} value={cur.date} onChange={cur.setDate} />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <TimePickerField label={t('பிறந்த நேரம்', 'Time')} value={cur.time} onChange={cur.setTime} />
+                      <TimePickerField large label={t('பிறந்த நேரம்', 'Time')} value={cur.time} onChange={cur.setTime} />
                     </View>
                   </View>
                   <PlaceAutocomplete
+                    large
                     label={t('பிறந்த ஊர்', 'Birth Place')}
                     value={cur.place}
                     onFocusInput={() => scrollToY(300)}
@@ -761,6 +718,8 @@ export default function PoruthamScreen() {
                 })}
               </View>
 
+              <SwipeDeck index={TAB_ORDER.indexOf(tab)} count={TAB_ORDER.length} onIndexChange={(i) => setTab(TAB_ORDER[i])}>
+                <View style={{ gap: 16 }}>
               {tab === 'porutham' ? (
                 <View style={{ gap: 16 }}>
               {/* All ten poruthams in one list: the two mandatory ones first, flagged. */}
@@ -926,6 +885,8 @@ export default function PoruthamScreen() {
                   </View>
                 </Reveal>
               ) : null}
+                </View>
+              </SwipeDeck>
 
               <Reveal delay={200} distance={12}>
                 <MatchAiCard title={t('உங்கள் எதிர்கால வாழ்க்கை எப்படி இருக்கும்?', 'How will your life together unfold?')} build={promptFor(result, bride, groom)} />
@@ -969,35 +930,18 @@ const styles = StyleSheet.create({
   histNames: { fontSize: 16, fontWeight: '800' },
   histActions: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth },
   histBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 12 },
-  hero: { overflow: 'hidden', paddingHorizontal: 18, paddingBottom: 22, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, gap: 4 },
-  heroMark: { position: 'absolute', right: -20, top: -14 },
-  heroTitle: { color: '#FFF', fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
-  heroSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12.5 },
-  coupleStage: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18 },
-  avatarCol: { width: 96, alignItems: 'center', gap: 3 },
-  avatarRing: { padding: 4, borderRadius: 44, borderWidth: 2.5 },
-  avatarBig: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
-  avatarGlyphBig: { color: '#FFF', fontSize: 30, fontWeight: '800' },
-  avatarBadge: { position: 'absolute', right: -2, bottom: 0, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFF' },
-  avatarName: { color: '#FFF', fontSize: 14, fontWeight: '800', marginTop: 4, maxWidth: 96 },
-  avatarSub: { color: 'rgba(255,255,255,0.78)', fontSize: 11, maxWidth: 96 },
-  linkBox: { flex: 1, height: 36, justifyContent: 'center', marginHorizontal: 6, marginBottom: 30 },
-  linkTrack: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
-  linkFill: { height: 4, borderRadius: 2, backgroundColor: '#FFF' },
-  linkHeart: { position: 'absolute', alignSelf: 'center', width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  tabGlyph: { color: '#FFF', fontSize: 17, fontWeight: '800' },
-  body: { padding: 16, gap: 14 },
+  body: { padding: 16, gap: 16 },
   strip: { gap: 8, paddingVertical: 2 },
   chip: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center' },
-  formCard: { padding: 16, gap: 12, overflow: 'visible' },
+  formCard: { padding: 20, gap: 16, overflow: 'visible' },
+  fieldLabel: { fontSize: 13, fontWeight: '700', marginBottom: -8 },
   formHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  formAvatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   formTitle: { fontSize: 15, fontWeight: '800' },
   formHint: { fontSize: 11.5, lineHeight: 16 },
   step: { fontSize: 11, fontWeight: '800', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 99, overflow: 'hidden' },
-  input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 11, fontSize: 14, fontWeight: '600' },
+  input: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, minHeight: 56, fontSize: 16, fontWeight: '700' },
   row2: { flexDirection: 'row', gap: 10 },
-  nextBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 46, borderRadius: 14 },
+  nextBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 16 },
   matchBtn: { borderRadius: 18, minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   matchBtnText: { fontSize: 16, fontWeight: '800' },
   overline: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 },

@@ -1,5 +1,5 @@
 import React, { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, LayoutChangeEvent, PanResponder, StyleProp, View, ViewStyle } from 'react-native';
+import { Animated, Easing, LayoutChangeEvent, PanResponder, StyleProp, View, ViewStyle } from 'react-native';
 
 export interface SwipeDeckHandle {
   /** Slide to the next (+1) or previous (-1) page, with the same transition as a swipe. */
@@ -33,16 +33,16 @@ export function SwipeDeck({ index, count, onIndexChange, children, deckRef, styl
     const { index: i, count: n, onIndexChange: change, w: width } = live.current;
     const target = i + dir;
     if (busy.current || target < 0 || target >= n) {
-      Animated.spring(x, { toValue: 0, friction: 8, tension: 120, useNativeDriver: true }).start();
+      Animated.timing(x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
       return;
     }
     busy.current = true;
-    const off = width * 0.45;
-    Animated.timing(x, { toValue: -dir * off, duration: 120, useNativeDriver: true }).start(() => {
+    const off = width * 0.28;
+    Animated.timing(x, { toValue: -dir * off, duration: 190, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
       selfChange.current = true;
       change(target);
       x.setValue(dir * off);
-      Animated.spring(x, { toValue: 0, friction: 9, tension: 90, useNativeDriver: true }).start(() => {
+      Animated.timing(x, { toValue: 0, duration: 340, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
         busy.current = false;
       });
     });
@@ -57,8 +57,8 @@ export function SwipeDeck({ index, count, onIndexChange, children, deckRef, styl
       return;
     }
     if (!dir) return;
-    x.setValue(dir * live.current.w * 0.45);
-    Animated.spring(x, { toValue: 0, friction: 9, tension: 90, useNativeDriver: true }).start();
+    x.setValue(dir * live.current.w * 0.28);
+    Animated.timing(x, { toValue: 0, duration: 340, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [index, x]);
   const goRef = useRef(go);
   goRef.current = go;
@@ -70,16 +70,16 @@ export function SwipeDeck({ index, count, onIndexChange, children, deckRef, styl
       onPanResponderMove: (_, g) => {
         const { index: i, count: n } = live.current;
         const valid = g.dx < 0 ? i < n - 1 : i > 0;
-        x.setValue(g.dx * (valid ? 0.7 : 0.2));
+        x.setValue(g.dx * (valid ? 0.55 : 0.18));
       },
       onPanResponderRelease: (_, g) => {
         const { w: width } = live.current;
         const dir: 1 | -1 = g.dx < 0 ? 1 : -1;
         if (Math.abs(g.dx) > width * 0.18 || Math.abs(g.vx) > 0.5) goRef.current(dir);
-        else Animated.spring(x, { toValue: 0, friction: 8, tension: 120, useNativeDriver: true }).start();
+        else Animated.timing(x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
       },
       onPanResponderTerminate: () => {
-        Animated.spring(x, { toValue: 0, friction: 8, tension: 120, useNativeDriver: true }).start();
+        Animated.timing(x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
       },
     })
   ).current;
@@ -88,10 +88,10 @@ export function SwipeDeck({ index, count, onIndexChange, children, deckRef, styl
     <View style={style} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width || 320)} {...pan.panHandlers}>
       <Animated.View
         style={{
-          opacity: x.interpolate({ inputRange: [-w * 0.5, 0, w * 0.5], outputRange: [0.25, 1, 0.25], extrapolate: 'clamp' }),
+          opacity: x.interpolate({ inputRange: [-w * 0.3, 0, w * 0.3], outputRange: [0, 1, 0], extrapolate: 'clamp' }),
           transform: [
             { translateX: x },
-            { scale: x.interpolate({ inputRange: [-w * 0.5, 0, w * 0.5], outputRange: [0.94, 1, 0.94], extrapolate: 'clamp' }) },
+            { scale: x.interpolate({ inputRange: [-w * 0.3, 0, w * 0.3], outputRange: [0.97, 1, 0.97], extrapolate: 'clamp' }) },
           ],
         }}
       >
