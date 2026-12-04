@@ -5,19 +5,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Constants from 'expo-constants';
 import { Href, useRouter } from 'expo-router';
-import { Calculator, Check, ChevronLeft, ChevronRight, Info, Languages, MapPin, Moon, Plus, Star, Users } from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, Star } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
 import { Card, PressScale, Reveal, Segmented } from '../src/components/ui';
 import { AYANAMSA_OPTIONS } from '../src/services/ayanamsa';
+import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 
-type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
-
-function Row({ icon: Icon, color, title, sub, right, value, onPress }: { icon: IconType; color: string; title: string; sub?: string; right?: React.ReactNode; value?: string; onPress?: () => void }) {
+function Row({ emoji, title, sub, right, value, onPress }: { emoji: string; title: string; sub?: string; right?: React.ReactNode; value?: string; onPress?: () => void }) {
   const { theme } = useVinnoli();
   const body = (
     <View style={styles.row}>
-      <View style={[styles.badge, { backgroundColor: color + '22' }]}>
-        <Icon size={18} color={color} strokeWidth={2.2} />
+      <View style={[styles.badge, { backgroundColor: theme.bgSubtle }]}>
+        <Text style={styles.badgeEmoji}>{emoji}</Text>
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{title}</Text>
@@ -84,7 +83,8 @@ export default function SettingsScreen() {
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Math.max(insets.bottom, 12) + 32 }]} showsVerticalScrollIndicator={false}>
         <Reveal>
           <PressScale onPress={() => router.push('/jathagam-detail' as Href)} scaleTo={0.985} accessibilityRole="button">
-            <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.profile}>
+            <LinearGradient colors={skyColors('Sa')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.profile}>
+              <SkyCardBackground planet="Sa" />
               <View style={styles.pTop}>
                 <View style={styles.avatar}>
                   <Text style={styles.initial}>{(activeInput.name || '?').trim().charAt(0).toUpperCase()}</Text>
@@ -102,9 +102,9 @@ export default function SettingsScreen() {
               </View>
               <View style={styles.pChips}>
                 {[
-                  { k: t('ராசி', 'Rasi'), v: L(chart.moonSign.ta, chart.moonSign.en) },
-                  { k: t('லக்னம்', 'Lagna'), v: L(chart.ascendant.ta, chart.ascendant.en) },
-                  { k: t('நட்சத்திரம்', 'Star'), v: L(chart.nakshatra.ta, chart.nakshatra.en) },
+                  { k: `🌙 ${t('ராசி', 'Rasi')}`, v: L(chart.moonSign.ta, chart.moonSign.en) },
+                  { k: `✨ ${t('லக்னம்', 'Lagna')}`, v: L(chart.ascendant.ta, chart.ascendant.en) },
+                  { k: `⭐ ${t('நட்சத்திரம்', 'Star')}`, v: L(chart.nakshatra.ta, chart.nakshatra.en) },
                 ].map((c) => (
                   <View key={c.k} style={styles.pChip}>
                     <Text style={styles.pChipK}>{c.k}</Text>
@@ -121,16 +121,15 @@ export default function SettingsScreen() {
         <Reveal delay={50}>
           <Group label={t('தோற்றம் & மொழி', 'APPEARANCE & LANGUAGE')}>
             <Row
-              icon={Moon}
-              color={theme.indigo}
+              emoji="🌙"
               title={t('இருள் தோற்றம்', 'Dark mode')}
               sub={t('கண்களுக்கு இதமான இருள் நிறம்', 'Easier on the eyes at night')}
               right={<Switch value={dark} onValueChange={toggleDark} trackColor={{ true: theme.accentBlue, false: theme.bgSubtle }} />}
             />
             <Divider />
             <View style={styles.langRow}>
-              <View style={[styles.badge, { backgroundColor: theme.accentBlue + '22' }]}>
-                <Languages size={18} color={theme.accentBlue} strokeWidth={2.2} />
+              <View style={[styles.badge, { backgroundColor: theme.bgSubtle }]}>
+                <Text style={styles.badgeEmoji}>🌐</Text>
               </View>
               <View style={{ flex: 1, gap: 8 }}>
                 <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{t('மொழி', 'Language')}</Text>
@@ -150,8 +149,7 @@ export default function SettingsScreen() {
         <Reveal delay={90}>
           <Group label={t('இடம்', 'LOCATION')}>
             <Row
-              icon={MapPin}
-              color={theme.rose}
+              emoji="📍"
               title={t('தற்போதைய இடம்', 'Current location')}
               sub={`${location.label} · ${location.timezone}`}
               onPress={openLocationPicker}
@@ -163,14 +161,13 @@ export default function SettingsScreen() {
         <Reveal delay={130}>
           <Group label={t('ஜாதகங்கள்', 'CHARTS')}>
             <Row
-              icon={Users}
-              color={theme.green}
+              emoji="👥"
               title={t('என் ஜாதகங்கள்', 'My charts')}
               sub={t(`${savedProfiles.length} சேமிக்கப்பட்டவை`, `${savedProfiles.length} saved on this device`)}
               onPress={() => router.push('/(tabs)/jathagam' as Href)}
             />
             <Divider />
-            <Row icon={Plus} color={theme.accentBlue} title={t('புதிய ஜாதகம்', 'Add a new chart')} sub={t('பெயர், தேதி, நேரம், ஊர்', 'Name, date, time and place')} onPress={() => router.push('/newchart' as Href)} />
+            <Row emoji="➕" title={t('புதிய ஜாதகம்', 'Add a new chart')} sub={t('பெயர், தேதி, நேரம், ஊர்', 'Name, date, time and place')} onPress={() => router.push('/newchart' as Href)} />
           </Group>
         </Reveal>
 
@@ -224,11 +221,11 @@ export default function SettingsScreen() {
             )}
           </Text>
           <Group label={t('பயன்படுத்தும் முறைகள்', 'METHODS IN USE')}>
-            <Row icon={Info} color={theme.rose} title={t('பொருத்தம்', 'Porutham')} sub={t('ரஜ்ஜு & வேதை கட்டாயம்', 'Rajju & Vedhai mandatory')} value={t('தமிழ் 10', 'Tamil 10')} />
+            <Row emoji="💍" title={t('பொருத்தம்', 'Porutham')} sub={t('ரஜ்ஜு & வேதை கட்டாயம்', 'Rajju & Vedhai mandatory')} value={t('தமிழ் 10', 'Tamil 10')} />
             <Divider />
-            <Row icon={Calculator} color={theme.gold} title={t('பாவ முறை', 'House system')} value={t('முழு ராசி', 'Whole-sign')} />
+            <Row emoji="🧮" title={t('பாவ முறை', 'House system')} value={t('முழு ராசி', 'Whole-sign')} />
             <Divider />
-            <Row icon={Info} color={theme.green} title={t('பஞ்சாங்கம்', 'Almanac')} value={t('லஹிரி · திருக்கணிதம்', 'Lahiri · Thirukanitha')} />
+            <Row emoji="📜" title={t('பஞ்சாங்கம்', 'Almanac')} value={t('லஹிரி · திருக்கணிதம்', 'Lahiri · Thirukanitha')} />
           </Group>
         </Reveal>
 
@@ -262,7 +259,7 @@ const styles = StyleSheet.create({
   barBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
   title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.5 },
   container: { padding: 16, gap: 18 },
-  profile: { borderRadius: 26, padding: 16, gap: 14 },
+  profile: { borderRadius: 28, padding: 18, gap: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,233,168,0.22)' },
   pTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   pChips: { flexDirection: 'row', gap: 8 },
   pChip: { flex: 1, backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10, gap: 1 },
@@ -287,7 +284,8 @@ const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 },
   langRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 12 },
-  badge: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  badgeEmoji: { fontSize: 19 },
   rowTitle: { fontSize: 15, fontWeight: '800' },
   rowSub: { fontSize: 12, lineHeight: 17, marginTop: 1 },
   note: { fontSize: 11.5, lineHeight: 17, paddingHorizontal: 6, marginTop: 8 },
