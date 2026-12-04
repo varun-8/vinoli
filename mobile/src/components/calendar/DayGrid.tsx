@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
 import type { Holiday } from '../../services/holidays';
@@ -16,6 +16,9 @@ interface Props {
 /** Weekday labels + the month's tile grid, with a one-line legend of what each emoji means. */
 export function DayGrid({ cells, todayStr, selectedDate, holidayMap, onSelect }: Props) {
   const { theme, lang, t } = useVinnoli();
+  const { width } = useWindowDimensions();
+  // Two columns on narrow phones, three otherwise, so labels are never squeezed.
+  const chipW = width < 400 ? '48.8%' : '32.4%';
   const weekdays = lang === 'ta' ? WEEKDAYS_TA : WEEKDAYS_EN;
   const legend: [string, string, string][] = [
     ['🌕', 'பௌர்ணமி', 'Full moon'],
@@ -75,16 +78,16 @@ export function DayGrid({ cells, todayStr, selectedDate, holidayMap, onSelect }:
         <Text style={[styles.legendTitle, { color: theme.textPrimary }]}>{t('குறிப்புகள்', 'Key')}</Text>
         <View style={styles.legendGrid}>
           {legend.map(([e, ta, en]) => (
-            <View key={e} style={[styles.legendChip, { backgroundColor: theme.bgSubtle }]}>
+            <View key={e} style={[styles.legendChip, { width: chipW, backgroundColor: theme.bgSubtle }]}>
               <Text style={styles.legendEmoji}>{e}</Text>
-              <Text style={[styles.legendText, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              <Text style={[styles.legendText, { color: theme.textPrimary }]}>
                 {t(ta, en)}
               </Text>
             </View>
           ))}
-          <View style={[styles.legendChip, { backgroundColor: theme.bgSubtle }]}>
+          <View style={[styles.legendChip, { width: chipW, backgroundColor: theme.bgSubtle }]}>
             <Text style={[styles.legendEmoji, { color: theme.rose }]}>●</Text>
-            <Text style={[styles.legendText, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            <Text style={[styles.legendText, { color: theme.textPrimary }]}>
               {t('சந்திராஷ்டமம்', 'Chandrashtamam')}
             </Text>
           </View>
@@ -111,8 +114,8 @@ const styles = StyleSheet.create({
   legend: { marginTop: 10, paddingTop: 12, paddingHorizontal: 4, gap: 10, borderTopWidth: StyleSheet.hairlineWidth },
   legendTitle: { fontSize: 13, fontWeight: '800' },
   legendGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  legendChip: { width: '32.4%', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, paddingHorizontal: 9, minHeight: 38 },
+  legendChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7, minHeight: 38 },
   legendEmoji: { fontSize: 15 },
-  legendText: { flex: 1, fontSize: 12, fontWeight: '700' },
+  legendText: { flex: 1, fontSize: 12, fontWeight: '700', lineHeight: 16 },
   legendNote: { fontSize: 11.5, fontWeight: '500', lineHeight: 16 },
 });

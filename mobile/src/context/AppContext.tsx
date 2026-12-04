@@ -299,6 +299,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (markOnboarded) {
       setOnboarded(true);
       AsyncStorage.setItem('vinnoli_onboarded', '1').catch(() => {});
+      // The birth place just entered doubles as the working location, so the app does not ask again.
+      if (!locationConfirmed) {
+        const loc: AppLocation = { label: input.place, lat: input.lat, lng: input.lng, timezone: input.timezone };
+        setLocationState(loc);
+        AsyncStorage.setItem('vinnoli_location', JSON.stringify(loc)).catch(() => {});
+        setLocationConfirmed(true);
+      }
     }
   };
 
