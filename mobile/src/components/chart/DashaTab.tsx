@@ -7,6 +7,7 @@ import { GRAHAS } from '../../vedic/constants';
 import type { DashaPeriod } from '../../vedic/dasha';
 import { Card } from '../ui';
 import { fmtDate } from './parts';
+import { LifeJournal } from './LifeJournal';
 
 /** Current dasha summary plus every Mahadasha, expandable to Bhukti and Antaram. */
 export function DashaTab() {
@@ -57,6 +58,8 @@ export function DashaTab() {
           </View>
         </View>
       </Card>
+
+      <LifeJournal />
 
       <Card style={styles.listCard}>
         <View style={styles.listHead}>

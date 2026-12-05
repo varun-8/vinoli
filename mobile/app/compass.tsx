@@ -7,10 +7,12 @@ import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { ChevronLeft, LockKeyhole, LockKeyholeOpen, Moon, Sun } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
-import { Card, PressScale, Reveal } from '../src/components/ui';
+import { Card, PressScale, Reveal, Segmented } from '../src/components/ui';
 import { TamilCompass } from '../src/components/compass/TamilCompass';
 import { DIRS, dirIndex } from '../src/components/compass/directions';
 import { SunBearings, sunBearings } from '../src/components/compass/sun';
+import { VastuWheel } from '../src/components/compass/VastuWheel';
+import { FIT_COLOR, FIT_LABEL, VASTU_ITEMS, VastuItemId, ZONES, fitOf, zoneIndex } from '../src/components/compass/vastu';
 
 type Status = 'init' | 'live' | 'denied' | 'unavailable';
 type Mode = 'true' | 'mag';
@@ -34,6 +36,8 @@ export default function CompassScreen() {
   const [showSun, setShowSun] = useState(true);
   const [showMoon, setShowMoon] = useState(true);
   const [sun, setSun] = useState<SunBearings | null>(null);
+  const [view, setView] = useState<'compass' | 'vastu'>('compass');
+  const [itemId, setItemId] = useState<VastuItemId>('pooja');
 
   useEffect(() => {
     let sub: Location.LocationSubscription | null = null;
@@ -85,6 +89,15 @@ export default function CompassScreen() {
   const sunUp = !!sun && sun.alt > -2;
   const moonUp = !!sun && sun.moonAlt > -2;
   const lowAccuracy = status === 'live' && accuracy !== null && accuracy < 2;
+  const vastu = view === 'vastu';
+  const item = VASTU_ITEMS.find((i) => i.id === itemId) ?? VASTU_ITEMS[0];
+  const zi = zoneIndex(heading);
+  const zone = ZONES[zi];
+  const fits = ZONES.map((_, i) => fitOf(item, i));
+  const fit = fits[zi];
+  const zName = (i: number) => (tamil ? ZONES[i].ta : ZONES[i].en);
+  const idealList = item.ideal.map(zName).join(' · ');
+  const avoidList = item.avoid.map(zName).join(' · ');
   const dName = (deg: number | null | undefined) => (deg == null ? '—' : L(DIRS[dirIndex(deg)].ta, DIRS[dirIndex(deg)].en));
 
   const statusText =
@@ -96,6 +109,77 @@ export default function CompassScreen() {
           ? t('இட அனுமதி தேவை', 'Permission needed')
           : t('உணரி இல்லை', 'No sensor');
   const dotColor = status === 'live' ? '#34D399' : status === 'init' ? '#FBBF24' : '#F87171';
+
+
+  const renderVastu = () => {
+    const col = FIT_COLOR[fit];
+    return (
+      <>
+        <Reveal delay={60}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.itemRow}>
+            {VASTU_ITEMS.map((it) => {
+              const on = it.id === itemId;
+              return (
+                <Pressable key={it.id} onPress={() => setItemId(it.id)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.itemChip, { borderColor: on ? theme.accentBlue : theme.border, backgroundColor: on ? theme.accentBlueSoft : theme.bgSurface }]}>
+                  <Text style={{ fontSize: 17 }}>{it.emoji}</Text>
+                  <Text style={{ color: on ? theme.accentBlue : theme.textPrimary, fontSize: 13, fontWeight: '800' }}>{L(it.ta, it.en)}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </Reveal>
+
+        <Reveal delay={100}>
+          <Card style={[styles.card, { borderLeftWidth: 5, borderLeftColor: col }]}>
+            <Text style={[styles.cap, { color: theme.textMuted }]}>{item.emoji} {L(item.ta, item.en).toUpperCase()} · {t('இந்தத் திசையில்', 'IN THIS ZONE')}</Text>
+            <View style={styles.nameRow}>
+              <Text style={[styles.dirName, { color: theme.textPrimary, fontSize: 24 }]} numberOfLines={1} adjustsFontSizeToFit>{zName(zi)}</Text>
+              <View style={[styles.verdict, { backgroundColor: col + '24' }]}>
+                <Text style={{ color: col, fontSize: 12.5, fontWeight: '900' }}>{L(FIT_LABEL[fit].ta, FIT_LABEL[fit].en)}</Text>
+              </View>
+            </View>
+            <Text style={[styles.zoneFor, { color: theme.textMuted }]}>
+              {zone.godTa ? `${L(zone.godTa, zone.godEn!)} · ` : ''}{L(zone.forTa, zone.forEn)}
+            </Text>
+            <View style={[styles.rule, { backgroundColor: theme.border }]} />
+            <View style={{ gap: 8 }}>
+              <View style={styles.fitRow}>
+                <View style={[styles.fitDot, { backgroundColor: FIT_COLOR.ideal }]} />
+                <Text style={[styles.fitTxt, { color: theme.textPrimary }]}><Text style={{ fontWeight: '800' }}>{t('சிறந்த இடம்: ', 'Best: ')}</Text>{idealList}</Text>
+              </View>
+              <View style={styles.fitRow}>
+                <View style={[styles.fitDot, { backgroundColor: FIT_COLOR.avoid }]} />
+                <Text style={[styles.fitTxt, { color: theme.textPrimary }]}><Text style={{ fontWeight: '800' }}>{t('தவிர்க்க: ', 'Avoid: ')}</Text>{avoidList}</Text>
+              </View>
+            </View>
+            <View style={[styles.tipBox, { backgroundColor: theme.bgSubtle }]}>
+              <Text style={[styles.tipTxt, { color: theme.textPrimary }]}>🧭 {L(item.faceTa, item.faceEn)}</Text>
+              <Text style={[styles.tipTxt, { color: theme.textMuted }]}>{L(item.whyTa, item.whyEn)}</Text>
+            </View>
+          </Card>
+        </Reveal>
+
+        <Reveal delay={140}>
+          <Card style={styles.card}>
+            <Text style={[styles.cap, { color: theme.textMuted }]}>{t('16 மண்டலங்கள்', 'ALL 16 ZONES')}</Text>
+            <View style={{ gap: 2 }}>
+              {ZONES.map((z, i) => (
+                <View key={z.en} style={[styles.zRow, i === zi && { backgroundColor: theme.bgSubtle }]}>
+                  <View style={[styles.fitDot, { backgroundColor: FIT_COLOR[fits[i]] }]} />
+                  <Text style={[styles.zName, { color: theme.textPrimary }]} numberOfLines={1}>{L(z.ta, z.en)}</Text>
+                  <Text style={[styles.zFor, { color: theme.textMuted }]} numberOfLines={1}>{z.godTa ? L(z.godTa, z.godEn!) : L(z.forTa, z.forEn)}</Text>
+                </View>
+              ))}
+            </View>
+          </Card>
+        </Reveal>
+
+        <Text style={[styles.disclaimer, { color: theme.textMuted }]}>
+          {t('வாஸ்து மரபுகளுக்கு ஏற்ப மாறுபடும்; இது ஒரு வழிகாட்டி மட்டுமே. கட்டமைப்பு மாற்றங்களுக்கு முன் வாஸ்து நிபுணரை அணுகவும். உலோகப் பொருட்கள் அருகில் இருந்தால் ஃபோன் திசை சற்று மாறலாம்.', 'Vastu traditions differ, so treat this as a guide, not a rule. Consult a Vastu practitioner before structural changes. Metal or electronics nearby can skew the phone compass.')}
+        </Text>
+      </>
+    );
+  };
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
@@ -109,6 +193,15 @@ export default function CompassScreen() {
       </View>
 
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
+        <Segmented
+          options={[
+            { id: 'compass', label: t('திசைகாட்டி', 'Compass') },
+            { id: 'vastu', label: t('வாஸ்து முறை', 'Vastu mode') },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+
         {/* Instrument stage */}
         <Reveal>
           <LinearGradient colors={['#0C1330', '#18265A', '#0C1330']} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.stage}>
@@ -133,15 +226,19 @@ export default function CompassScreen() {
             </View>
 
             <View style={styles.dialWrap}>
-              <TamilCompass size={size} heading={heading} sun={showSun && sunUp ? sun!.az : null} moon={showMoon && moonUp ? { az: sun!.moonAz, waxing: sun!.moonWaxing } : null} lock={lock} tamil={tamil} />
+              {vastu ? (
+                <VastuWheel size={size} heading={heading} fits={fits} current={zi} tamil={tamil} />
+              ) : (
+                <TamilCompass size={size} heading={heading} sun={showSun && sunUp ? sun!.az : null} moon={showMoon && moonUp ? { az: sun!.moonAz, waxing: sun!.moonWaxing } : null} lock={lock} tamil={tamil} />
+              )}
             </View>
 
             <View style={styles.readout}>
               <Text style={styles.degTxt}>{Math.round(heading) % 360}°</Text>
-              <Text style={styles.dirTxt}>{L(dir.ta, dir.en)}</Text>
+              <Text style={styles.dirTxt}>{vastu ? L(zone.ta, zone.en) : L(dir.ta, dir.en)}</Text>
             </View>
 
-            <View style={styles.bodyChips}>
+            {vastu ? null : <View style={styles.bodyChips}>
               {[
                 { key: 'sun', on: showSun, set: setShowSun, Icon: Sun, color: '#FFD36E', name: t('சூரியன்', 'Sun'), az: sun?.az ?? null, up: sunUp },
                 { key: 'moon', on: showMoon, set: setShowMoon, Icon: Moon, color: '#BBD0FF', name: t('சந்திரன்', 'Moon'), az: sun?.moonAz ?? null, up: moonUp },
@@ -168,9 +265,9 @@ export default function CompassScreen() {
                   </View>
                 </Pressable>
               ))}
-            </View>
+            </View>}
 
-            {lock === null ? (
+            {vastu ? null : lock === null ? (
               <PressScale onPress={() => setLock(Math.round(heading) % 360)} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={t('திசையைப் பூட்டு', 'Lock bearing')} style={styles.lockWrap}>
                 <LinearGradient colors={['#FFF1C2', '#F2B84B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.lockBtn}>
                   <View style={styles.lockIcon}>
@@ -202,6 +299,11 @@ export default function CompassScreen() {
                 </PressScale>
               </View>
             )}
+            {vastu ? (
+              <Text style={styles.vastuHint}>
+                {t('அறையின் நடுவில் நின்று, ஃபோனின் மேற்பகுதியை நீங்கள் சோதிக்கும் பக்கம் நோக்கிப் பிடியுங்கள்.', 'Stand in the middle of the room and point the top of the phone at the wall, corner or door you want to check.')}
+              </Text>
+            ) : null}
           </LinearGradient>
         </Reveal>
 
@@ -221,8 +323,10 @@ export default function CompassScreen() {
           </View>
         ) : null}
 
+        {vastu ? renderVastu() : null}
+
         {/* Facing */}
-        <Reveal delay={100}>
+        {vastu ? null : <Reveal delay={100}>
           <Card style={styles.card}>
             <Text style={[styles.cap, { color: theme.textMuted }]}>🧭 {t('நீங்கள் நோக்கும் திசை', 'YOU ARE FACING')}</Text>
             <View style={styles.nameRow}>
@@ -252,10 +356,10 @@ export default function CompassScreen() {
               </View>
             </View>
           </Card>
-        </Reveal>
+        </Reveal>}
 
         {/* Sky now */}
-        <Reveal delay={140}>
+        {vastu ? null : <Reveal delay={140}>
           <Card style={styles.card}>
             <View style={styles.sunHead}>
               <Text style={[styles.cap, { color: theme.textMuted }]}>✨ {t('வானில் இப்போது', 'IN THE SKY NOW')}</Text>
@@ -304,13 +408,28 @@ export default function CompassScreen() {
               ))}
             </View>
           </Card>
-        </Reveal>
+        </Reveal>}
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  vastuHint: { color: 'rgba(255,255,255,0.78)', fontSize: 11.5, fontWeight: '600', textAlign: 'center', lineHeight: 16, marginTop: 4, paddingHorizontal: 6 },
+  itemRow: { gap: 8, paddingRight: 8 },
+  itemChip: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 99, paddingHorizontal: 13, paddingVertical: 9 },
+  verdict: { borderRadius: 99, paddingHorizontal: 11, paddingVertical: 5 },
+  zoneFor: { fontSize: 13, fontWeight: '600', marginTop: -6 },
+  rule: { height: StyleSheet.hairlineWidth },
+  fitRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
+  fitDot: { width: 9, height: 9, borderRadius: 5, marginTop: 5 },
+  fitTxt: { flex: 1, fontSize: 13, lineHeight: 19 },
+  tipBox: { borderRadius: 14, padding: 12, gap: 6 },
+  tipTxt: { fontSize: 12.5, lineHeight: 18, fontWeight: '600' },
+  zRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 10 },
+  zName: { fontSize: 13, fontWeight: '800', flex: 1 },
+  zFor: { fontSize: 11.5, fontWeight: '600', maxWidth: '48%' },
+  disclaimer: { fontSize: 11, lineHeight: 16, textAlign: 'center', paddingHorizontal: 8 },
   emo: { fontSize: 16 },
   bodyChips: { alignSelf: 'stretch', flexDirection: 'row', gap: 8, marginTop: 4 },
   bodyChip: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },

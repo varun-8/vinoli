@@ -19,6 +19,7 @@ import {
 import { RELATION_LABELS, SavedProfile, TileKey, useVinnoli } from '../../src/context/AppContext';
 import { castBirthChart } from '../../src/vedic/chart';
 import { PressScale, Reveal } from '../../src/components/ui';
+import { DailyShieldCard } from '../../src/components/DailyShieldCard';
 import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
 import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
 import { computeTamilFestivals } from '../../src/vedic/dayDetails';
@@ -47,7 +48,7 @@ const QUICK: Tile[] = [
   { ta: 'முகூர்த்தம்', en: 'Muhurtham', icon: CalendarCheck, route: '/muhurtham', tone: 'purple', subTa: 'நல்ல நேரம்', subEn: 'Auspicious' },
   { ta: 'பலகை', en: 'Palagai', icon: Compass, route: '/canvas', tone: 'sky', subTa: 'வரைபலகை', subEn: 'Chart board' },
   { ta: 'குறிப்புகள்', en: 'Notes', icon: NotebookText, route: '/notes', tone: 'red', subTa: 'தசை குறிப்பு', subEn: 'Dasha notes' },
-  { ta: 'திசைகாட்டி', en: 'Compass', icon: Navigation, route: '/compass', tone: 'violet', subTa: 'வாஸ்து திசை', subEn: 'Direction' },
+  { ta: 'திசைகாட்டி', en: 'Compass', icon: Navigation, route: '/compass', tone: 'violet', subTa: 'திசை · வாஸ்து', subEn: 'Direction · Vastu' },
 ];
 
 export default function HomeScreen() {
@@ -204,6 +205,8 @@ export default function HomeScreen() {
             </PressScale>
           </Reveal>
         ) : null}
+
+        <DailyShieldCard />
 
         {/* Featured */}
         <View style={styles.featRow}>

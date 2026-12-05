@@ -4,11 +4,12 @@ import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { Href, useRouter } from 'expo-router';
-import { Bot, Calculator, Check, ChevronDown, ChevronLeft, ChevronRight, Info, MapPin, Palette, Users } from 'lucide-react-native';
+import { Bell, Bot, Calculator, Check, ChevronDown, ChevronLeft, ChevronRight, Info, MapPin, Palette, Users } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
 import { Reveal, Segmented } from '../src/components/ui';
 import { AYANAMSA_OPTIONS } from '../src/services/ayanamsa';
 import { AiConfig, AiProvider, isAiEnabled, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/services/aiConfig';
+import { requestShieldPermission, scheduleShieldAlerts, SHIELD_TIMES, useShieldSettings } from '../src/services/dailyShieldNotify';
 import { ensureResourcesInstalled, getResourceStatus, InstalledResourceState } from '../src/services/resources';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
@@ -173,6 +174,67 @@ function AiSettings() {
   );
 }
 
+/** Morning alert for Chandrashtamam and Tara Bala: only sent on days that matter. */
+function ShieldSettings() {
+  const { theme, t, lang, chart, location } = useVinnoli();
+  const { settings, update } = useShieldSettings();
+  const [note, setNote] = useState('');
+  const fmt = (h: number, m: number) => `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+
+  const toggle = async (on: boolean) => {
+    setNote('');
+    if (on) {
+      const p = await requestShieldPermission();
+      if (p !== 'granted') {
+        setNote(
+          p === 'denied'
+            ? t('அறிவிப்பு அனுமதி மறுக்கப்பட்டது. தொலைபேசி அமைப்புகளில் இயக்கவும்.', 'Notification permission was denied. Turn it on in your phone settings.')
+            : t('இந்தப் பதிப்பில் அறிவிப்புகள் இல்லை. புதிய பதிப்பை நிறுவவும்.', 'This build has no notification support yet. Install the newest build.')
+        );
+        return;
+      }
+    }
+    update({ enabled: on });
+    void scheduleShieldAlerts(chart, location.timezone, lang === 'ta' ? 'ta' : 'en', { ...settings, enabled: on });
+  };
+  const pick = (hour: number, minute: number) => {
+    update({ hour, minute });
+    void scheduleShieldAlerts(chart, location.timezone, lang === 'ta' ? 'ta' : 'en', { ...settings, hour, minute });
+  };
+
+  return (
+    <View style={{ gap: 12 }}>
+      <Line
+        label={t('காலை எச்சரிக்கை', 'Morning alert')}
+        value={t('சந்திராஷ்டமம் அல்லது தாரா பலன் முக்கியமான நாட்களில் மட்டும்', 'Only on days when Chandrashtamam or Tara Bala matters')}
+        right={<Switch value={settings.enabled} onValueChange={toggle} trackColor={{ true: theme.textPrimary, false: theme.bgSubtle }} />}
+      />
+      {settings.enabled ? (
+        <View style={{ gap: 8 }}>
+          <Text style={[styles.lineValue, { color: theme.textMuted }]}>{t('எச்சரிக்கை நேரம்', 'Alert time')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {SHIELD_TIMES.map((x) => {
+              const on = x.hour === settings.hour && x.minute === settings.minute;
+              return (
+                <Pressable
+                  key={`${x.hour}:${x.minute}`}
+                  onPress={() => pick(x.hour, x.minute)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  style={{ borderWidth: 1, borderColor: on ? theme.textPrimary : theme.border, backgroundColor: on ? theme.textPrimary : 'transparent', borderRadius: 99, paddingHorizontal: 13, paddingVertical: 7 }}
+                >
+                  <Text style={{ color: on ? theme.bgCanvas : theme.textPrimary, fontSize: 12.5, fontWeight: '700' }}>{fmt(x.hour, x.minute)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+      {note ? <Text style={{ color: theme.rose, fontSize: 12.5, fontWeight: '600', lineHeight: 18 }}>{note}</Text> : null}
+    </View>
+  );
+}
+
 /** App settings: quiet, collapsible sections. */
 export default function SettingsScreen() {
   const { theme, t, lang, setLang, dark, toggleDark, location, openLocationPicker, activeInput, chart, savedProfiles, ayanamsa, setAyanamsa } = useVinnoli();
@@ -181,6 +243,7 @@ export default function SettingsScreen() {
   const rel = RELATION_LABELS[activeInput.relation] || RELATION_LABELS.other;
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
   const { config } = useAiConfig();
+  const { settings: shieldSettings } = useShieldSettings();
   const [openId, setOpenId] = useState<string | null>(null);
   const toggle = (id: string) => {
     LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity'));
@@ -274,6 +337,10 @@ export default function SettingsScreen() {
             <Text style={[styles.hint, { color: theme.textMuted }]}>
               {t('ஜாதகம், பொருத்தத்திற்கு மட்டும். நாட்காட்டி & பஞ்சாங்கம் எப்போதும் லஹிரி.', 'Applies to Jathagam and Porutham. Calendar and almanac always use Lahiri.')}
             </Text>
+          </Section>
+
+          <Section icon={Bell} title={t('தினசரி கவசம்', 'Daily shield')} summary={shieldSettings.enabled ? t('இயக்கத்தில்', 'On') : t('அணைப்பு', 'Off')} open={openId === 'shield'} onToggle={() => toggle('shield')}>
+            <ShieldSettings />
           </Section>
 
           <Section icon={Bot} title={t('AI உதவியாளர்', 'AI assistant')} summary={isAiReady(config) ? PROVIDER_DEFAULTS[config.provider].label : config.testMode ? t('சோதனை', 'Test mode') : t('அமைக்கவில்லை', 'Not set')} open={openId === 'ai'} onToggle={() => toggle('ai')}>

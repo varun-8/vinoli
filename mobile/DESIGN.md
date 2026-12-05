@@ -31,3 +31,8 @@ Keep the app modern, calm and premium. These rules apply to every screen in `app
   - times (inauspicious, auspicious) as hairline-separated rows, label left and time right;
   - events and festivals last. Nothing is shown twice.
 - Everything is language aware (`t(ta, en)`): month names, weekday and Tamil/English labels follow the setting.
+
+## Life journal, Vastu mode, Daily shield
+- **Life journal** (`chart/LifeJournal`, inside the Dasha tab): one timeline bar of Mahadasha blocks coloured by lord, a "Now" marker, event pins above it (emoji = type, ring colour = good / mixed / hard). Tap a pin for the dasha-bhukti it fell in. Below: a per-dasha tally of how events went, then the event list. Add/edit in a bottom sheet (title, date, type chips, mood, note). Stored on device per profile.
+- **Vastu mode** (`compass.tsx`, Segmented "Compass | Vastu mode"): north-up 16-zone wheel (`VastuWheel`) coloured green / amber / red for the chosen item (pooja, study, bed, entrance, kitchen, safe); a needle shows where the phone points. Verdict card gives best and avoided zones, how to face, and why. Always shows the "traditions differ" note.
+- **Daily shield** (`DailyShieldCard` on Home, Settings → Daily shield): shown, and notified, only on days with Chandrashtamam or a notably good or hard Tara for the user's birth star. Rose-orange gradient for caution, green for favourable. Quiet days show nothing.
