@@ -88,9 +88,14 @@ export function computeVimshottariDasha(
       // Only keep periods that end after birth and start within 120 years of birth
       if (end.getTime() > birthDateUtc.getTime() && mahaCursor.getTime() < addYears(birthDateUtc, 115).getTime()) {
         const clampedStart = mahaCursor.getTime() < birthDateUtc.getTime() ? birthDateUtc : mahaCursor;
-        const bhuktis = buildSubPeriods(lord, mahaCursor, yrs, 2).filter(
-          (b) => new Date(b.endIso).getTime() > birthDateUtc.getTime()
-        );
+        // Sub-periods that began before birth are clamped to the birth moment, like their Mahadasha.
+        const bhuktis = buildSubPeriods(lord, mahaCursor, yrs, 2)
+          .filter((b) => new Date(b.endIso).getTime() > birthDateUtc.getTime())
+          .map((b) => {
+            if (new Date(b.startIso).getTime() >= birthDateUtc.getTime()) return b;
+            const dur = (new Date(b.endIso).getTime() - birthDateUtc.getTime()) / MS_PER_YEAR;
+            return { ...b, startIso: birthDateUtc.toISOString(), startYear: birthDateUtc.getUTCFullYear() + birthDateUtc.getUTCMonth() / 12, durationYears: Number(dur.toFixed(2)) };
+          });
         mahadashas.push({
           lord,
           lordEn: GRAHAS[lord].en,
