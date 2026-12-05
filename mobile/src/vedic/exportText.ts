@@ -394,6 +394,21 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   // the running dasha lords always matter for timing
   planets.forEach((p) => dashaLords.includes(p.en) && rel.add(p.id));
 
+  // ---------- What the AI must do with each selected section ----------
+  const secRules: string[] = [];
+  if (sec.houseLords) secRules.push('- ALL 12 HOUSES are given: besides the houses each point names, mention any other house that clearly stands out (strong or weak) for that area.');
+  if (sec.karakas) secRules.push('- JAIMINI KARAKAS are given: use them to confirm the person or theme (for example the Darakaraka for the spouse, the Putrakaraka for children).');
+  if (sec.doshas) secRules.push('- DOSHA CHECKS are given: for every dosha or Saturn phase listed, say plainly whether it is present, how serious it is, whether it is cancelled or softened, and what it affects in this topic. Put active ones under Challenges; put a cancelled or absent dosha that people usually fear under Positives.');
+  if (sec.transits) secRules.push('- GOCHARA (transits) are given: name which current transits support or press on each point right now, as triggers inside the running dasha. Report both the supportive and the pressing ones under "When".');
+  if (sec.dashaTimeline) secRules.push('- The DASHA TIMELINE is given: build every year window from it, listing favourable windows and difficult windows separately.');
+  if (sec.vargas) secRules.push('- ALL DIVISIONAL CHARTS are given: cross-check each conclusion in the relevant varga and say when a varga confirms or contradicts the Rasi chart.');
+  if (sec.ashtakavarga) secRules.push('- SARVASHTAKAVARGA is given: judge the relevant signs and houses by bindus (about 28 is average; 30 or more supports, below 25 weakens) and cite this in Basis.');
+  if (sec.birthPanchangam) secRules.push('- BIRTH PANCHANGAM is given: use tithi, yoga and karana only as supporting colour for temperament, never as the main evidence.');
+  if (sec.today) secRules.push('- TODAY’S PANCHANGAM is given: end the answer with a "## Today" section of two lines: one favourable use of today and one thing to avoid today (use Rahu Kalam and Yamagandam).');
+  if (sec.remedies) secRules.push('- REMEDIAL TEMPLES are given: under Advice, suggest only these temples or remedies, each matched to the specific challenge it addresses; do not invent others.');
+  if (opts.partner) secRules.push('- A MARRIAGE PARTNER is given: add a "## Compatibility" section that also shows both the strengths and the cautions of the pairing.');
+  if (secRules.length) secRules.unshift('', 'HOW TO USE THE SELECTED DATA (each section below was chosen by the user; use all of it, ignore none)');
+
   // ---------- Instructions (short on purpose) ----------
   const titles = focuses.map((f) => TOPIC_SPECS[f].title).join(' + ');
   L.push(
@@ -413,12 +428,20 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
     '',
     'HOW TO ANSWER',
     '- Write in plain, simple language about the life of the person asking: what to expect, what to be careful about, and when (years or ages, not astrological periods). Keep technical terms out of the body text.',
-    '- End each section with one short line starting "Basis:" that names the one or two chart facts it rests on in everyday words (for example "Basis: 10th lord is strong and sits in the 11th"), so the reading can be checked.',
-    '- Use Markdown: a "## " heading per point, short bullets, **bold** for the key conclusion.',
-    '- Be truthful and frank. No flattery, filler or false comfort; state hardships plainly with how serious they are. Do not invent good or bad news that the chart does not show. If the chart does not give a clear answer to something, say "not clear" instead of guessing.',
-    '- Use likely / possible / unlikely rather than certainty.',
-    '- Format: first line "**Verdict:**" with a one-line verdict and a confidence level (high / medium / low). Then answer the numbered points below in order, each as a short headed section in plain language. Cover only what is asked; keep it short and practical.',
+    '- Be balanced and frank: every point must show BOTH the good and the bad. Never give only praise and never only warnings. Do not invent good or bad news the chart does not show; if there is genuinely no negative (or no positive) for a point, say so in one line instead of padding. Say how serious each challenge is (minor / moderate / serious). No flattery, no false comfort, no fear-mongering.',
+    '- Use likely / possible / unlikely rather than certainty. If the chart does not give a clear answer, say "not clear".',
+    '- Use Markdown. First line: "**Verdict:**" with a one-line verdict and a confidence level (high / medium / low). Then, for EACH numbered point below, one section in exactly this shape:',
+    '  ## <short heading for the point>',
+    '  - ✅ **Positives:** 1–3 short bullets: what the chart supports here.',
+    '  - ⚠️ **Challenges:** 1–3 short bullets: what is weak or risky, each with its seriousness.',
+    '  - 🕒 **When:** the favourable year/age windows and the difficult ones (omit if the point has no timing).',
+    '  - 🛡️ **Advice:** what to do and what to avoid.',
+    '  - Basis: one short line naming the one or two chart facts it rests on, in everyday words (for example "10th lord is strong and sits in the 11th").',
+    '- Finish with "## Overall balance": one line for the biggest strength, one line for the biggest caution, and one line for the best next step.',
+    '- Cover only what is asked and keep it short and practical.',
     ...(inp.unknownTime ? ['- Birth time is UNKNOWN (06:00 assumed): Lagna and house-based claims are unreliable; say so.'] : []),
+    ...secRules,
+    '',
     reply === 'ta'
       ? '- Answer fully in simple, natural Tamil (தமிழ்).'
       : reply === 'both'
@@ -501,9 +524,9 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   }
 
   // ---------- Yogas ----------
-  const present = chart.yogas.filter((y) => y.present && y.planets.some((id) => rel.has(id))).slice(0, 6);
+  const present = chart.yogas.filter((y) => y.present && (sec.doshas || y.category !== 'Dosha') && y.planets.some((id) => rel.has(id))).slice(0, 8);
   if (present.length) {
-    h('YOGAS / DOSHAS INVOLVING THESE PLANETS');
+    h('YOGAS (SUPPORTS) AND DOSHAS INVOLVING THESE PLANETS');
     present.forEach((y) => L.push(`- ${y.nameEn} [${y.category}${y.severity && y.severity !== 'none' ? `, ${y.severity}` : ''}] — ${y.planets.join(', ')}`));
   }
 
@@ -515,20 +538,14 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
 
   if (sec.doshas) {
     h('DOSHA CHECKS');
-    const marriageLike = focuses.includes('marriage') || focuses.includes('children');
-    if (focuses.includes('marriage')) {
-      try {
-        L.push(`- Sevvai dosham: ${evaluateSevvaiDosha(chart).noteEn}`);
-      } catch {
-        /* ignore */
-      }
+    try {
+      L.push(`- Sevvai dosham: ${evaluateSevvaiDosha(chart).noteEn}`);
+    } catch {
+      /* ignore */
     }
-    // Only worth a line when a Saturn phase is running (or the question is about timing).
-    if (chart.shaniPhase.active || focuses.includes('timing')) {
-      L.push(`- Saturn phase: ${chart.shaniPhase.titleEn} (Saturn in house ${chart.shaniPhase.houseFromMoon} from Moon)`);
-    }
-    const kaal = chart.yogas.find((y) => /kala|kaal/i.test(y.id) || /sarpa|kaal/i.test(y.nameEn));
-    if (kaal && marriageLike) L.push(`- ${kaal.nameEn}: ${kaal.present ? 'present' : 'not present'}`);
+    L.push(`- Saturn phase: ${chart.shaniPhase.active ? `${chart.shaniPhase.titleEn} (Saturn in house ${chart.shaniPhase.houseFromMoon} from Moon)` : 'no Sade Sati / Ashtama / Ardhashtama Saturn phase running'}`);
+    const flagged = chart.yogas.filter((y) => y.category === 'Dosha' || y.category === 'Combustion');
+    flagged.forEach((y) => L.push(`- ${y.nameEn}: ${y.present ? `PRESENT${y.severity && y.severity !== 'none' ? ` (${y.severity})` : ''}` : 'not present'} — ${y.descriptionEn}`));
   }
 
   if (sec.transits) {
@@ -567,7 +584,9 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   }
 
   if (sec.remedies) {
-    const temples = getRecommendedTemples(chart).filter((x) => rel.has(x.planet as string));
+    const all = getRecommendedTemples(chart);
+    const matched = all.filter((x) => rel.has(x.planet as string));
+    const temples = matched.length ? matched : all.slice(0, 3);
     if (temples.length) {
       h('REMEDIAL TEMPLES (app suggestions)');
       temples.forEach((x) => L.push(`- ${x.planet}: ${x.templeEn} (${x.locationEn})`));
