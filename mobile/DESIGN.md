@@ -21,3 +21,13 @@ Keep the app modern, calm and premium. These rules apply to every screen in `app
 ## Checks before finishing
 - `npm run check` in `mobile/` (types, lint, unused styles, engine sync).
 - Say clearly if a change was not run on a device.
+
+## Calendar
+- **Header card** (`CalendarHeader`): moon-sky gradient, Tamil month span large, year pill, prev/next with the neighbouring month names, tap the title for the month picker. No Almanac switch.
+- **Grid** (`DayGrid`): 7 columns, rounded tiles. English number top, Tamil date bottom-right, one Tamil-tradition icon per day (priority: vratam > month start > festival). Today = primary gradient tile; selected = outlined. Sunday and public holidays in rose; Chandrashtamam = small rose dot. Months change by swipe (`SwipeDeck`) or the header arrows.
+- **Icons** (`CalIcon`): full moon (Pournami), dark moon (Amavasai), conch (Ekadasi), trishul (Pradosham), vel (Sashti), Pillaiyar (Sankatahara Chaturthi), diya (festival), sun (month start). One colour per vratam, never decorative.
+- **Day sheet** (`DaySheet`): sky-gradient header coloured by the weekday lord, big date, Tamil date and year, special-day chips; prev/next day buttons. Body is a stack of compact cards (14 px padding, 12 px gap, 15 px titles):
+  - facts in 2-up tiles (Tamil date, Panchangam, Sun & Moon) with the end time as the tile's sub-line;
+  - times (inauspicious, auspicious) as hairline-separated rows, label left and time right;
+  - events and festivals last. Nothing is shown twice.
+- Everything is language aware (`t(ta, en)`): month names, weekday and Tamil/English labels follow the setting.

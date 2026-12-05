@@ -5,7 +5,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import {
   ChevronLeft,
   ChevronRight,
-  Clock,
   Compass,
   Moon,
   Sparkles,
@@ -42,11 +41,49 @@ function SheetCard({ icon, tone, title, children }: { icon: CalIconName; tone?: 
 function Staggered({ children }: { children: React.ReactNode }) {
   const items = React.Children.toArray(children);
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 12 }}>
       {items.map((c, i) => (
         <Reveal key={i} delay={Math.min(i, 8) * 55} distance={16} duration={340}>
           {c}
         </Reveal>
+      ))}
+    </View>
+  );
+}
+
+/** Compact labelled tile used in 2-up grids. */
+function Tile({ label, value, sub, icon }: { label: string; value: string; sub?: string; icon?: React.ReactNode }) {
+  const { theme } = useVinnoli();
+  return (
+    <View style={[styles.tile, { backgroundColor: theme.bgSubtle }]}>
+      <View style={styles.tileHead}>
+        {icon}
+        <Text style={[styles.tileLabel, { color: theme.textMuted }]} numberOfLines={1}>
+          {label}
+        </Text>
+      </View>
+      <Text style={[styles.tileValue, { color: theme.textPrimary }]} numberOfLines={2}>
+        {value}
+      </Text>
+      {sub ? (
+        <Text style={[styles.tileSub, { color: theme.textMuted }]} numberOfLines={2}>
+          {sub}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** Rows separated by hairlines instead of loose gaps. */
+function Rows({ children }: { children: React.ReactNode }) {
+  const { theme } = useVinnoli();
+  const items = React.Children.toArray(children).filter(Boolean);
+  return (
+    <View>
+      {items.map((c, i) => (
+        <View key={i} style={i > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border } : undefined}>
+          {c}
+        </View>
       ))}
     </View>
   );
@@ -131,14 +168,13 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
   ).current;
 
   const dayNum = Number(dateStr.slice(8));
-  const monShort = new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'short' });
+  const monShort = new Date(dateStr + 'T00:00:00').toLocaleDateString(lang === 'ta' ? 'ta-IN' : 'en-US', { month: 'short' });
   const yearName = lang === 'ta' ? extras.tamilYearTa : extras.tamilYearEn;
   const holidayName = (h: { name: string; nameTa?: string }) => (lang === 'ta' && h.nameTa ? h.nameTa : h.name);
   const gowriDayGood = p.gowriNallaNeram.filter((s) => s.quality === 'good');
   const gowriNightGood = p.gowriNight.filter((s) => s.quality === 'good');
   const endLine = (e: { until: string; nextTa: string; nextEn: string }) =>
     `${t('வரை', 'Until')} ${e.until.toUpperCase()} → ${lang === 'ta' ? e.nextTa : e.nextEn}`;
-  const tithiLine = `${p.tithi.ta} (${p.tithi.pakshaTa})`;
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={close} statusBarTranslucent>
@@ -169,10 +205,10 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
                   <Text style={styles.sheetDate}>{dayNum}</Text>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.sheetMon}>
-                      {monShort} · {p.vara.ta}
+                      {monShort} · {lang === 'ta' ? p.vara.ta : p.vara.en}
                     </Text>
                     <Text style={styles.sheetSub} numberOfLines={1}>
-                      {extras.tamilMonthTa} {extras.tamilDay} · {yearName}
+                      {lang === 'ta' ? extras.tamilMonthTa : extras.tamilMonthEn} {extras.tamilDay} · {yearName}
                     </Text>
                   </View>
                 </View>
@@ -205,7 +241,7 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
           </View>
 
           <ScrollView
-            contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+            contentContainerStyle={{ padding: 14, gap: 12, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
             showsVerticalScrollIndicator={false}
           >
             <Staggered key={dateStr}>
@@ -235,11 +271,13 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
             ) : null}
 
             <SheetCard icon={ICON.tamil} tone={theme.gold} title={t('தமிழ் நாள்காட்டி', 'Tamil calendar')}>
-              <View style={{ gap: 14 }}>
-                <KV label={t('தமிழ் தேதி', 'Tamil date')} value={`${extras.tamilMonthTa} ${extras.tamilDay} · ${p.vara.ta}`} />
-                <KV label={t('வருடம் (60 ஆண்டு சுழற்சி)', 'Samvatsara (60-year cycle)')} value={yearName} />
-                <KV label={t('ருது · அயனம்', 'Ritu · Ayana')} value={`${extras.rituTa} · ${extras.ayanaTa}`} />
-                <KV label={t('சந்திரன் இருக்கும் ராசி', 'Moon is in')} value={lang === 'ta' ? dt.moonRasi.ta : dt.moonRasi.en} />
+              <View style={{ gap: 10 }}>
+                <View style={styles.grid2}>
+                  <Tile label={t('தமிழ் தேதி', 'Tamil date')} value={`${lang === 'ta' ? extras.tamilMonthTa : extras.tamilMonthEn} ${extras.tamilDay}`} sub={lang === 'ta' ? p.vara.ta : p.vara.en} />
+                  <Tile label={t('வருடம்', 'Samvatsara')} value={yearName} sub={t('60 ஆண்டு சுழற்சி', '60-year cycle')} />
+                  <Tile label={t('ருது', 'Ritu')} value={lang === 'ta' ? extras.rituTa : extras.rituEn} sub={lang === 'ta' ? extras.ayanaTa : extras.ayanaEn} />
+                  <Tile label={t('சந்திரன் ராசி', 'Moon in')} value={lang === 'ta' ? dt.moonRasi.ta : dt.moonRasi.en} />
+                </View>
                 <KV
                   label={t('சூரியன் இருக்கும் நட்சத்திரம்', 'Sun is in nakshatra')}
                   value={`${lang === 'ta' ? dt.sunNakshatra.ta : dt.sunNakshatra.en} · ${t('பாதம்', 'pada')} ${dt.sunNakshatra.pada}`}
@@ -269,35 +307,38 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
             </SheetCard>
 
             <SheetCard icon={ICON.panchangam} tone={theme.accentBlue} title={t('பஞ்சாங்கம்', 'Panchangam')}>
-              <View style={{ gap: 14 }}>
-                <KV label={t('வாரம்', 'Vaaram')} value={p.vara.ta} />
-                <KV label={t('திதி', 'Tithi')} value={`${tithiLine}\n${endLine(dt.tithiEnd)}`} />
-                <KV label={t('நட்சத்திரம்', 'Nakshatra')} value={`${p.nakshatra.ta} (${p.nakshatra.en})\n${endLine(dt.nakshatraEnd)}`} />
-                <KV label={t('யோகம்', 'Yogam')} value={`${p.yoga.ta}\n${endLine(dt.yogaEnd)}`} />
-                <KV label={t('கரணம்', 'Karanam')} value={`${p.karana.ta}\n${endLine(dt.karanaEnd)}`} />
+              <View style={styles.grid2}>
+                <Tile label={t('திதி', 'Tithi')} value={lang === 'ta' ? p.tithi.ta : p.tithi.en} sub={`${lang === 'ta' ? p.tithi.pakshaTa : p.tithi.pakshaEn} · ${endLine(dt.tithiEnd)}`} />
+                <Tile label={t('நட்சத்திரம்', 'Nakshatra')} value={lang === 'ta' ? p.nakshatra.ta : p.nakshatra.en} sub={endLine(dt.nakshatraEnd)} />
+                <Tile label={t('யோகம்', 'Yogam')} value={lang === 'ta' ? p.yoga.ta : p.yoga.en} sub={endLine(dt.yogaEnd)} />
+                <Tile label={t('கரணம்', 'Karanam')} value={lang === 'ta' ? p.karana.ta : p.karana.en} sub={endLine(dt.karanaEnd)} />
               </View>
             </SheetCard>
 
             <SheetCard icon={ICON.sunMoon} tone={theme.amber} title={t('சூரியன் & சந்திரன்', 'Sun & Moon')}>
-              <View style={{ gap: 14 }}>
-                <TimeRow icon={<Sunrise size={16} color={theme.amber} />} label={t('சூரிய உதயம்', 'Sunrise')} time={p.sunrise.toUpperCase()} />
-                <TimeRow icon={<Sunset size={16} color={theme.rose} />} label={t('சூரிய அஸ்தமனம்', 'Sunset')} time={dt.sunset.toUpperCase()} />
-                <TimeRow icon={<Clock size={16} color={theme.textMuted} />} label={t('பகல் நேரம்', 'Day length')} time={dt.dayLength} />
-                <TimeRow icon={<Moon size={16} color={theme.indigo} />} label={t('சந்திர உதயம்', 'Moonrise')} time={dt.moonrise?.toUpperCase() ?? '—'} />
-                <TimeRow icon={<Moon size={16} color={theme.textMuted} />} label={t('சந்திர அஸ்தமனம்', 'Moonset')} time={dt.moonset?.toUpperCase() ?? '—'} />
+              <View style={{ gap: 10 }}>
+                <View style={styles.grid2}>
+                  <Tile icon={<Sunrise size={14} color={theme.amber} />} label={t('சூரிய உதயம்', 'Sunrise')} value={p.sunrise.toUpperCase()} />
+                  <Tile icon={<Sunset size={14} color={theme.rose} />} label={t('சூரிய அஸ்தமனம்', 'Sunset')} value={dt.sunset.toUpperCase()} />
+                  <Tile icon={<Moon size={14} color={theme.indigo} />} label={t('சந்திர உதயம்', 'Moonrise')} value={dt.moonrise?.toUpperCase() ?? '—'} />
+                  <Tile icon={<Moon size={14} color={theme.textMuted} />} label={t('சந்திர அஸ்தமனம்', 'Moonset')} value={dt.moonset?.toUpperCase() ?? '—'} />
+                </View>
+                <Text style={[styles.sText, { color: theme.textMuted }]}>
+                  {t('பகல் நேரம்', 'Day length')}: <Text style={{ color: theme.textPrimary, fontWeight: '800' }}>{dt.dayLength}</Text>
+                </Text>
               </View>
             </SheetCard>
 
             <SheetCard icon={ICON.avoid} tone={theme.rose} title={t('அசுப நேரங்கள்', 'Inauspicious times')}>
-              <View style={{ gap: 14 }}>
+              <Rows>
                 <TimeRow dot={theme.rose} label={t('ராகு காலம்', 'Rahu Kalam')} time={rng({ startTime: p.rahuKalam.start, endTime: p.rahuKalam.end })} />
                 <TimeRow dot={theme.amber} label={t('எமகண்டம்', 'Yamagandam')} time={rng({ startTime: p.yamagandam.start, endTime: p.yamagandam.end })} />
                 <TimeRow dot={theme.indigo} label={t('குளிகை காலம்', 'Kuligai')} time={rng({ startTime: p.kuligai.start, endTime: p.kuligai.end })} />
-              </View>
+              </Rows>
             </SheetCard>
 
             <SheetCard icon={ICON.good} tone={theme.green} title={t('சுப நேரங்கள்', 'Auspicious times')}>
-              <View style={{ gap: 14 }}>
+              <Rows>
                 <TimeRow
                   icon={<Sparkles size={16} color={theme.green} />}
                   label={t('பிரம்ம முகூர்த்தம்', 'Brahma Muhurtham')}
@@ -314,7 +355,7 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
                 {gowriNightGood.map((s) => (
                   <TimeRow key={`n-${s.index}`} icon={<Moon size={16} color={theme.indigo} />} label={`${t('கௌரி இரவு', 'Gowri night')} · ${s.nameTa}`} time={rng(s)} />
                 ))}
-              </View>
+              </Rows>
             </SheetCard>
 
             <View style={[styles.sCard, styles.inlineCard, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
@@ -427,20 +468,26 @@ const styles = StyleSheet.create({
   headChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   headChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '100%' },
   headChipTxt: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
-  sCard: { borderRadius: 24, padding: 18, gap: 16, borderWidth: StyleSheet.hairlineWidth },
+  sCard: { borderRadius: 22, padding: 14, gap: 12, borderWidth: StyleSheet.hairlineWidth },
   inlineCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   compass: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   sCardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  emojiBubble: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  sCardTitle: { fontSize: 18, fontWeight: '800' },
+  emojiBubble: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  sCardTitle: { fontSize: 15, fontWeight: '800', letterSpacing: -0.2 },
   kvLabel: { fontSize: 13, fontWeight: '700' },
-  kvValue: { fontSize: 15, fontWeight: '700', lineHeight: 22 },
-  sText: { fontSize: 13.5, lineHeight: 21 },
-  timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  kvValue: { fontSize: 14, fontWeight: '700', lineHeight: 20 },
+  sText: { fontSize: 13, lineHeight: 19 },
+  timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingVertical: 10 },
+  grid2: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { width: '48.6%', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, gap: 3 },
+  tileHead: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  tileLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.3 },
+  tileValue: { fontSize: 15, fontWeight: '800', lineHeight: 20 },
+  tileSub: { fontSize: 11, lineHeight: 15, fontWeight: '500' },
   timeLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
   timeDot: { width: 14, height: 14, borderRadius: 7 },
-  timeLabel: { fontSize: 15, fontWeight: '500', flex: 1 },
-  timeVal: { fontSize: 15, fontWeight: '800' },
+  timeLabel: { fontSize: 14, fontWeight: '500', flex: 1 },
+  timeVal: { fontSize: 14, fontWeight: '800' },
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: { borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6 },
 });
