@@ -226,6 +226,24 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
   },
 };
 
+/** Facts a chart cannot show but that change the reading; the AI asks these first (only the ones not already known). */
+export const TOPIC_CLARIFY: Record<AiFocus, string[]> = {
+  general: ['Your age and current life stage (studying, working, married, retired)?', 'What is your biggest worry or goal right now?', 'Are you sure of the birth time (exact, approximate within an hour, or a guess)?'],
+  career: ['What is your present work or study, and for how many years?', 'Are you facing a specific decision now (job change, promotion, business, move)?', 'What kind of work have you done best in so far?'],
+  business: ['Are you currently employed or running a business, and in which field?', 'How much capital or savings can you risk, and do you have partners?', 'Have you tried business before, and how did it go?'],
+  finance: ['What is your approximate monthly income against expenses, and do you have loans or debts?', 'Is income steady (salary) or irregular (business, commission)?', 'Is there a specific financial decision ahead (investment, loan, property)?'],
+  marriage: ['Are you unmarried, engaged, married, separated or widowed?', 'If unmarried: your age, and is a proposal or alliance being considered now?', 'If married: how many years, and is there any specific concern (harmony, health, separation)?'],
+  children: ['Are you married, for how many years, and do you already have children (how many)?', 'Any known medical advice or treatment regarding children?', 'What is the specific concern: delay, health, or number of children?'],
+  family: ['Are your parents and siblings alive and in touch with you?', 'Is there a specific conflict, property matter or health worry in the family now?', 'Do you live with or away from your family?'],
+  health: ['Your age, and any existing diagnosed condition or long-term medicine?', 'Any recurring complaint you are worried about now?', 'Any history of accidents, surgery or chronic illness in the family?'],
+  education: ['What are you studying now or what did you last complete?', 'Which exam, course or decision is coming up?', 'Which subjects have been easy or hard for you so far?'],
+  property: ['Do you already own property or a vehicle, or are you planning to buy?', 'Is there a family property or a dispute involved?', 'Do you live in your birthplace now?'],
+  foreign: ['Have you already travelled or worked abroad, or applied for it?', 'Which country or route are you considering, and for study, work or settlement?', 'Are your family ties here strong (parents, spouse, dependants)?'],
+  legal: ['Is there a case, dispute or recovery matter going on now?', 'Has any serious accident, cheating or loss happened before, and when?', 'Who is involved (relative, partner, employer, stranger)?'],
+  spiritual: ['Which deity or practice do you follow now, if any?', 'Are you looking for a path, a teacher, or relief from a specific mental trouble?', 'Have you had any major life event that turned you inward?'],
+  timing: ['What are the two or three decisions you must make in the next few years?', 'Your present work and family situation in a line?', 'Any major event already happened in the last 2 years (marriage, job change, loss, move)?'],
+};
+
 /** Optional sections that a topic cannot be answered without (they are switched on automatically). */
 export const TOPIC_NEEDS: Partial<Record<AiFocus, (keyof AiSections)[]>> = {
   general: ['karakas', 'dashaTimeline'],
@@ -426,8 +444,16 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
     '- Confidence: high = three or more indications agree; medium = two; low = one or conflicting.',
     '- Never state death, serious illness, legal outcomes or financial loss as certain; describe tendencies and advise a qualified professional where it matters.',
     '',
+    'BEFORE YOU ANSWER — ASK FIRST IF IT HELPS',
+    '- A chart shows tendencies, not the person’s present circumstances. If accurate prediction needs facts the chart cannot give, DO NOT answer yet: reply with only a short list of questions (at most 5, numbered, one plain line each) and end with "Please answer these and I will give your full reading." No predictions in that first reply.',
+    '- Ask only what would change the reading. Never ask for anything already in this data, and never ask for names, phone numbers or addresses. Suggested questions for this topic (ask only those that still matter):',
+    ...focuses.flatMap((f) => TOPIC_CLARIFY[f].map((q) => `  • ${q}`)),
+    '- If the user has already answered, says to skip the questions, or nothing essential is missing, go straight to the full reading. After they answer, let their real situation override the general tendency (for example, if already married, speak of the marriage, not of its delay).',
+    '',
     'HOW TO ANSWER',
     '- Write in plain, simple language about the life of the person asking: what to expect, what to be careful about, and when (years or ages, not astrological periods). Keep technical terms out of the body text.',
+    '- Look ahead: for every point say what the next 1–5 years (and up to 10 where it matters) will bring, as year or age windows, good and bad.',
+    '- No sugar-coating: state difficult findings first and plainly, in the same weight as the chart gives them. A remedy is advice, never a reason to downplay a problem; do not exaggerate either. Never give empty reassurance.',
     '- Be balanced and frank: every point must show BOTH the good and the bad. Never give only praise and never only warnings. Do not invent good or bad news the chart does not show; if there is genuinely no negative (or no positive) for a point, say so in one line instead of padding. Say how serious each challenge is (minor / moderate / serious). No flattery, no false comfort, no fear-mongering.',
     '- Use likely / possible / unlikely rather than certainty. If the chart does not give a clear answer, say "not clear".',
     '- Use Markdown. First line: "**Verdict:**" with a one-line verdict and a confidence level (high / medium / low). Then, for EACH numbered point below, one section in exactly this shape:',

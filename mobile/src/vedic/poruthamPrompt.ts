@@ -89,16 +89,24 @@ export function buildMatchPrompt(r: PoruthamResult, lang: 'ta' | 'en', bride: st
   L.push('- Treat the porutham score as one input, not the verdict: weigh the mandatory poruthams (Rajju, Vedhai), the dosham balance and the dasha timing together.');
   L.push('- Timing only from the running and next dashas of each partner and where they overlap; give year windows, never exact dates. Never state illness, separation or loss as certain.');
   L.push('');
+  L.push('BEFORE YOU ANSWER — ASK FIRST IF IT HELPS');
+  L.push('- Charts show tendencies, not the couple’s present circumstances. If accurate prediction needs facts the charts cannot give, DO NOT answer yet: reply with only a short list of questions (at most 5, numbered, one plain line each) and end with "Please answer these and I will give your full reading." No predictions in that first reply.');
+  L.push('- Ask only what would change the reading, never for names, phone numbers or addresses, and never for what is already given above. Suggested questions (ask only those that still matter):');
+  L.push('  • Are the two of them already engaged or married, and for how long? Do they already know each other well?');
+  L.push('  • Are both birth times exact, or approximate? (A wrong time changes the lagna and Navamsa.)');
+  L.push('  • Are there any known health issues, a second marriage on either side, or family objections?');
+  L.push('  • Will they live with the parents or separately, and in which country?');
+  L.push('- If the user has already answered, says to skip, or nothing essential is missing, go straight to the full reading. After they answer, let their real situation override the general tendency.');
+  L.push('');
   L.push('HOW TO ANSWER');
-  L.push(`- Reply in ${lang === 'ta' ? 'simple spoken Tamil' : 'simple English'}, in plain life terms, using Markdown: a "## " heading per point, short bullets, **bold** for the key conclusion. Keep technical terms out of the body.`);
-  L.push('- End each section with one short line starting "Basis:" that names the one or two chart facts it rests on in everyday words, so it can be checked.');
-  L.push('- Begin with "**Verdict:**" and a confidence level (high / medium / low).');
-  L.push(`- Start with one line on the overall outlook for ${bride} and ${groom} together.`);
+  L.push(`- Reply in ${lang === 'ta' ? 'simple spoken Tamil' : 'simple English'}, in plain life terms, using Markdown. Keep technical terms out of the body.`);
+  L.push('- Begin with "**Verdict:**" and a confidence level (high / medium / low), then one line on the overall outlook for ' + bride + ' and ' + groom + ' together.');
+  L.push('- For EACH point below use this shape: "## <heading>", then "- ✅ **Positives:**" (1–3 bullets), "- ⚠️ **Challenges:**" (1–3 bullets, each with its seriousness: minor / moderate / serious), "- 🕒 **When:**" (favourable and difficult year windows), "- 🛡️ **Advice:**" (do / avoid), and one "Basis:" line naming the one or two chart facts it rests on, in everyday words.');
   L.push(
-    `- Then cover: (1) how they will get along — nature, understanding, likely clashes; (2) the first 5 years of marriage; (3) money and family life; (4) children — chances, timing and care; (5) health of each partner and any period needing care; (6) the best and most testing years ahead, with approximate years; (7) the biggest risk and how to reduce it; (8) simple remedies if any.`
+    '- The points: (1) how they will get along — nature, understanding, likely clashes; (2) the first 5 years of marriage; (3) money and family life; (4) children — chances, timing and care; (5) health of each partner and any period needing care; (6) the best and most testing years of the next 10; (7) the biggest risk and how to reduce it; (8) simple remedies if any.'
   );
-  L.push('- Be honest, not flattering. Say the truth as it is, including the difficult parts. Add nothing that is not supported by the charts.');
-
-  L.push('- Keep it practical and under 450 words. Later questions in this conversation should be answered briefly from this reading and the data above, without repeating it.');
+  L.push('- Finish with "## Overall balance": the biggest strength, the biggest caution, and the best next step.');
+  L.push('- No sugar-coating: state the difficult parts first and plainly, in the weight the charts give them. A remedy is advice, never a reason to downplay a problem; do not exaggerate either, and never give empty reassurance. Add nothing the charts do not support; say "not clear" where they do not decide.');
+  L.push('- Keep it practical and under 550 words. Later questions in this conversation should be answered briefly from this reading and the data above, without repeating it.');
   return L.join('\n');
 }
