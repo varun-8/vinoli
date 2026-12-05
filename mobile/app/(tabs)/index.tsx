@@ -217,13 +217,18 @@ export default function HomeScreen() {
                   <View style={styles.featIcon}>
                     <f.icon size={22} color="#FFF" strokeWidth={2.2} />
                   </View>
-                  <View>
-                    <Text style={styles.featTitle} numberOfLines={1}>
-                      {t(f.ta, f.en)}
-                    </Text>
-                    <Text style={styles.featSub} numberOfLines={1}>
-                      {t(f.subTa, f.subEn)}
-                    </Text>
+                  <View style={styles.featFoot}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.featTitle} numberOfLines={1}>
+                        {t(f.ta, f.en)}
+                      </Text>
+                      <Text style={styles.featSub} numberOfLines={1}>
+                        {t(f.subTa, f.subEn)}
+                      </Text>
+                    </View>
+                    <View style={styles.featGo}>
+                      <ChevronRight size={15} color="#FFF" strokeWidth={2.6} />
+                    </View>
                   </View>
                 </LinearGradient>
               </PressScale>
@@ -234,7 +239,7 @@ export default function HomeScreen() {
         {/* Quick tools */}
         <View style={{ gap: 12 }}>
           <Reveal delay={140}>
-            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>{t('கருவிகள்', 'Explore')}</Text>
+            <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>{t('கருவிகள்', 'Explore')}</Text>
           </Reveal>
           <View style={[styles.grid, { columnGap: gap, rowGap: gap }]} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
             {QUICK.map((tile, i) => (
@@ -262,7 +267,7 @@ export default function HomeScreen() {
         {/* Recent charts */}
         <Reveal delay={420}>
           <View style={styles.sectionHead}>
-            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>{t('சமீப ஜாதகங்கள்', 'Recent charts')}</Text>
+            <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>{t('சமீப ஜாதகங்கள்', 'Recent charts')}</Text>
             <Pressable onPress={() => router.push('/(tabs)/jathagam' as Href)} hitSlop={12} accessibilityRole="link">
               <Text style={[styles.viewAll, { color: theme.accentBlue }]}>{t('அனைத்தும்', 'View all')}</Text>
             </Pressable>
@@ -365,7 +370,7 @@ function ProfileCard({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  container: { paddingTop: 12, gap: 18 },
+  container: { paddingTop: 12, gap: 22 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   greet: { fontSize: 13, fontWeight: '600' },
   brand: { fontSize: 32, lineHeight: 42, fontWeight: '800', letterSpacing: -0.5, paddingTop: 2 },
@@ -390,18 +395,20 @@ const styles = StyleSheet.create({
   todayKey: { color: 'rgba(255,255,255,0.7)', fontSize: 10.5, fontWeight: '700' },
   todayVal: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
   featRow: { flexDirection: 'row', gap: 12 },
-  feat: { borderRadius: 26, padding: 16, minHeight: 116, justifyContent: 'space-between', overflow: 'hidden' },
+  feat: { borderRadius: 28, padding: 16, minHeight: 116, justifyContent: 'space-between', overflow: 'hidden' },
   featMark: { position: 'absolute', right: -14, bottom: -14 },
   featIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  featFoot: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  featGo: { width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   featTitle: { color: '#FFF', fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
   featSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '600', marginTop: 1 },
   quick: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', paddingVertical: 16, paddingHorizontal: 6, gap: 9 },
-  quickIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  quickIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   quickLabel: { fontSize: 13, fontWeight: '800' },
   quickSub: { fontSize: 10.5, fontWeight: '600' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
+  sectionTitle: { fontSize: 13, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' },
   pCard: { width: 232, borderRadius: 24, padding: 14, gap: 14 },
   pTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   pAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
