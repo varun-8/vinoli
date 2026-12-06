@@ -6,7 +6,7 @@ import { getDignity } from '../mobile/src/vedic/strengths';
 import { computeShaniTransitPhase } from '../mobile/src/vedic/findings';
 import { getDivisionalSign } from '../mobile/src/vedic/divisional';
 import { ageAt, linksToHouses, ordinal, slowTransits, topicTimeline } from '../mobile/src/vedic/promptFacts';
-import { buildChartText } from '../mobile/src/vedic/exportText';
+import { buildChartText, estimateTokens, PROMPT_TOKEN_LIMIT } from '../mobile/src/vedic/exportText';
 import { VIMSHOTTARI_YEARS, VIMSHOTTARI_ORDER, NAKSHATRAS, RASIS } from '../mobile/src/vedic/constants';
 
 let pass = 0;
@@ -410,7 +410,8 @@ sec('Divisional worked examples and prompt facts');
     ok(`prompt ${f} has age`, txt.includes('Age today: 30'));
     ok(`prompt ${f} has timeline`, txt.includes('## TOPIC TIMELINE') && txt.includes('## SLOW TRANSITS'));
     ok(`prompt ${f} single-topic depth`, txt.includes('ONLY ONE TOPIC WAS CHOSEN'));
-    ok(`prompt ${f} size`, txt.length < 30000, String(txt.length));
+    ok(`prompt ${f} under token limit`, estimateTokens(txt) < PROMPT_TOKEN_LIMIT, String(estimateTokens(txt)));
+    ok(`prompt ${f} never asks the user`, txt.includes('Do NOT ask the user any questions') && !/Please answer these/.test(txt));
   }
   const m = buildChartText(pc, { focus: ['marriage'], today: new Date('2026-12-06T00:00:00Z') });
   ok('marriage love links computed', m.includes('Venus and Mars linked: YES'));

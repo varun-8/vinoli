@@ -10,7 +10,7 @@ import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCard
 import { isAiEnabled, isAiReady, useAiConfig } from '../src/services/aiConfig';
 import { useVinnoli } from '../src/context/AppContext';
 import { castBirthChart, FullChartResult } from '../src/vedic/chart';
-import { AiFocus, AiReplyLang, AiSections, buildChartText, DEFAULT_AI_SECTIONS, requiredSections } from '../src/vedic/exportText';
+import { AiFocus, AiReplyLang, AiSections, buildChartText, DEFAULT_AI_SECTIONS, estimateTokens, requiredSections } from '../src/vedic/exportText';
 import { Card, Reveal } from '../src/components/ui';
 import { TOPICS } from '../src/components/ai/topics';
 
@@ -104,7 +104,7 @@ function AiPromptScreen() {
     [chart, focus, reply, sections, question, partnerChart, location]
   );
   const lines = text.split('\n').length;
-  const approxTokens = Math.round(text.length / 4);
+  const approxTokens = estimateTokens(text);
   const onCount = Object.values(sections).filter(Boolean).length;
 
   const toggle = (k: keyof AiSections, v: boolean) => setSections((s) => ({ ...s, [k]: v }));

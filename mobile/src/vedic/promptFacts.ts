@@ -146,12 +146,19 @@ export function topicTimeline(chart: FullChartResult, houses: number[], karakas:
 }
 
 export function timelineLines(rows: TimelineRow[]): string[] {
-  const out = ['Period | Age | Dasha–Bhukti | Mahadasha lord ties | Bhukti lord ties | Bhukti lord from Maha lord | Bhukti lord state', '--- | --- | --- | --- | --- | --- | ---'];
-  rows.forEach((r) =>
-    out.push(
-      `${ym(r.start)} → ${ym(r.end)} | ${Math.floor(r.ageFrom)}–${Math.floor(r.ageTo)} | ${r.maha}–${r.bhukti} | ${r.mahaLinks.join('; ') || 'none'} | ${r.bhuktiLinks.join('; ') || 'none'} | ${r.rel}${DUSTHANA.includes(r.rel) ? ' (6/8/12: friction)' : [1, 5, 9, 4, 7, 10].includes(r.rel) ? ' (supportive)' : ''} | ${r.bhuktiDignity}`
-    )
-  );
+  // Grouped by mahadasha so the maha lord's ties are written once.
+  const out: string[] = [];
+  let cur = '';
+  rows.forEach((r) => {
+    const key = `${r.maha}${rows.find((x) => x.maha === r.maha)!.start}`;
+    if (key !== cur) {
+      cur = key;
+      const last = [...rows].reverse().find((x) => x.maha === r.maha)!;
+      out.push(`${r.maha} mahadasha (ties: ${r.mahaLinks.join('; ') || 'none'}), rows to ${ym(last.end)}:`);
+    }
+    const fr = DUSTHANA.includes(r.rel) ? `${ordinal(r.rel)} from MD lord: FRICTION` : `${ordinal(r.rel)} from MD lord`;
+    out.push(`- ${ym(r.start)}→${ym(r.end)} age ${Math.floor(r.ageFrom)}–${Math.floor(r.ageTo)} · ${r.maha}–${r.bhukti} · ${r.bhukti} ties: ${r.bhuktiLinks.join('; ') || 'none'} · ${fr} · ${r.bhuktiDignity}`);
+  });
   return out;
 }
 
@@ -196,29 +203,23 @@ export function slowTransits(chart: FullChartResult, from: number, years: number
 
 const fromSign = (natal: number, s: number) => ((s - natal + 12) % 12) + 1;
 
-export function transitLines(chart: FullChartResult, segs: TransitSeg[]): string[] {
+export function transitLines(chart: FullChartResult, segs: TransitSeg[], ids: PlanetId[] = ['Ju', 'Sa', 'Ra']): string[] {
   const mo = chart.moonSign.index;
-  const asc = chart.ascendant.index;
   const notes: Record<string, (h: number) => string> = {
-    Ju: (h) => ([2, 5, 7, 9, 11].includes(h) ? 'Guru balam (good)' : [8, 12].includes(h) ? 'weak' : h === 1 ? 'mixed (Janma Guru)' : 'neutral'),
+    Ju: (h) => ([2, 5, 7, 9, 11].includes(h) ? ' Guru balam' : [8, 12].includes(h) ? ' weak' : h === 1 ? ' Janma Guru (mixed)' : ''),
     Sa: (h) =>
-      h === 12 ? 'Ezharai Sani start' : h === 1 ? 'Ezharai Sani peak (Janma Sani)' : h === 2 ? 'Ezharai Sani end' : h === 8 ? 'Ashtama Sani (hard)' : h === 4 ? 'Ardhashtama Sani (hard)' : [3, 6, 11].includes(h) ? 'good' : 'neutral',
-    Ra: (h) => ([3, 6, 11].includes(h) ? 'good' : [1, 8, 12].includes(h) ? 'hard' : 'neutral'),
+      h === 12 ? ' Ezharai start' : h === 1 ? ' Ezharai peak' : h === 2 ? ' Ezharai end' : h === 8 ? ' ASHTAMA SANI' : h === 4 ? ' ARDHASHTAMA SANI' : [3, 6, 11].includes(h) ? ' good' : '',
+    Ra: (h) => ([3, 6, 11].includes(h) ? ' good' : [1, 8, 12].includes(h) ? ' hard' : ''),
   };
-  const name: Record<string, string> = { Ju: 'Jupiter (Guru peyarchi)', Sa: 'Saturn (Sani peyarchi)', Ra: 'Rahu (Ketu opposite)' };
+  const name: Record<string, string> = { Ju: 'Jupiter', Sa: 'Saturn', Ra: 'Rahu' };
   const out: string[] = [];
-  (['Ju', 'Sa', 'Ra'] as PlanetId[]).forEach((id) => {
+  ids.forEach((id) => {
     const list = segs.filter((x) => x.id === id && x.end - x.start > 20 * 86400000);
     if (!list.length) return;
-    out.push(
-      `- ${name[id]}: ` +
-        list
-          .map((x) => {
-            const hm = fromSign(mo, x.sign);
-            return `${ym(x.start)}→${ym(x.end)} ${sign(x.sign)} (from Moon ${hm}, from Lagna ${fromSign(asc, x.sign)}; ${notes[id](hm)})`;
-          })
-          .join('; ')
-    );
+    out.push(`- ${name[id]}: ` + list.map((x) => {
+      const hm = fromSign(mo, x.sign);
+      return `${ym(x.start)}→${ym(x.end)} ${sign(x.sign)} ${hm}${notes[id](hm)}`;
+    }).join('; '));
   });
   return out;
 }
@@ -347,7 +348,7 @@ export function careerFacts(chart: FullChartResult): string[] {
     );
     out.push(`- Planets dignified in D10: ${strong.join(', ') || 'none'}`);
   }
-  out.push('- Sector choice: the planets that are BOTH strong and tied to the 10th (from Lagna, Moon or in D10) decide the field. Rank them and map them with the planet-to-field guide.');
+  out.push('- Sector choice: the planets that are BOTH strong and tied to the 10th (from Lagna, Moon or in D10) decide the field. Rank them and map each to its fields (Su govt/admin, Mo public/care, Ma engineering/defence, Me IT/trade/accounts, Ju teaching/law/finance, Ve arts/design, Sa industry/systems, Ra tech/foreign, Ke research/healing).');
   return out;
 }
 
@@ -456,11 +457,11 @@ export function vargaLines(chart: FullChartResult, codes: string[]): string[] {
     .forEach((v) => {
       const l = v.lagnaSign;
       const m = margins[v.meta.code];
-      const rel = chart.input.unknownTime ? 'UNRELIABLE (birth time unknown)' : m < 2 ? `UNSTABLE (changes with ±${m.toFixed(1)} min of birth time)` : m < 10 ? `stable to ±${Math.round(m)} min` : 'stable';
+      const rel = chart.input.unknownTime ? 'UNRELIABLE: time unknown' : m < 2 ? `UNSTABLE: changes with ±${m.toFixed(1)} min` : m < 10 ? `stable ±${Math.round(m)} min` : 'stable';
       const pl = PLANETS.map((id) => {
         const s = v.positions[id];
         const dg = id === 'Ra' || id === 'Ke' ? '' : v.meta.code === 'D1' ? P(chart, id).dignity : getDignity(id, s);
-        const vg = v.meta.code === 'D9' && s === P(chart, id).signIndex ? ' vargottama' : v.meta.code !== 'D1' && s === P(chart, id).signIndex ? ' same sign as D1' : '';
+        const vg = v.meta.code !== 'D1' && s === P(chart, id).signIndex ? (v.meta.code === 'D9' ? ' vargottama' : ' =D1') : '';
         const mark = ['Exalted', 'Own sign', 'Moolatrikona'].includes(dg) ? ` ${dg}` : dg === 'Debilitated' ? ' Debilitated' : '';
         return `${id} ${sign(s)} h${vHouse(l, s)}${mark}${vg}`;
       }).join(', ');
@@ -468,10 +469,10 @@ export function vargaLines(chart: FullChartResult, codes: string[]): string[] {
         .map((h) => {
           const s = (l + h - 1) % 12;
           const lord = RASIS[s].lord as PlanetId;
-          return `${ordinal(h)} ${sign(s)} lord ${lord} in h${vHouse(l, v.positions[lord])}`;
+          return `${ordinal(h)} ${sign(s)}, lord ${lord} h${vHouse(l, v.positions[lord])}`;
         })
         .join('; ');
-      out.push(`${v.meta.code} ${v.meta.en} (${v.meta.domainEn}) — lagna ${sign(l)} [${rel}]; ${hs}. Planets: ${pl}`);
+      out.push(`${v.meta.code} ${v.meta.en}: lagna ${sign(l)} [${rel}]; ${hs}. ${pl}`);
     });
   return out;
 }
