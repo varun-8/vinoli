@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Image, LayoutAnimation, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Image, LayoutAnimation, Pressable, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { reloadAppAsync } from 'expo';
 import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { Href, useRouter } from 'expo-router';
-import { Bell, Bot, Calculator, Check, ChevronDown, ChevronLeft, ChevronRight, Info, MapPin, Palette, Users } from 'lucide-react-native';
+import { Bell, Bot, Calculator, DatabaseBackup, Check, ChevronDown, ChevronLeft, ChevronRight, Info, MapPin, Palette, Users } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
 import { Reveal, Segmented } from '../src/components/ui';
 import { AYANAMSA_OPTIONS } from '../src/services/ayanamsa';
 import { AiConfig, AiProvider, isAiEnabled, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/services/aiConfig';
+import { buildBackup, parseBackup, restoreBackup } from '../src/services/backup';
 import { requestShieldPermission, scheduleShieldAlerts, SHIELD_TIMES, useShieldSettings } from '../src/services/dailyShieldNotify';
 import { ensureResourcesInstalled, getResourceStatus, InstalledResourceState } from '../src/services/resources';
 
@@ -235,6 +238,123 @@ function ShieldSettings() {
   );
 }
 
+/** Export everything as text (share sheet or clipboard) and restore it later or on another phone. */
+function BackupSettings() {
+  const { theme, t } = useVinnoli();
+  const [text, setText] = useState('');
+  const [note, setNote] = useState<{ msg: string; bad?: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const make = async () => JSON.stringify(await buildBackup(), null, 1);
+
+  const doShare = async () => {
+    setNote(null);
+    try {
+      await Share.share({ message: await make(), title: 'Vinnoli backup' });
+    } catch {
+      setNote({ msg: t('பகிர முடியவில்லை.', 'Could not open the share sheet.'), bad: true });
+    }
+  };
+  const doCopy = async () => {
+    try {
+      await Clipboard.setStringAsync(await make());
+      setNote({ msg: t('காப்புப்பிரதி நகலெடுக்கப்பட்டது. பாதுகாப்பான இடத்தில் ஒட்டி வைக்கவும்.', 'Backup copied. Paste it somewhere safe (notes, email to yourself).') });
+    } catch {
+      setNote({ msg: t('நகலெடுக்க முடியவில்லை.', 'Could not copy.'), bad: true });
+    }
+  };
+  const doPaste = async () => {
+    try {
+      setText(await Clipboard.getStringAsync());
+      setNote(null);
+    } catch {
+      setNote({ msg: t('ஒட்ட முடியவில்லை.', 'Could not read the clipboard.'), bad: true });
+    }
+  };
+  const doRestore = () => {
+    const r = parseBackup(text);
+    if (!r.ok) {
+      const m: Record<string, [string, string]> = {
+        empty: ['முதலில் காப்புப்பிரதியை ஒட்டவும்.', 'Paste a backup first.'],
+        notjson: ['இது முழுமையான காப்புப்பிரதி இல்லை. முழு உரையையும் ஒட்டவும்.', 'This is not a complete backup. Paste the whole text.'],
+        notbackup: ['இது Vinnoli காப்புப்பிரதி அல்ல.', 'This is not a Vinnoli backup.'],
+        newer: ['இது புதிய பதிப்பின் காப்புப்பிரதி. செயலியை புதுப்பிக்கவும்.', 'This backup is from a newer app version. Update the app first.'],
+        nodata: ['காப்புப்பிரதியில் தரவு இல்லை.', 'The backup has no data.'],
+      };
+      setNote({ msg: t(m[r.reason][0], m[r.reason][1]), bad: true });
+      return;
+    }
+    Alert.alert(
+      t('மீட்டெடுக்கவா?', 'Restore this backup?'),
+      t(`${r.profiles} ஜாதகங்கள் உட்பட ${r.keys} உருப்படிகள் இந்தச் சாதனத்தில் உள்ளவற்றை மாற்றும். செயலி மறுதொடக்கம் ஆகும்.`, `${r.keys} items (${r.profiles} saved charts) will replace the matching data on this device. The app will restart.`),
+      [
+        { text: t('வேண்டாம்', 'Cancel'), style: 'cancel' },
+        {
+          text: t('மீட்டெடு', 'Restore'),
+          style: 'destructive',
+          onPress: async () => {
+            setBusy(true);
+            try {
+              await restoreBackup(r.backup);
+              setNote({ msg: t('மீட்டெடுக்கப்பட்டது. மறுதொடக்கம்…', 'Restored. Restarting…') });
+              setTimeout(() => {
+                reloadAppAsync().catch(() => setNote({ msg: t('மீட்டெடுக்கப்பட்டது. செயலியை மூடி மீண்டும் திறக்கவும்.', 'Restored. Close and reopen the app to see it.') }));
+              }, 700);
+            } catch {
+              setBusy(false);
+              setNote({ msg: t('மீட்டெடுக்க முடியவில்லை.', 'Restore failed. Nothing was changed if this appears.'), bad: true });
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const btn = (label: string, onPress: () => void, primary?: boolean) => (
+    <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" style={[styles.btn, { backgroundColor: primary ? theme.textPrimary : theme.bgSubtle, opacity: busy ? 0.5 : 1 }]}>
+      <Text style={[styles.btnText, { color: primary ? theme.bgCanvas : theme.textPrimary }]}>{label}</Text>
+    </Pressable>
+  );
+
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={{ gap: 8 }}>
+        <Text style={[styles.lineLabel, { color: theme.textPrimary }]}>{t('ஏற்றுமதி', 'Export')}</Text>
+        <Text style={[styles.hint, { color: theme.textMuted }]}>
+          {t('ஜாதகங்கள், அமைப்புகள், பொருத்த வரலாறு, வாழ்க்கை நிகழ்வுகள் அனைத்தும். AI key சேர்க்கப்படாது.', 'All saved charts, settings, porutham history and life events. Your AI key is never included.')}
+        </Text>
+        <View style={styles.btnRow}>
+          {btn(t('பகிர்', 'Share'), doShare, true)}
+          {btn(t('நகலெடு', 'Copy'), doCopy)}
+        </View>
+      </View>
+      <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.border }} />
+      <View style={{ gap: 8 }}>
+        <Text style={[styles.lineLabel, { color: theme.textPrimary }]}>{t('இறக்குமதி', 'Import')}</Text>
+        <Text style={[styles.hint, { color: theme.textMuted }]}>{t('நகலெடுத்த காப்புப்பிரதியை இங்கே ஒட்டவும்.', 'Paste a backup you copied or shared earlier.')}</Text>
+        <TextInput
+          value={text}
+          onChangeText={(v) => {
+            setText(v);
+            setNote(null);
+          }}
+          multiline
+          autoCorrect={false}
+          autoCapitalize="none"
+          placeholder={'{ "app": "vinnoli-backup", … }'}
+          placeholderTextColor={theme.textMuted}
+          style={[styles.input, { color: theme.textPrimary, borderColor: theme.border, backgroundColor: theme.bgSubtle, minHeight: 90, maxHeight: 160, paddingTop: 12, textAlignVertical: 'top', fontSize: 12 }]}
+        />
+        <View style={styles.btnRow}>
+          {btn(t('ஒட்டு', 'Paste'), doPaste)}
+          {btn(t('மீட்டெடு', 'Restore'), doRestore, true)}
+        </View>
+      </View>
+      {note ? <Text style={{ color: note.bad ? theme.rose : theme.green, fontSize: 12.5, fontWeight: '600', lineHeight: 18 }}>{note.msg}</Text> : null}
+    </View>
+  );
+}
+
 /** App settings: quiet, collapsible sections. */
 export default function SettingsScreen() {
   const { theme, t, lang, setLang, dark, toggleDark, location, openLocationPicker, activeInput, chart, savedProfiles, ayanamsa, setAyanamsa } = useVinnoli();
@@ -345,6 +465,10 @@ export default function SettingsScreen() {
 
           <Section icon={Bot} title={t('AI உதவியாளர்', 'AI assistant')} summary={isAiReady(config) ? PROVIDER_DEFAULTS[config.provider].label : config.testMode ? t('சோதனை', 'Test mode') : t('அமைக்கவில்லை', 'Not set')} open={openId === 'ai'} onToggle={() => toggle('ai')}>
             <AiSettings />
+          </Section>
+
+          <Section icon={DatabaseBackup} title={t('காப்புப்பிரதி', 'Backup')} summary={t('ஏற்றுமதி · இறக்குமதி', 'Export · Import')} open={openId === 'backup'} onToggle={() => toggle('backup')}>
+            <BackupSettings />
           </Section>
 
           <Section icon={Info} title={t('பற்றி', 'About')} summary={`v${Constants.expoConfig?.version ?? '1.0.0'}`} open={openId === 'about'} onToggle={() => toggle('about')}>
