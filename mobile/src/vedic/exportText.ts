@@ -32,6 +32,8 @@ export interface TopicSpec {
   vargas: string[];
   /** Concrete questions that must each get a direct answer. */
   ask: string[];
+  /** Classical indications the AI must apply for this area (what to read, and how). */
+  rules?: string[];
   /** The verdict scale used for this area. */
   verdict: string;
 }
@@ -57,10 +59,22 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['10th lord', 'Sun', 'Saturn', 'Amatyakaraka'],
     vargas: ['D1', 'D10'],
     ask: [
-      'Which kinds of work or fields suit me and which I should avoid; whether a job or my own work suits me better.',
-      'How my career will go: growth, stability, the position I can reach, and any risk of job loss, setbacks or trouble with bosses.',
-      'The years in the next 5 to 10 when my career will grow and the years when it will stall or suffer.',
-      'Cautious steps: what to do now and what to avoid to protect my career.',
+      'Which sectors and kinds of work suit me best, ranked (for example government or administration, engineering or technical, IT or software, finance or banking, medicine or healing, teaching, law, media or arts, trade, agriculture, defence or police). Name the top 3 sectors with the chart reason for each, and the 2 or 3 sectors I should avoid.',
+      'Job versus own business versus profession (doctor, lawyer, consultant): which suits me, and why. Also whether I do better in a private firm, a government post or abroad.',
+      'My working style and role: leader or team member, desk or field work, creative or analytical, and the kind of boss or workplace where I do well.',
+      'How my career will grow: the level or position I can reach, how steady it will be, and how far recognition and income will rise.',
+      'Risks: job loss, instability, setbacks, trouble with bosses or colleagues, and the years when they are most likely.',
+      'Year-by-year outlook for the next 5 to 10 years: the best years for a job change, promotion, new venture or relocation, and the years to stay put or avoid risk.',
+      'Future scope: which fields will give me the best growth and income over the next 10 years given my chart (not general market guesses), and what skills or qualifications to build now.',
+      'Cautious steps: what to do now and what to avoid to protect and grow my career.',
+    ],
+    rules: [
+      'Read the 10th house (sign, lord, occupants, aspects) as the main source of the kind of work; the 10th lord’s sign and house show the field and the direction of growth; the 6th house shows service and employment, the 7th shows business and partnership, the 11th shows gains and income, the 2nd shows earnings and savings.',
+      'Check the D10 chart: its 10th house, lord and occupants must confirm the Rasi conclusion before you rely on a sector.',
+      'Planet-to-field guide (use only for planets that are strong in the 10th house, the 10th lord, the Amatyakaraka, or planets in the 10th or aspecting it): Sun = government, administration, authority, politics, medicine, leadership; Moon = public dealing, hospitality, food, nursing, travel, liquids, caring work; Mars = engineering, police, defence, surgery, sports, real estate, machinery, construction; Mercury = IT, software, accounts, writing, trade, communication, analysis, teaching; Jupiter = teaching, law, finance, banking, advice, counselling, temples, education; Venus = arts, film, fashion, luxury, design, beauty, hospitality, vehicles, entertainment; Saturn = industry, labour, mining, oil, agriculture, real estate, law, long-term and systems work, service; Rahu = technology, foreign firms, research, aviation, unconventional or overseas work; Ketu = research, spirituality, occupations needing detachment, technical or healing specialities.',
+      'Rank the sectors by strength of evidence; state the 1 or 2 strongest clearly instead of listing every field.',
+      'Business versus job: a strong 7th and 11th with Mercury, Rahu or Saturn leans to business; a strong 6th, 10th and Saturn or Sun leans to a steady job. Say which is clearly stronger.',
+      'Name the dasha periods that raise career (the dasha lord linked to the 10th, 11th, 2nd or 6th houses) and those that disturb it (linked to the 8th or 12th, or to afflicted planets).',
     ],
     verdict: 'Rising / Steady / Struggling / Unstable',
   },
@@ -70,10 +84,17 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Mercury', 'Saturn', 'Rahu', '7th lord', '10th lord'],
     vargas: ['D1', 'D10'],
     ask: [
-      'Whether business or a salaried job is better for me. Answer directly.',
-      'Which kinds of business suit me and which do not; the risk of loss, cheating by partners or failure.',
-      'The best years to start or expand, and the years when I must avoid investing or starting.',
+      'Business or salaried job: which is better for me? Answer directly with the chart reason.',
+      'Which kinds of business suit me (trade, manufacturing, services, technology, food, real estate, consulting, import-export and so on); name the top 3, and the ones to avoid.',
+      'Whether I should work alone or with partners, and any risk of cheating, partner trouble or breach of trust.',
+      'The scale I can reach (small, medium, large), how steady the income will be, and the risk of loss or failure.',
+      'The best years to start or expand, and the years when I must not invest or start.',
+      'Future scope: how business will go over the next 5 to 10 years for me, and what to build first.',
       'Cautious steps before and during business.',
+    ],
+    rules: [
+      'The 7th house and 10th house with their lords show business; the 11th shows profit; the 3rd shows enterprise and initiative; Mercury is the natural karaka of trade; Saturn gives steady, scaled business; Rahu gives foreign, technological or unconventional business; Mars gives real estate, machinery and construction.',
+      'Check D10 for the confirmation. A running dasha of the 7th, 10th or 11th lord supports starting; a dasha of the 6th, 8th or 12th lord weakens it.',
     ],
     verdict: 'Business favoured / Job favoured / Neither strongly',
   },
@@ -83,10 +104,17 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['2nd lord', '11th lord', 'Jupiter', 'Venus', 'Saturn'],
     vargas: ['D1', 'D9'],
     ask: [
-      'How my money life will be: wealthy, comfortable, average or strained, and whether my income will be steady.',
-      'How I will earn and save; any tendency to debt, sudden loss, fraud or overspending, and in which years.',
-      'My best and worst years for money; when to save or invest and when to avoid it.',
+      'My money life overall (wealthy, comfortable, average or strained) and how steady the income will be.',
+      'Main sources of income (salary, business, property, investments, family, foreign, sudden gains) and which will dominate.',
+      'Savings and wealth building: how much I can save, the best ways (fixed assets, property, gold, markets, business), and the ones to avoid.',
+      'Debt, loans, sudden loss, fraud, speculation losses and overspending: tendencies and the years of risk.',
+      'My best and worst years for money in the next 5 to 10 years; when to save, invest, borrow or avoid it.',
+      'Future scope: when I can expect the biggest rise in wealth and what supports it.',
       'Cautious steps to protect my finances.',
+    ],
+    rules: [
+      'The 2nd house (savings) and 11th house (gains) with their lords are the core; the 5th and 9th are luck and past merit; the 6th shows debt and loans; the 8th shows sudden gain or loss, inheritance; the 12th shows expenses and losses. Dhana yogas are links between the 2nd, 5th, 9th and 11th lords.',
+      'Jupiter, Venus and the 11th lord show growth; Saturn gives slow, steady build; Rahu gives sudden or unconventional gains and speculative risk. Judge each against its dignity and aspects.',
     ],
     verdict: 'Wealthy / Comfortable / Average / Strained',
   },
@@ -96,11 +124,21 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['7th lord', 'Venus', 'Jupiter (for a female native)', 'Mars (Sevvai dosham)', 'Darakaraka'],
     vargas: ['D1', 'D9'],
     ask: [
-      'Whether my marriage will be easy, delayed or obstructed; the likely age or year window for marriage and whether it may be late.',
-      'Any serious obstacle to marriage, how serious it is, and whether it has relief. Explain only the effect on my married life.',
-      'What my spouse is likely to be like (nature, background, direction), only where the chart supports it.',
-      'How my married life will be: harmony, strain, and any real risk of separation or a second marriage, with the years of strain.',
-      'Cautious steps before and after marriage.',
+      'Love or arranged marriage: which is more likely for me, and why. Say plainly if the chart shows a love marriage, an arranged marriage, or a love marriage that may be approved by family; mention a possible inter-caste, inter-religion or distant-place match only where the chart clearly supports it.',
+      'Whether my marriage will be easy, delayed or obstructed; the likely age or year window for marriage and the second-best window; whether it may be late.',
+      'Any serious obstacle to marriage (Sevvai dosham, Rahu–Ketu axis, Saturn, afflicted Venus or 7th house), how serious it is, whether it is cancelled or softened, and what relief exists.',
+      'My spouse: likely nature and temperament, appearance in general terms, education and work or field, family background, and the direction or place they may come from, only where the chart supports it.',
+      'How we will meet: through family, friends, work, a known person, or abroad, and the kind of relationship (calm, passionate, dominant, supportive).',
+      'How my married life will be: understanding, harmony, money and family support, and any real risk of strain, separation, delay in settling, or a second marriage, with the years of strain.',
+      'Relationship before marriage: whether there will be serious relationships, heartbreak or betrayal before marriage, and in which years.',
+      'Cautious steps before and after marriage, and the best period to marry.',
+    ],
+    rules: [
+      'Love versus arranged: love marriage is indicated when the 5th and 7th lords (or the 5th and 7th houses) are linked by conjunction, aspect or exchange, when Venus and Mars are linked, when Rahu or the 11th house touches the 5th or 7th, or when the Darakaraka links to the 5th. Arranged marriage is indicated when the 7th lord and Jupiter are strong and not linked to the 5th, with the 2nd and 4th houses supporting family. If both show, say it is a love marriage that families approve. If neither is clear, say so.',
+      'Timing of marriage: use the dasha and bhukti of the 7th lord, Venus, the Darakaraka, the 2nd lord or planets in the 7th; transit Jupiter over the 7th house, its lord or Venus supports the year. Saturn, Rahu or the 8th lord in the 7th delays. Give windows, not dates.',
+      'Spouse: read the 7th house sign, its lord and occupants and the Navamsa (D9) 7th house and Darakaraka for nature and field; the sign of the 7th lord and the Navamsa lagna hint at direction and background.',
+      'Married life: judge the strength of the 7th lord, Venus, the 2nd (family) and 4th (home) houses, and D9; list afflictions plainly (Mars, Saturn, Rahu or Ketu in or aspecting the 7th, 8th lord in the 7th, debilitated or combust Venus).',
+      'For a female native Jupiter is the karaka of the husband; for a male native Venus is the karaka of the wife.',
     ],
     verdict: 'Harmonious / Mixed / Delayed / Troubled',
   },
@@ -111,10 +149,14 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     vargas: ['D1', 'D7'],
     ask: [
       'Whether the chart supports children easily, with delay, with difficulty, or shows a tendency to denial. Say which, plainly.',
-      'The years most favourable for having a child, and the years to be careful.',
-      'How serious any obstacle to children is, and what relief exists. Advise seeing a doctor for medical concerns.',
-      'Anything about the number or nature of children, only where the chart supports it.',
+      'The most favourable years to have a child and the second-best window, and the years to be careful.',
+      'The likely number and order of children, and boy or girl tendency only if the chart clearly shows it; otherwise say it is not clear.',
+      'The nature of my children (temperament, studies, success) and how they will be with me, only where the chart supports it.',
+      'How serious any obstacle is, and what relief exists. Advise seeing a doctor for medical concerns.',
       'Cautious steps.',
+    ],
+    rules: [
+      'The 5th house, its lord, occupants and aspects, Jupiter (karaka) and the D7 chart judge children; the 9th, 2nd and 11th support. Saturn, Rahu, Ketu or the 6th, 8th or 12th lords in or aspecting the 5th delay or reduce. Timing comes from the dasha of the 5th lord, Jupiter, or planets in the 5th, with Jupiter transit over the 5th house or its lord.',
     ],
     verdict: 'Supportive / Delayed / Difficult / Denied-tendency',
   },
@@ -124,10 +166,15 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Sun (father)', 'Moon (mother)', '4th lord', '9th lord', 'Mars (siblings)'],
     vargas: ['D1', 'D12'],
     ask: [
-      'How my relationship with my father and mother will be, including strain, separation or health worries, and in which years.',
-      'How my siblings will be: support, rivalry or distance.',
-      'Whether family property, inheritance or family disputes are indicated.',
-      'The years of tension or loss in my family, and what I should do.',
+      'My father: relationship, health and support, and the years of strain or loss.',
+      'My mother: relationship, health and support, and the years of strain or loss.',
+      'My siblings: support, rivalry or distance, and their fortunes where the chart shows it.',
+      'Family property, inheritance or family disputes.',
+      'Whether family will be a strength or a burden for me, and the years of tension.',
+      'What I should do to keep family harmony.',
+    ],
+    rules: [
+      'Sun and the 9th house show the father; Moon and the 4th house show the mother; Mars and the 3rd house show siblings; the 2nd house shows family wealth and speech; D12 confirms parents.',
     ],
     verdict: 'Supportive / Mixed / Strained',
   },
@@ -138,10 +185,14 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     vargas: ['D1', 'D30'],
     ask: [
       'How my health will be overall (robust, average or delicate) and how strong my constitution is.',
-      'The health risks I may face: the body areas or kinds of problems most likely, and how serious they are (not a diagnosis).',
-      'The years or ages when I must focus on my health, and the risk of accidents or chronic or recurring problems in those years.',
-      'Cautious steps: food, habits, regular check-ups and things to avoid. Add a short medical disclaimer and tell me to see a doctor for any symptoms.',
+      'My body type and the areas of the body or the systems most likely to give trouble (digestion, heart, bones, nerves, skin, eyes, blood, mental stress and so on), with how serious each tendency is (not a diagnosis).',
+      'The years or ages when I must focus on health, and the risk of accidents or chronic or recurring problems in those years.',
+      'My mental and emotional health: stress, sleep, anxiety tendency and what helps.',
+      'Cautious steps: diet, exercise, routine, regular check-ups and things to avoid. Add a short medical disclaimer and tell me to see a doctor for any symptoms.',
       'One or two simple remedies.',
+    ],
+    rules: [
+      'The Lagna and its lord show vitality; the 6th house shows disease; the 8th shows chronic trouble and longevity tendencies; the 12th shows hospitalisation and loss; the Moon shows the mind; the Sun shows heart and bones; Mars shows blood, accidents and surgery; Saturn shows chronic, joints and nerves; Mercury shows nerves and skin; Jupiter shows liver and fat; Venus shows reproductive and kidney; Rahu shows unusual or hard-to-diagnose problems. Judge strength and affliction, not just placement.',
     ],
     verdict: 'Robust / Average / Delicate / High-risk periods',
   },
@@ -151,11 +202,16 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Mercury', 'Jupiter', '5th lord', '4th lord'],
     vargas: ['D1', 'D24'],
     ask: [
-      'Which subjects or streams suit me.',
-      'Any breaks, failures or obstacles in my studies, and in which years.',
-      'Whether higher education or a professional degree is supported.',
-      'Which years are good or bad for important exams.',
+      'Which subjects and streams suit me best (science, mathematics, engineering, medicine, commerce, law, arts, languages, technology), top 3 with the chart reason, and which to avoid.',
+      'My learning style and strengths (memory, logic, creativity, practical skills) and weaknesses.',
+      'Any breaks, failures or obstacles in studies, and in which years.',
+      'Whether higher education, a professional degree, research or study abroad is supported.',
+      'Which years are good or bad for important exams and admissions.',
+      'Future scope: which qualification will lead to the best career for me.',
       'Cautious steps and study habits.',
+    ],
+    rules: [
+      'The 4th house shows basic education, the 5th higher learning and intelligence, the 9th higher studies and foreign study, the 2nd shows speech and learning; Mercury and Jupiter are the karakas; D24 confirms the field. Match subjects to the strong planets (Mercury = maths, commerce, IT; Jupiter = law, teaching, finance; Mars = engineering, defence; Moon = nursing, arts; Venus = arts, design; Saturn = technical, research).',
     ],
     verdict: 'Excellent / Good / Average / Obstructed',
   },
@@ -165,10 +221,15 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['4th lord', 'Mars', 'Saturn', 'Venus (vehicles)'],
     vargas: ['D1', 'D4'],
     ask: [
-      'Whether I will own a house, land or a vehicle, and any delay or denial.',
-      'The risk of property disputes, loss or cheating.',
-      'The best years to buy, build or sell.',
-      'Whether I will live in my birthplace or move away; cautious steps.',
+      'Whether I will own a house, land or vehicle, and any delay or denial; what kind (flat, independent house, agricultural land, plot).',
+      'The best years to buy, build or sell, and the second-best window.',
+      'The risk of property disputes, loss, cheating or litigation.',
+      'Whether I will live in my birthplace or move away, and where my home life is likely to settle.',
+      'Vehicles: when and what the chart supports.',
+      'Cautious steps.',
+    ],
+    rules: [
+      'The 4th house and lord show house and land; Mars is the karaka of land; Venus of vehicles; Saturn of old or inherited property; the 11th shows gain from property; the 12th shows loss or foreign home; D4 confirms. Dashas of the 4th lord, Mars or the 11th lord support purchase.',
     ],
     verdict: 'Property well supported / Mixed / Difficult',
   },
@@ -178,10 +239,13 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Rahu', '12th lord', '9th lord', 'Saturn'],
     vargas: ['D1', 'D9'],
     ask: [
-      'Whether foreign travel, work or permanent settlement is indicated, and which of these.',
-      'In which years, and in which broad direction.',
-      'Whether it will bring gain or loss and loneliness.',
-      'Whether I am better off staying in India; cautious steps.',
+      'Whether foreign travel, work, study or permanent settlement is indicated, and which of these.',
+      'In which years, and the likely direction or region.',
+      'Whether it will bring gain, status or loneliness and difficulty.',
+      'Whether I am better off staying in India or going abroad; cautious steps.',
+    ],
+    rules: [
+      'The 12th house, 9th house, 3rd house and 7th house, Rahu and Saturn show foreign links; movable signs and the 4th house show attachment to home; dashas of the 12th lord, 9th lord, Rahu or Saturn give the window.',
     ],
     verdict: 'Settlement likely / Travel only / Not indicated',
   },
@@ -191,9 +255,9 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['6th lord', 'Mars', 'Saturn', 'Rahu', 'Ketu'],
     vargas: ['D1', 'D30'],
     ask: [
-      'Whether I am prone to court cases, cheating, betrayal, hidden enemies or accidents, and which kinds.',
-      'Whether I would win or lose in a dispute.',
-      'The dangerous years (arrests, theft, accidents, fire, vehicles).',
+      'Whether I am prone to court cases, cheating, betrayal, hidden enemies, theft or accidents, and which kinds.',
+      'Whether I would win or lose in a dispute, and the best way to handle one.',
+      'The dangerous years (arrests, theft, accidents, fire, vehicles, debt recovery).',
       'Protective steps.',
     ],
     verdict: 'Protected / Moderate risk / High risk',
@@ -204,8 +268,8 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Jupiter', 'Ketu', 'Atmakaraka', 'Moon'],
     vargas: ['D1', 'D9', 'D20'],
     ask: [
-      'My spiritual temperament and the likely path (devotion, knowledge or service).',
-      'Which deity or kind of worship suits me in the Tamil tradition.',
+      'My spiritual temperament and the likely path (devotion, knowledge, service, meditation).',
+      'Which deity or kind of worship suits me in the Tamil tradition, with the chart reason.',
       'The years that favour inner growth, pilgrimage or withdrawal.',
       'The life lessons I am here to learn, and practices to follow.',
     ],
@@ -217,7 +281,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     planets: ['Mahadasha lord', 'Bhukti lord', 'Saturn', 'Jupiter', 'Rahu', 'Ketu'],
     vargas: ['D1', 'D9'],
     ask: [
-      'Year by year for the next 5 years: the main events and themes in my life.',
+      'Year by year for the next 5 years: the main events and themes in career, money, family, health and relationships.',
       'My best and worst months or periods, with the reason in plain life terms.',
       'The major turning points and the year ranges in which they fall.',
       'What to do and what to avoid in each year.',
@@ -277,6 +341,7 @@ export function topicPrompt(id: AiFocus): string {
     `Examine: houses ${s.houses.join(', ')} (sign, lord, occupants, aspects, lord's placement and dignity); ${s.planets.join(', ')}; charts ${s.vargas.join(', ')}.`,
     'Answer each of these directly:',
     ...s.ask.map((q, i) => `  ${i + 1}. ${q}`),
+    ...(s.rules?.length ? ['Apply these indications:', ...s.rules.map((r) => `  - ${r}`)] : []),
     `Finish with a one-line verdict (${s.verdict}) and a confidence level (strong / moderate / weak) with the single most important chart reason.`,
   ].join('\n');
 }
@@ -481,6 +546,11 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
     const s = TOPIC_SPECS[f];
     if (focuses.length > 1) L.push(`### ${i + 1}. ${s.title}`);
     s.ask.forEach((q, j) => L.push(`${j + 1}. ${q}`));
+    if (s.rules?.length) {
+      L.push('', 'HOW TO JUDGE THIS (apply these indications; show the result in plain words, not the technique):');
+      s.rules.forEach((r) => L.push(`- ${r}`));
+      L.push('');
+    }
     L.push(`Verdict scale: ${s.verdict}.`);
   });
   if (opts.question?.trim()) L.push('', `Also answer this specific question: ${opts.question.trim()}`);
