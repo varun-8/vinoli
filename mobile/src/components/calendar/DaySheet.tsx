@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Compass,
   Moon,
+  Share2,
   Sparkles,
   SunMedium,
   Sunrise,
@@ -21,6 +22,7 @@ import { DayData, VratamType } from './meta';
 import { CalIcon, CalIconName, ICON, VRATAM_ICON } from './CalIcon';
 import { SHUBHA_ACTIVITIES, useRatingMeta } from './ShubhaMuhurtham';
 import { findMuhurthamDays, MUHURTHAM_RULES } from '../../vedic/muhurtham';
+import { dayShareText } from '../../vedic/shareToday';
 
 function SheetCard({ icon, tone, title, children }: { icon: CalIconName; tone?: string; title: string; children: React.ReactNode }) {
   const { theme } = useVinnoli();
@@ -196,6 +198,23 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
                   <ChevronRight size={20} color="#FFF" />
                 </Pressable>
                 <View style={{ flex: 1 }} />
+                <Pressable
+                  onPress={() =>
+                    Share.share({
+                      message: dayShareText(p, extras, {
+                        lang,
+                        place: location.label,
+                        special: meta ? (lang === 'ta' ? meta.nameTa : meta.nameEn) : holidays[0] ? (lang === 'ta' ? holidays[0].nameTa ?? holidays[0].name : holidays[0].name) : undefined,
+                      }),
+                    }).catch(() => {})
+                  }
+                  hitSlop={10}
+                  style={styles.headBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('இந்த நாளைப் பகிர்', 'Share this day')}
+                >
+                  <Share2 size={18} color="#FFF" />
+                </Pressable>
                 <Pressable onPress={close} hitSlop={14} style={styles.headBtn} accessibilityRole="button" accessibilityLabel={t('மூடு', 'Close')}>
                   <X size={20} color="#FFF" />
                 </Pressable>

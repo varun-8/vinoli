@@ -9,6 +9,7 @@ import { useVinnoli } from '../../src/context/AppContext';
 import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
 import { computeLiveTransits } from '../../src/vedic/chart';
 import { DayDial, DialStatus } from '../../src/components/almanac/DayDial';
+import { describeNow } from '../../src/vedic/nowStatus';
 import { CalendarSwitch } from '../../src/components/calendar/CalendarSwitch';
 import { Card, PressScale, Reveal, ScreenTitle, SectionLabel, Segmented } from '../../src/components/ui';
 
@@ -54,6 +55,14 @@ export default function PanchangamScreen() {
     () => computePanchangam(dateStr, location.lat, location.lng, location.timezone),
     [location.lat, location.lng, location.timezone, dateStr]
   );
+
+  // Yesterday's panchangam: before sunrise the night Gowri slots still follow it.
+  const prevDay = useMemo(() => {
+    const d = new Date(dateStr + 'T12:00:00');
+    d.setDate(d.getDate() - 1);
+    const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return dayOffset === 0 ? computePanchangam(ds, location.lat, location.lng, location.timezone) : undefined;
+  }, [dateStr, dayOffset, location.lat, location.lng, location.timezone]);
 
   const transits = useMemo(() => {
     const d = new Date();
@@ -199,6 +208,7 @@ export default function PanchangamScreen() {
                 <DayDial
                   key={dateStr}
                   p={panchangam}
+                  prev={prevDay}
                   live={dayOffset === 0}
                   centerTop={`${L(tamilExtras.tamilMonthTa, tamilExtras.tamilMonthEn)} ${tamilExtras.tamilDay}`}
                   centerBottom={L(panchangam.tithi.ta, panchangam.tithi.en)}
@@ -212,9 +222,14 @@ export default function PanchangamScreen() {
                     ]}
                   >
                     <View style={[styles.statusDot, { backgroundColor: dialStatus.tone === 'good' ? theme.green : dialStatus.tone === 'avoid' ? theme.rose : theme.textMuted }]} />
-                    <Text style={[styles.statusText, { color: theme.textPrimary }]}>
-                      {t('இப்போது', 'Now')} · {L(dialStatus.ta, dialStatus.en)}
-                    </Text>
+                    <View style={{ flex: 1, gap: 1 }}>
+                      <Text style={[styles.statusText, { color: theme.textPrimary }]}>
+                        {t('இப்போது', 'Now')} · {describeNow(dialStatus, lang).main}
+                      </Text>
+                      {describeNow(dialStatus, lang).next ? (
+                        <Text style={[styles.statusNext, { color: theme.textMuted }]}>{describeNow(dialStatus, lang).next}</Text>
+                      ) : null}
+                    </View>
                   </View>
                 ) : null}
               </Card>
@@ -445,7 +460,8 @@ const styles = StyleSheet.create({
   dialSub: { fontSize: 11.5, fontWeight: '700' },
   statusBar: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 },
   statusDot: { width: 9, height: 9, borderRadius: 5 },
-  statusText: { fontSize: 13, fontWeight: '700', flex: 1, lineHeight: 18 },
+  statusText: { fontSize: 13, fontWeight: '700', lineHeight: 18 },
+  statusNext: { fontSize: 11.5, fontWeight: '600', lineHeight: 16 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
   gridCell: { width: '48.5%' },
   limbCard: { padding: 14, gap: 6, minHeight: 138 },

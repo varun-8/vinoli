@@ -5,16 +5,7 @@ import { Moon, Sun } from 'lucide-react-native';
 import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
 import type { PanchangamResult } from '../../vedic/panchangam';
-
-/** "06:30 pm" / "6:30 PM" -> 18.5 (hours since midnight). */
-function toHours(s: string): number {
-  const m = /(\d{1,2}):(\d{2})\s*([ap]m)?/i.exec(s);
-  if (!m) return 0;
-  let h = Number(m[1]) % 12;
-  if (/p/i.test(m[3] ?? '')) h += 12;
-  else if (!m[3]) h = Number(m[1]);
-  return h + Number(m[2]) / 60;
-}
+import { NowStatus, nowHoursIn as nowHours, nowStatus, toHours } from '../../vedic/nowStatus';
 
 const SIZE = 280;
 const C = SIZE / 2;
@@ -33,25 +24,10 @@ function arc(r: number, h1: number, h2: number): string {
   return `M ${s.x} ${s.y} A ${r} ${r} 0 ${a2 - a1 > 180 ? 1 : 0} 1 ${e.x} ${e.y}`;
 }
 
-function nowHours(tz: string): number {
-  try {
-    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
-    const [h, m] = parts.split(':').map(Number);
-    return (h % 24) + m / 60;
-  } catch {
-    const d = new Date();
-    return d.getHours() + d.getMinutes() / 60;
-  }
-}
-
-export interface DialStatus {
-  tone: 'good' | 'avoid' | 'neutral';
-  ta: string;
-  en: string;
-}
+export type DialStatus = NowStatus;
 
 /** A 24-hour ring: day/night, inauspicious bands outside, good windows inside, and a live "now" marker. */
-export function DayDial({ p, live, centerTop, centerBottom, onStatus }: { p: PanchangamResult; live: boolean; centerTop: string; centerBottom: string; onStatus?: (s: DialStatus | null) => void }) {
+export function DayDial({ p, prev, live, centerTop, centerBottom, onStatus }: { p: PanchangamResult; prev?: PanchangamResult; live: boolean; centerTop: string; centerBottom: string; onStatus?: (s: DialStatus | null) => void }) {
   const { theme, t } = useVinnoli();
   const [now, setNow] = useState(() => nowHours(p.timezone));
   useEffect(() => {
@@ -79,15 +55,7 @@ export function DayDial({ p, live, centerTop, centerBottom, onStatus }: { p: Pan
     [p, theme.gold, theme.green]
   );
 
-  const inside = (h: number, a: number, b: number) => (a <= b ? h >= a && h < b : h >= a || h < b);
-  const status: DialStatus | null = useMemo(() => {
-    if (!live) return null;
-    const bad = avoid.find((w) => inside(now, w.a, w.b));
-    if (bad) return { tone: 'avoid', ta: `${bad.ta} நடக்கிறது — புதிய தொடக்கம் தவிர்க்கவும்`, en: `${bad.en} is running — avoid new starts` };
-    const ok = good.find((w) => inside(now, w.a, w.b));
-    if (ok) return { tone: 'good', ta: `${ok.ta} — நல்ல நேரம்`, en: `${ok.en} — a good time` };
-    return { tone: 'neutral', ta: 'இப்போது சாதாரண நேரம்', en: 'An ordinary time right now' };
-  }, [live, now, avoid, good]);
+  const status: DialStatus | null = useMemo(() => (live ? nowStatus(p, now, prev) : null), [live, now, p, prev]);
   useEffect(() => {
     onStatus?.(status);
   }, [status, onStatus]);

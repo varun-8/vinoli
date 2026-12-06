@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -14,7 +14,9 @@ import {
   MapPin,
   Navigation,
   Settings,
+  Share2,
   Sparkles,
+  WandSparkles,
 } from 'lucide-react-native';
 import { RELATION_LABELS, SavedProfile, TileKey, useVinnoli } from '../../src/context/AppContext';
 import { castBirthChart } from '../../src/vedic/chart';
@@ -25,6 +27,10 @@ import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panch
 import { computeTamilFestivals } from '../../src/vedic/dayDetails';
 import { moonPhaseEmoji, VRATAM_EMOJI, VRATAM_META, VratamType } from '../../src/components/calendar/meta';
 import { useToday } from '../../src/components/calendar/useToday';
+import { useNowHours } from '../../src/components/almanac/useNowHours';
+import { isAiEnabled, useAiConfig } from '../../src/services/aiConfig';
+import { describeNow, nowStatus } from '../../src/vedic/nowStatus';
+import { dayShareText } from '../../src/vedic/shareToday';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -49,6 +55,8 @@ const QUICK: Tile[] = [
   { ta: 'பலகை', en: 'Palagai', icon: Compass, route: '/canvas', tone: 'sky', subTa: 'வரைபலகை', subEn: 'Chart board' },
   { ta: 'குறிப்புகள்', en: 'Notes', icon: NotebookText, route: '/notes', tone: 'red', subTa: 'தசை குறிப்பு', subEn: 'Dasha notes' },
   { ta: 'திசைகாட்டி', en: 'Compass', icon: Navigation, route: '/compass', tone: 'violet', subTa: 'திசை · வாஸ்து', subEn: 'Direction · Vastu' },
+  // Opens the in-app AI astrologer when a key is set, otherwise the copy-prompt builder (see the route override below).
+  { ta: 'AI ஜோதிடர்', en: 'AI reading', icon: WandSparkles, route: '/ai-prompt', tone: 'cyan', subTa: 'கேள்வி கேளுங்கள்', subEn: 'Ask your chart' },
 ];
 
 export default function HomeScreen() {
@@ -70,7 +78,11 @@ export default function HomeScreen() {
       const p = computePanchangam(todayStr, location.lat, location.lng, location.timezone);
       const x = getTamilCalendarExtras(todayStr, location.lat, location.lng, location.timezone);
       const festival = computeTamilFestivals(todayStr, location.lat, location.lng, location.timezone, x)[0];
-      return { p, x, festival };
+      // Yesterday's panchangam: before sunrise the night Gowri slots still follow it.
+      const y = new Date(todayStr + 'T12:00:00');
+      y.setDate(y.getDate() - 1);
+      const prev = computePanchangam(`${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`, location.lat, location.lng, location.timezone);
+      return { p, x, festival, prev };
     } catch {
       return null;
     }
@@ -89,6 +101,13 @@ export default function HomeScreen() {
         ? `🪔 ${lang === 'ta' ? today.festival.ta : today.festival.en}`
         : ''
     : '';
+
+  const { config: aiConfig } = useAiConfig();
+  const aiRoute = isAiEnabled(aiConfig) ? '/ai-chat' : '/ai-prompt';
+  const nowH = useNowHours(location.timezone);
+  const nowSt = today ? nowStatus(today.p, nowH, today.prev) : null;
+  const now = nowSt ? describeNow(nowSt, lang) : null;
+  const nowTone = nowSt?.tone ?? 'neutral';
 
   const greeting = (() => {
     const h = new Date().getHours();
@@ -164,6 +183,15 @@ export default function HomeScreen() {
                 <View style={styles.todayHead}>
                   <Text style={styles.todayCap}>{t('இன்று', 'TODAY')} · {lang === 'ta' ? today.p.vara.ta : today.p.vara.en}</Text>
                   <View style={{ flex: 1 }} />
+                  <Pressable
+                    onPress={() => Share.share({ message: dayShareText(today.p, today.x, { lang, place: location.label, special: special || undefined }) }).catch(() => {})}
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('இன்றைய பஞ்சாங்கத்தைப் பகிர்', "Share today's panchangam")}
+                    style={styles.shareBtn}
+                  >
+                    <Share2 size={14} color="#FFF" strokeWidth={2.4} />
+                  </Pressable>
                   <ChevronRight size={16} color="rgba(255,255,255,0.8)" />
                 </View>
                 <View style={styles.todayDateRow}>
@@ -195,10 +223,29 @@ export default function HomeScreen() {
                     </View>
                   ))}
                 </View>
+                {now ? (
+                  <View style={styles.nowPill}>
+                    <View style={[styles.nowDot, { backgroundColor: nowTone === 'good' ? '#4ADE80' : nowTone === 'avoid' ? '#FB7185' : 'rgba(255,255,255,0.6)' }]} />
+                    <View style={{ flex: 1, gap: 1 }}>
+                      <Text style={styles.todayVal} numberOfLines={1}>
+                        {t('இப்போது', 'Now')} · {now.main}
+                      </Text>
+                      {now.next ? (
+                        <Text style={styles.todayKey} numberOfLines={1}>
+                          {now.next}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </View>
+                ) : null}
                 <View style={styles.todayRow}>
                   <View style={styles.todayPill}>
                     <Text style={styles.todayKey}>🔴 {t('ராகு காலம்', 'Rahu Kalam')}</Text>
                     <Text style={styles.todayVal}>{today.p.rahuKalam.start} – {today.p.rahuKalam.end}</Text>
+                  </View>
+                  <View style={styles.todayPill}>
+                    <Text style={styles.todayKey}>🟠 {t('எமகண்டம்', 'Yamagandam')}</Text>
+                    <Text style={styles.todayVal}>{today.p.yamagandam.start} – {today.p.yamagandam.end}</Text>
                   </View>
                 </View>
               </LinearGradient>
@@ -247,7 +294,7 @@ export default function HomeScreen() {
           <View style={[styles.grid, { columnGap: gap, rowGap: gap }]} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
             {QUICK.map((tile, i) => (
               <Reveal key={tile.en} delay={180 + i * 45} distance={12} duration={320}>
-                <PressScale onPress={() => router.push(tile.route as Href)} scaleTo={0.94} accessibilityRole="button" accessibilityLabel={t(tile.ta, tile.en)}>
+                <PressScale onPress={() => router.push((tile.route === '/ai-prompt' ? aiRoute : tile.route) as Href)} scaleTo={0.94} accessibilityRole="button" accessibilityLabel={t(tile.ta, tile.en)}>
                   <View style={[styles.quick, { width: tileW, backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
                     <LinearGradient colors={theme.tiles[tile.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.quickIcon}>
                       <tile.icon size={22} color="#FFF" strokeWidth={2.2} />
@@ -383,6 +430,7 @@ const styles = StyleSheet.create({
   circleBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   today: { borderRadius: 26, padding: 16, gap: 10, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,211,110,0.3)' },
   todayHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  shareBtn: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   todayDateRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   todayDay: { color: '#FFF', fontSize: 52, fontWeight: '800', letterSpacing: -2, lineHeight: 56 },
   todayMonth: { color: '#FFF', fontSize: 15, fontWeight: '800' },
@@ -394,6 +442,8 @@ const styles = StyleSheet.create({
     todayGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   todayCell: { width: '48.5%', backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 11, gap: 2 },
   todayRow: { flexDirection: 'row', gap: 8 },
+  nowPill: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 },
+  nowDot: { width: 9, height: 9, borderRadius: 5 },
   todayPill: { flex: 1, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 11, gap: 2 },
   todayKey: { color: 'rgba(255,255,255,0.7)', fontSize: 10.5, fontWeight: '700' },
   todayVal: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
