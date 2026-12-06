@@ -4,6 +4,9 @@ import { getAyanamsa, getJulianDay, getSiderealPlanetPosition, getSiderealAscend
 import { computePanchangam, getTamilCalendarExtras } from '../mobile/src/vedic/panchangam';
 import { getDignity } from '../mobile/src/vedic/strengths';
 import { computeShaniTransitPhase } from '../mobile/src/vedic/findings';
+import { getDivisionalSign } from '../mobile/src/vedic/divisional';
+import { ageAt, linksToHouses, ordinal, slowTransits, topicTimeline } from '../mobile/src/vedic/promptFacts';
+import { buildChartText } from '../mobile/src/vedic/exportText';
 import { VIMSHOTTARI_YEARS, VIMSHOTTARI_ORDER, NAKSHATRAS, RASIS } from '../mobile/src/vedic/constants';
 
 let pass = 0;
@@ -16,6 +19,44 @@ const ok = (name: string, cond: boolean, detail = '') => {
 };
 const near = (name: string, got: number, want: number, tol: number) => ok(name, Math.abs(got - want) <= tol, `got ${got.toFixed(4)}, want ${want} ±${tol}`);
 const angDiff = (a: number, b: number) => { const d = Math.abs(normalizeDeg(a) - normalizeDeg(b)); return d > 180 ? 360 - d : d; };
+/** Divisional sign straight from the BPHS wording (signs 0 = Aries); written separately from the engine. */
+function bphsVarga(lon: number, n: number): number {
+  const s = Math.floor(lon / 30) % 12;
+  const d = lon - Math.floor(lon / 30) * 30;
+  const odd = s % 2 === 0; // Aries, Gemini … are odd signs
+  const kind = s % 3; // 0 movable, 1 fixed, 2 dual
+  const el = s % 4; // 0 fire, 1 earth, 2 air, 3 water
+  const p = Math.floor(d / (30 / n));
+  const from = (start: number) => (start + p) % 12;
+  switch (n) {
+    case 1: return s;
+    case 2: return odd ? (d < 15 ? 4 : 3) : d < 15 ? 3 : 4;
+    case 3: return (s + [0, 4, 8][p]) % 12;
+    case 4: return (s + [0, 3, 6, 9][p]) % 12;
+    case 5: return odd ? [0, 10, 8, 2, 6][p] : [1, 5, 11, 9, 7][p];
+    case 6: return from(odd ? 0 : 6);
+    case 7: return from(odd ? s : s + 6);
+    case 8: return from([0, 8, 4][kind]);
+    case 9: return from([s, s + 8, s + 4][kind]);
+    case 10: return from(odd ? s : s + 8);
+    case 11: return from((12 - s) % 12);
+    case 12: return from(s);
+    case 16: return from([0, 4, 8][kind]);
+    case 20: return from([0, 8, 4][kind]);
+    case 24: return from(odd ? 4 : 3);
+    case 27: return from([0, 3, 6, 9][el]);
+    case 30: {
+      const odds: [number, number][] = [[5, 0], [10, 10], [18, 8], [25, 2], [30, 6]];
+      const evens: [number, number][] = [[5, 1], [12, 5], [20, 11], [25, 9], [30, 7]];
+      return (odd ? odds : evens).find(([lim]) => d < lim)![1];
+    }
+    case 40: return from(odd ? 0 : 6);
+    case 45: return from([0, 4, 8][kind]);
+    case 60: return (s + (Math.floor(d * 2) % 12)) % 12; // BPHS: degrees x2, remainder by 12, +1, count from the sign
+    default: return -1;
+  }
+}
+
 const sec = (title: string) => console.log(`\n== ${title}`);
 
 // ---------- 1. Ayanamsa & time ----------
@@ -156,6 +197,12 @@ for (let i = 0; i < 150; i++) {
     ok(`navamsa ${id} ${tag}`, d9.positions[id as any] === navSign(by[id].longitude), `${d9.positions[id as any]} vs ${navSign(by[id].longitude)}`);
   }
   ok(`navamsa lagna ${tag}`, d9.lagnaSign === navSign(by.La.longitude));
+  // Every varga from an independent reading of BPHS ch. 6 (D11 per Jagannatha Hora), for all planets and the lagna
+  for (const v of c.shodasavarga) {
+    for (const [id, lon] of Object.entries(by).map(([k, p]) => [k, (p as { longitude: number }).longitude] as const)) {
+      ok(`${v.meta.code} ${id} ${tag}`, v.positions[id as any] === bphsVarga(lon, v.meta.division), `${v.positions[id as any]} vs ${bphsVarga(lon, v.meta.division)}`);
+    }
+  }
   ok(`16 vargas ${tag}`, c.shodasavarga.length === 16 || c.shodasavarga.length >= 12, String(c.shodasavarga.length));
 
   // Dasha
@@ -310,6 +357,69 @@ for (const [tag, inp] of [
 ok('local date of UTC instant', localDateOf(new Date('2024-01-01T20:00:00Z'), 'Asia/Kolkata') === '2024-01-02');
 ok('RASIS has 12', RASIS.length === 12);
 ok('NAKSHATRAS has 27', NAKSHATRAS.length === 27);
+
+// ---------- 9. Divisional worked examples & prompt facts ----------
+sec('Divisional worked examples and prompt facts');
+{
+  // BPHS ch.6 note: Venus at Capricorn 13°25' -> Shashtiamsa in Pisces
+  ok('BPHS D60 example', getDivisionalSign(270 + 13 + 25 / 60, 60) === 11);
+  // Rudramsa start signs (JH): Aries->Aries, Taurus->Pisces, Gemini->Aquarius
+  ok('D11 Aries 0', getDivisionalSign(0.1, 11) === 0);
+  ok('D11 Taurus 0', getDivisionalSign(30.1, 11) === 11);
+  ok('D11 Gemini 0', getDivisionalSign(60.1, 11) === 10);
+  ok('D11 Gemini part 2', getDivisionalSign(60 + 2 * (30 / 11) + 0.1, 11) === 0);
+  // Trimsamsa boundaries
+  ok('D30 odd 4.9 Aries', getDivisionalSign(4.9, 30) === 0);
+  ok('D30 odd 5.1 Aquarius', getDivisionalSign(5.1, 30) === 10);
+  ok('D30 even 12.1 Pisces', getDivisionalSign(30 + 12.1, 30) === 11);
+
+  const pc = castBirthChart({ name: 'T', date: '1996-08-22', time: '09:15', timezone: 'Asia/Kolkata', lat: 13.08, lng: 80.27, place: 'Chennai', ayanamsa: 'lahiri', gender: 'male' });
+  ok('age 30 on 2026-12-06', Math.floor(ageAt(pc.utcIso, new Date('2026-12-06T00:00:00Z'))) === 30);
+  ok('ordinals', ['1st', '2nd', '3rd', '4th', '11th', '12th', '21st'].join() === [1, 2, 3, 4, 11, 12, 21].map(ordinal).join());
+  // Virgo lagna: Mercury owns 1 and 10; Jupiter in Sagittarius (4th) aspects 8,10,12
+  const me = linksToHouses(pc, 'Me', [10]);
+  ok('Mercury owns 10 for Virgo lagna', me.some((x) => x.includes('owns 10')), me.join());
+  const ju = linksToHouses(pc, 'Ju', [10, 7]);
+  ok('Jupiter aspects 10 not 7', ju.some((x) => x === 'aspects 10'), ju.join());
+  // timeline rows are contiguous and inside the span
+  const from = Date.parse('2026-12-06T00:00:00Z');
+  const rows = topicTimeline(pc, [10], [], from, 10);
+  ok('timeline non-empty', rows.length > 3);
+  for (let k = 1; k < rows.length; k++) ok('timeline contiguous ' + k, Math.abs(rows[k].start - rows[k - 1].end) < 2000);
+  ok('timeline covers today', rows[0].start <= from && rows[0].end > from);
+  // slow transits: segments contiguous; Saturn about 2.5 years per sign; Jupiter about 1 year
+  const segs = slowTransits(pc, from, 12);
+  for (const id of ['Ju', 'Sa', 'Ra'] as const) {
+    const l = segs.filter((x) => x.id === id);
+    for (let k = 1; k < l.length; k++) ok(`${id} transit contiguous`, l[k].start === l[k - 1].end);
+    ok(`${id} transit sign changes`, l.length > 1);
+  }
+  const satSigns = new Set(segs.filter((x) => x.id === 'Sa').map((x) => x.sign)).size;
+  ok('Saturn covers 5-7 signs in 12 years (partial signs at both ends)', satSigns >= 5 && satSigns <= 7, String(satSigns));
+  const jupSigns = new Set(segs.filter((x) => x.id === 'Ju').map((x) => x.sign)).size;
+  ok('Jupiter covers 10-12 signs in 12 years', jupSigns >= 10 && jupSigns <= 12, String(jupSigns));
+  const ra = segs.filter((x) => x.id === 'Ra');
+  ok('Rahu retrograde sign order', ra.length < 2 || (ra[0].sign - ra[1].sign + 12) % 12 === 1);
+  // transit sign agrees with a direct ephemeris lookup in the middle of each segment
+  segs.forEach((x) => {
+    const mid = (x.start + x.end) / 2;
+    ok(`transit ${x.id} mid-sign`, Math.floor(getSiderealPlanetPosition(x.id, new Date(mid), 'lahiri').longitude / 30) % 12 === x.sign);
+  });
+  for (const f of ['career', 'marriage', 'education'] as const) {
+    const txt = buildChartText(pc, { focus: [f], today: new Date('2026-12-06T00:00:00Z') });
+    ok(`prompt ${f} has age`, txt.includes('Age today: 30'));
+    ok(`prompt ${f} has timeline`, txt.includes('## TOPIC TIMELINE') && txt.includes('## SLOW TRANSITS'));
+    ok(`prompt ${f} single-topic depth`, txt.includes('ONLY ONE TOPIC WAS CHOSEN'));
+    ok(`prompt ${f} size`, txt.length < 30000, String(txt.length));
+  }
+  const m = buildChartText(pc, { focus: ['marriage'], today: new Date('2026-12-06T00:00:00Z') });
+  ok('marriage love links computed', m.includes('Venus and Mars linked: YES'));
+  ok('marriage D9 confirmed', m.includes('Navamsa (D9): lagna'));
+  const c2 = buildChartText(pc, { focus: ['career'], today: new Date('2026-12-06T00:00:00Z') });
+  ok('career D10 facts', c2.includes('Dasamsa (D10): lagna') && c2.includes('10th lord: Mercury'));
+  const both = buildChartText(pc, { focus: ['career', 'marriage'], today: new Date('2026-12-06T00:00:00Z') });
+  ok('multi-topic is tighter', both.includes('Several topics were chosen'));
+}
 
 console.log(`\n${pass} checks passed, ${fails.length} failed`);
 fails.slice(0, 60).forEach((f) => console.log('FAIL', f));

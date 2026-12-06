@@ -1,9 +1,28 @@
 import { computeLiveTransits, FullChartResult } from './chart';
-import { RASIS } from './constants';
+import { PlanetId, RASIS } from './constants';
 import { localDateOf } from './ephemeris';
 import { computePanchangam, getTamilCalendarExtras } from './panchangam';
 import { evaluateSevvaiDosha } from './porutham';
 import { getRecommendedTemples } from './remedies';
+import { ageAt, ageGuidance, doubleTransit, lifeStage, slowTransits, timelineLines, topicFacts, topicTimeline, transitLines, vargaLagnaMargins, vargaLines } from './promptFacts';
+
+/** Houses whose lords drive the topic's timing, its natural karakas, and the houses checked for Jupiter+Saturn double transit. */
+const TOPIC_KEYS: Record<AiFocus, { houses: number[]; karakas: PlanetId[]; dt: number[] }> = {
+  general: { houses: [1, 9, 10], karakas: [], dt: [1, 10] },
+  career: { houses: [10, 6, 11, 2], karakas: ['Sa', 'Su', 'Me'], dt: [10] },
+  business: { houses: [7, 10, 11, 3], karakas: ['Me'], dt: [10, 7] },
+  finance: { houses: [2, 11, 5, 9], karakas: ['Ju'], dt: [2, 11] },
+  marriage: { houses: [7, 2, 5, 11], karakas: ['Ve'], dt: [7] },
+  children: { houses: [5, 9], karakas: ['Ju'], dt: [5] },
+  family: { houses: [4, 9, 3], karakas: ['Su', 'Mo'], dt: [4, 9] },
+  health: { houses: [1, 6, 8], karakas: ['Su', 'Mo'], dt: [] },
+  education: { houses: [4, 5, 2, 9], karakas: ['Me', 'Ju'], dt: [4, 5] },
+  property: { houses: [4, 11], karakas: ['Ma', 'Ve'], dt: [4] },
+  foreign: { houses: [12, 9, 3, 7], karakas: ['Ra'], dt: [12, 9] },
+  legal: { houses: [6, 8, 12], karakas: ['Ma', 'Sa'], dt: [] },
+  spiritual: { houses: [9, 12, 5], karakas: ['Ju', 'Ke'], dt: [9] },
+  timing: { houses: [1, 10, 7, 11], karakas: [], dt: [10, 7] },
+};
 
 export type AiFocus =
   | 'general'
@@ -57,7 +76,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     title: 'Career and profession',
     houses: [10, 6, 2, 11],
     planets: ['10th lord', 'Sun', 'Saturn', 'Amatyakaraka'],
-    vargas: ['D1', 'D10'],
+    vargas: ['D1', 'D10', 'D9'],
     ask: [
       'Which sectors and kinds of work suit me best, ranked (for example government or administration, engineering or technical, IT or software, finance or banking, medicine or healing, teaching, law, media or arts, trade, agriculture, defence or police). Name the top 3 sectors with the chart reason for each, and the 2 or 3 sectors I should avoid.',
       'Job versus own business versus profession (doctor, lawyer, consultant): which suits me, and why. Also whether I do better in a private firm, a government post or abroad.',
@@ -82,7 +101,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     title: 'Business versus job',
     houses: [7, 10, 11, 3],
     planets: ['Mercury', 'Saturn', 'Rahu', '7th lord', '10th lord'],
-    vargas: ['D1', 'D10'],
+    vargas: ['D1', 'D10', 'D9'],
     ask: [
       'Business or salaried job: which is better for me? Answer directly with the chart reason.',
       'Which kinds of business suit me (trade, manufacturing, services, technology, food, real estate, consulting, import-export and so on); name the top 3, and the ones to avoid.',
@@ -102,7 +121,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     title: 'Wealth, income, savings and debt',
     houses: [2, 11, 5, 9, 6, 8, 12],
     planets: ['2nd lord', '11th lord', 'Jupiter', 'Venus', 'Saturn'],
-    vargas: ['D1', 'D9'],
+    vargas: ['D1', 'D2', 'D9', 'D4'],
     ask: [
       'My money life overall (wealthy, comfortable, average or strained) and how steady the income will be.',
       'Main sources of income (salary, business, property, investments, family, foreign, sudden gains) and which will dominate.',
@@ -122,7 +141,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     title: 'Marriage and relationships',
     houses: [7, 2, 8, 12, 5],
     planets: ['7th lord', 'Venus', 'Jupiter (for a female native)', 'Mars (Sevvai dosham)', 'Darakaraka'],
-    vargas: ['D1', 'D9'],
+    vargas: ['D1', 'D9', 'D7'],
     ask: [
       'Love or arranged marriage: which is more likely for me, and why. Say plainly if the chart shows a love marriage, an arranged marriage, or a love marriage that may be approved by family; mention a possible inter-caste, inter-religion or distant-place match only where the chart clearly supports it.',
       'Whether my marriage will be easy, delayed or obstructed; the likely age or year window for marriage and the second-best window; whether it may be late.',
@@ -146,7 +165,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     title: 'Children and progeny',
     houses: [5, 9, 2, 11],
     planets: ['5th lord', 'Jupiter', 'Putrakaraka'],
-    vargas: ['D1', 'D7'],
+    vargas: ['D1', 'D7', 'D9'],
     ask: [
       'Whether the chart supports children easily, with delay, with difficulty, or shows a tendency to denial. Say which, plainly.',
       'The most favourable years to have a child and the second-best window, and the years to be careful.',
@@ -164,7 +183,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     title: 'Family, parents and siblings',
     houses: [4, 9, 3, 2, 8],
     planets: ['Sun (father)', 'Moon (mother)', '4th lord', '9th lord', 'Mars (siblings)'],
-    vargas: ['D1', 'D12'],
+    vargas: ['D1', 'D12', 'D3', 'D4'],
     ask: [
       'My father: relationship, health and support, and the years of strain or loss.',
       'My mother: relationship, health and support, and the years of strain or loss.',
@@ -182,7 +201,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     title: 'Health and vitality',
     houses: [1, 6, 8, 12],
     planets: ['Lagna lord', 'Moon', 'Sun', 'Saturn', 'Mars', 'any combust or debilitated planet'],
-    vargas: ['D1', 'D30'],
+    vargas: ['D1', 'D6', 'D8', 'D30'],
     ask: [
       'How my health will be overall (robust, average or delicate) and how strong my constitution is.',
       'My body type and the areas of the body or the systems most likely to give trouble (digestion, heart, bones, nerves, skin, eyes, blood, mental stress and so on), with how serious each tendency is (not a diagnosis).',
@@ -200,7 +219,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     title: 'Education and intellect',
     houses: [4, 5, 9, 2],
     planets: ['Mercury', 'Jupiter', '5th lord', '4th lord'],
-    vargas: ['D1', 'D24'],
+    vargas: ['D1', 'D24', 'D9', 'D4'],
     ask: [
       'Which subjects and streams suit me best (science, mathematics, engineering, medicine, commerce, law, arts, languages, technology), top 3 with the chart reason, and which to avoid.',
       'My learning style and strengths (memory, logic, creativity, practical skills) and weaknesses.',
@@ -219,7 +238,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     title: 'Property, home and vehicles',
     houses: [4, 11, 2, 12],
     planets: ['4th lord', 'Mars', 'Saturn', 'Venus (vehicles)'],
-    vargas: ['D1', 'D4'],
+    vargas: ['D1', 'D4', 'D16'],
     ask: [
       'Whether I will own a house, land or vehicle, and any delay or denial; what kind (flat, independent house, agricultural land, plot).',
       'The best years to buy, build or sell, and the second-best window.',
@@ -237,7 +256,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     title: 'Foreign travel and settlement',
     houses: [3, 9, 12, 4, 7],
     planets: ['Rahu', '12th lord', '9th lord', 'Saturn'],
-    vargas: ['D1', 'D9'],
+    vargas: ['D1', 'D9', 'D4', 'D12'],
     ask: [
       'Whether foreign travel, work, study or permanent settlement is indicated, and which of these.',
       'In which years, and the likely direction or region.',
@@ -253,7 +272,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     title: 'Enemies, disputes, legal matters, accidents and debts',
     houses: [6, 8, 12, 3],
     planets: ['6th lord', 'Mars', 'Saturn', 'Rahu', 'Ketu'],
-    vargas: ['D1', 'D30'],
+    vargas: ['D1', 'D6', 'D8', 'D30'],
     ask: [
       'Whether I am prone to court cases, cheating, betrayal, hidden enemies, theft or accidents, and which kinds.',
       'Whether I would win or lose in a dispute, and the best way to handle one.',
@@ -266,7 +285,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     title: 'Spiritual path and life purpose',
     houses: [9, 12, 5, 8],
     planets: ['Jupiter', 'Ketu', 'Atmakaraka', 'Moon'],
-    vargas: ['D1', 'D9', 'D20'],
+    vargas: ['D1', 'D9', 'D20', 'D60'],
     ask: [
       'My spiritual temperament and the likely path (devotion, knowledge, service, meditation).',
       'Which deity or kind of worship suits me in the Tamil tradition, with the chart reason.',
@@ -279,7 +298,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     title: 'Five-year forecast',
     houses: [1, 7, 10, 11, 6, 8, 12],
     planets: ['Mahadasha lord', 'Bhukti lord', 'Saturn', 'Jupiter', 'Rahu', 'Ketu'],
-    vargas: ['D1', 'D9'],
+    vargas: ['D1', 'D9', 'D10'],
     ask: [
       'Year by year for the next 5 years: the main events and themes in career, money, family, health and relationships.',
       'My best and worst months or periods, with the reason in plain life terms.',
@@ -430,6 +449,13 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   });
   const today = opts.today ?? new Date();
   const inp = chart.input;
+  // Fine charts (D60, and D16+ in general) are only meaningful with an exact, stable birth time.
+  const margins = vargaLagnaMargins(chart);
+  if (!inp.unknownTime && (margins.D60 ?? 0) >= 2) needs.add('D60');
+  else needs.delete('D60');
+  const single = focuses.length === 1;
+  const age = ageAt(chart.utcIso, today);
+  const horizon = focuses.includes('timing') ? 6 : single ? 15 : 10;
   // Calendar "today" where the person lives now (not the UTC date, which is a day behind before 5:30 AM IST).
   const todayStr = localDateOf(today, opts.here?.timezone ?? inp.timezone);
   const reply = opts.reply ?? 'ta';
@@ -506,6 +532,9 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
     '- For each point judge: the relevant house, its lord (sign, house, dignity, aspects), occupants, the natural karaka, and confirm in the divisional chart named. Make a claim only when at least two independent indications agree; if they conflict, call it mixed.',
     '- Net the strengths against the afflictions (dignity, retrograde, combust, debilitation, malefic/benefic aspects, yogas) instead of listing only the good or only the bad.',
     '- Timing comes only from the running Mahadasha–Bhukti–Antara and the dashas that follow. A dasha lord gives the topic’s results only if it connects to that topic (owns, occupies or aspects the house, its lord or the karaka). Use transits only as a trigger and only if they are included. Give year or age windows, never exact dates.',
+    '- TAMIL TRADITION RULES: read every key house both from Lagna and from the Moon sign (Chandra lagna), as Tamil astrologers do; when both agree, raise confidence. A bhukti lord placed 6th, 8th or 12th from its mahadasha lord gives friction (the table marks this). An event needs (1) a dasha–bhukti whose lords are tied to the topic house and (2) supporting slow transits: Jupiter in 2, 5, 7, 9 or 11 from the Moon (Guru balam), Saturn not in Ezharai/Ashtama/Ardhashtama for a smooth result, and ideally Jupiter and Saturn both touching the topic house from Lagna (double transit, listed). Ezharai (Sade Sati), Ashtama and Ardhashtama Sani are real pressure periods: name them with their years.',
+    '- DIVISIONAL CHARTS: confirm every promise of D1 in the topic varga listed (D9 for marriage and inner strength, D10 career, D24 education, D7 children, D2 and D4 wealth and assets, D12 parents, D3 siblings, D16 vehicles and comforts, D6/D8/D30 illness, accidents and misfortune, D20 spiritual, D60 karmic background). A planet strong in D1 but debilitated in the varga gives less than promised; a vargottama or varga-exalted planet gives more. If a varga lagna is marked UNSTABLE or UNRELIABLE, use only planet signs in that varga, not its houses. Use D60 only as background confirmation.',
+    '- Use the COMPUTED FACTS exactly as given; they are counted by the app and are correct. Do not recount signs or houses yourself.',
     '- Confidence: high = three or more indications agree; medium = two; low = one or conflicting.',
     '- Never state death, serious illness, legal outcomes or financial loss as certain; describe tendencies and advise a qualified professional where it matters.',
     '',
@@ -523,13 +552,17 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
     '- Use likely / possible / unlikely rather than certainty. If the chart does not give a clear answer, say "not clear".',
     '- Use Markdown. First line: "**Verdict:**" with a one-line verdict and a confidence level (high / medium / low). Then, for EACH numbered point below, one section in exactly this shape:',
     '  ## <short heading for the point>',
-    '  - ✅ **Positives:** 1–3 short bullets: what the chart supports here.',
-    '  - ⚠️ **Challenges:** 1–3 short bullets: what is weak or risky, each with its seriousness.',
+    `  - ✅ **Positives:** ${single ? '2–4' : '1–3'} short bullets: what the chart supports here.`,
+    `  - ⚠️ **Challenges:** ${single ? '2–4' : '1–3'} short bullets: what is weak or risky, each with its seriousness.`,
     '  - 🕒 **When:** the favourable year/age windows and the difficult ones (omit if the point has no timing).',
     '  - 🛡️ **Advice:** what to do and what to avoid.',
     '  - Basis: one short line naming the one or two chart facts it rests on, in everyday words (for example "10th lord is strong and sits in the 11th").',
+    `- After the points, add "## Timeline" as a Markdown table covering the next ${horizon} years from today: Period (Month Year – Month Year) | Age | Outlook (Good / Mixed / Hard) | What to expect for this topic. Build it from the TOPIC TIMELINE and SLOW TRANSITS below; every row must give real years and the person's age, and both good and hard periods must appear if the data shows them.`,
     '- Finish with "## Overall balance": one line for the biggest strength, one line for the biggest caution, and one line for the best next step.',
-    '- Cover only what is asked and keep it short and practical.',
+    single
+      ? '- ONLY ONE TOPIC WAS CHOSEN: go deep. Give 2–4 bullets in each part (Positives, Challenges, When, Advice), name specific fields, ages and years, and explain each conclusion in plain words. Do not wander into other topics.'
+      : '- Several topics were chosen: keep each one tight (1–2 bullets per part) and practical.',
+    '- Always speak to the person\'s age and stage of life (given under NATIVE); never predict things that do not fit their age.',
     ...(inp.unknownTime ? ['- Birth time is UNKNOWN (06:00 assumed): Lagna and house-based claims are unreliable; say so.'] : []),
     ...secRules,
     '',
@@ -560,7 +593,9 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   L.push(
     `- ${inp.name}, ${inp.gender ?? 'gender not specified'}, born ${inp.date} ${inp.unknownTime ? '(time unknown)' : inp.time} (${inp.timezone}), ${inp.place}`,
     `- Lagna ${chart.ascendant.en} · Moon sign ${chart.moonSign.en} · Moon star ${chart.nakshatra.en} pada ${chart.nakshatra.pada}`,
-    `- Today: ${todayStr}`
+    `- Today: ${todayStr}`,
+    `- Age today: ${Math.floor(age)} years (${lifeStage(age)})`,
+    ...focuses.map((f) => ageGuidance(f, age)).filter((x): x is string => !!x).map((x) => `- ${x}`)
   );
 
   // ---------- Planets ----------
@@ -617,6 +652,42 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
       const soon = (next.subPeriods ?? []).filter((b) => Date.parse(b.startIso) - today.getTime() < 6 * 365.25 * 86400000);
       if (soon.length) L.push(`- Early bhuktis in ${next.lordEn} Mahadasha (next): ` + soon.map(span).join('; '));
     }
+  }
+
+  // ---------- Computed facts per topic ----------
+  focuses.forEach((f) => {
+    const facts = topicFacts(chart, f);
+    if (facts.length) {
+      h(`COMPUTED FACTS — ${TOPIC_SPECS[f].title.toUpperCase()}`);
+      L.push(...facts);
+    }
+  });
+
+  // ---------- Topic timeline (dasha–bhukti with ties to the topic houses) ----------
+  const nowMs = today.getTime();
+  const timelineFocus = focuses.length > 3 ? [focuses[0]] : focuses;
+  const unionHouses = [...new Set(focuses.flatMap((f) => TOPIC_KEYS[f].houses))];
+  const unionKarakas = [...new Set(focuses.flatMap((f) => TOPIC_KEYS[f].karakas))];
+  (focuses.length > 3 ? [null] : timelineFocus).forEach((f) => {
+    const key = f ? TOPIC_KEYS[f] : { houses: unionHouses, karakas: unionKarakas };
+    const kar = [...key.karakas];
+    if (f === 'marriage' && inp.gender === 'female') kar.push('Ju');
+    h(`TOPIC TIMELINE — ${f ? TOPIC_SPECS[f].title.toUpperCase() : 'ALL CHOSEN TOPICS'} (next ${horizon} years; topic houses ${key.houses.join(', ')}${kar.length ? `; karakas ${kar.join(', ')}` : ''})`);
+    L.push(...timelineLines(topicTimeline(chart, key.houses, kar, nowMs, horizon)));
+  });
+
+  // ---------- Slow transits (Guru / Sani / Rahu peyarchi) ----------
+  try {
+    const segs = slowTransits(chart, nowMs, horizon);
+    h(`SLOW TRANSITS — NEXT ${horizon} YEARS (signs counted from natal Moon and Lagna)`);
+    L.push(...transitLines(chart, segs));
+    const dtHouses = [...new Set(focuses.flatMap((f) => TOPIC_KEYS[f].dt))];
+    dtHouses.forEach((hn) => {
+      const w = doubleTransit(chart, segs, hn);
+      L.push(`- Double transit (Jupiter and Saturn both touch house ${hn} from Lagna): ${w.length ? w.map((x) => `${new Date(x.start).toISOString().slice(0, 7)}→${new Date(x.end).toISOString().slice(0, 7)}`).join('; ') : 'none in this span'}`);
+    });
+  } catch {
+    /* ephemeris failure: skip transits */
   }
 
   // ---------- Yogas ----------
@@ -699,15 +770,9 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   }
 
   // ---------- Divisional charts (only those the topic uses, unless "all" is on) ----------
-  const vargas = sec.vargas ? chart.shodasavarga : chart.shodasavarga.filter((v) => needs.has(v.meta.code));
-  h(sec.vargas ? 'DIVISIONAL CHARTS (all)' : 'DIVISIONAL CHARTS USED');
-  vargas.forEach((v) => {
-    const pos = Object.entries(v.positions)
-      .filter(([id]) => id !== 'La' && (sec.vargas || rel.has(id)))
-      .map(([id, s]) => `${id} ${sign(s as number)}`)
-      .join(', ');
-    L.push(`${v.meta.code} (${v.meta.domainEn}): Lagna ${sign(v.lagnaSign)}; ${pos}`);
-  });
+  const codes = sec.vargas ? chart.shodasavarga.map((v) => v.meta.code) : chart.shodasavarga.filter((v) => needs.has(v.meta.code)).map((v) => v.meta.code);
+  h(sec.vargas ? 'DIVISIONAL CHARTS (all; h = house from that chart\'s own lagna)' : 'DIVISIONAL CHARTS USED (h = house from that chart\'s own lagna)');
+  L.push(...vargaLines(chart, codes));
 
   if (sec.ashtakavarga) {
     h('SARVASHTAKAVARGA (bindus per sign)');

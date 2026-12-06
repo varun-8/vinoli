@@ -47,8 +47,9 @@ export function getDivisionalSign(longitude: number, division: number): number {
       const start = sign % 2 === 0 ? sign : (sign + 8) % 12;
       return (start + partIndex) % 12;
     }
-    case 11: { // Rudramsa / Ekadashamsa (counted in reverse zodiacal order from the sign itself)
-      return (((sign - partIndex) % 12) + 12) % 12;
+    case 11: { // Rudramsa (Jagannatha Hora / Sanjay Rath): start = the sign number counted backwards from Aries
+      // (Aries->Aries, Taurus->Pisces, Gemini->Aquarius ...), then forward by part.
+      return ((12 - sign) % 12 + partIndex) % 12;
     }
     case 12: // Dwadasamsa (from same sign)
       return (sign + partIndex) % 12;
