@@ -93,3 +93,7 @@ AI config and daily-shield settings are read from storage once per session and t
 ## Home, minimal
 
 Home is stripped back: no gradients or sky art on the main surfaces. Plain header (greeting, name, quiet location line); Today is one calm surface card (date, tithi, star, one Now line, one Rahu/Yama line); Jathagam and Porutham are outlined cards with a single accent icon; the Explore tools are six monochrome icon circles with a label only. Colour is reserved for state (the Now dot) and the accent.
+
+## Home layout (current)
+
+Order: header (profile avatar, greeting + first name, settings, location pill) → Today hero (sky gradient: date, Tamil date, tithi and star, special-day badge, Now line, Rahu/Yama chips, share) → daily shield (only when relevant) → "Your chart" (Jathagam, Porutham cards with gradient icon badges) → "Explore" (3-column tool cards with gradient icon badges and a one-line hint) → Recent charts with a New chart card. One strong hero, everything else calm surfaces with colour only in the icon badges.
