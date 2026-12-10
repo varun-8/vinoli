@@ -14,7 +14,7 @@ import { SwipeDeck, SwipeDeckHandle } from '../../src/components/SwipeDeck';
 import { MonthPicker } from '../../src/components/calendar/MonthPicker';
 import { DayGrid } from '../../src/components/calendar/DayGrid';
 import { DaySheet } from '../../src/components/calendar/DaySheet';
-import { DayData, MonthCell, VRATAM_META, VratamType, localDateStr, pad } from '../../src/components/calendar/meta';
+import { DayData, MonthCell, VRATAM_EMOJI, VRATAM_META, VratamType, localDateStr, pad } from '../../src/components/calendar/meta';
 import { useToday } from '../../src/components/calendar/useToday';
 
 const FESTIVAL_KEYS = ['pongal', 'diwali|deepavali', 'ganesh|vinayag', 'navratri|navaratri', 'dussehra|vijayadashami|vijaya', 'shivaratri', 'puthandu|tamil new year'];
@@ -156,6 +156,21 @@ export default function TamilCalendarScreen() {
     setSheetOpen(true);
   };
 
+  /** Festival and vratam days of the shown month (from today on, when it is the current month). */
+  const highlights = useMemo(() => {
+    const rows: { dateStr: string; day: number; emoji: string; name: string }[] = [];
+    for (const c of dated) {
+      if (c.dateStr < todayStr) continue;
+      const fest = c.festivalNames?.[0];
+      if (fest) rows.push({ dateStr: c.dateStr, day: c.day, emoji: '🎉', name: lang === 'ta' ? fest.ta : fest.en });
+      else if (c.vratamType) {
+        const m = VRATAM_META[c.vratamType as VratamType];
+        rows.push({ dateStr: c.dateStr, day: c.day, emoji: VRATAM_EMOJI[c.vratamType as VratamType] ?? '🪔', name: lang === 'ta' ? m.nameTa : m.nameEn });
+      }
+    }
+    return rows.slice(0, 8);
+  }, [dated, todayStr, lang]);
+
   const bottomPad = 64 + Math.max(insets.bottom, 12) + 28;
 
   return (
@@ -228,6 +243,24 @@ export default function TamilCalendarScreen() {
             </Card>
           </Pressable>
         </Reveal>
+
+        {highlights.length > 0 ? (
+          <Reveal delay={80} distance={10}>
+            <Card style={styles.hiCard}>
+              <Text style={[styles.hiCap, { color: theme.textMuted }]}>{t('இந்த மாதத்தில்', 'COMING UP THIS MONTH')}</Text>
+              {highlights.map((h) => (
+                <Pressable key={h.dateStr} onPress={() => openDay(h.dateStr)} accessibilityRole="button" style={styles.hiRow}>
+                  <View style={[styles.hiDay, { backgroundColor: h.dateStr === todayStr ? theme.accentBlue : theme.bgSubtle }]}>
+                    <Text style={[styles.hiDayTxt, { color: h.dateStr === todayStr ? '#FFF' : theme.textPrimary }]}>{h.day}</Text>
+                  </View>
+                  <Text style={[styles.hiName, { color: theme.textPrimary }]} numberOfLines={2}>
+                    {h.emoji} {h.name}
+                  </Text>
+                </Pressable>
+              ))}
+            </Card>
+          </Reveal>
+        ) : null}
       </ScrollView>
 
       <MonthPicker
@@ -257,10 +290,16 @@ const styles = StyleSheet.create({
   container: { paddingHorizontal: 14, paddingTop: 8, gap: 12 },
   summaryCard: { padding: 14, gap: 10 },
   summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  summaryOver: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.7 },
+  summaryOver: { fontSize: 11, fontWeight: '800', letterSpacing: 0.7 },
   summaryTitle: { fontSize: 16, fontWeight: '800' },
-  summaryBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 6 },
+  summaryBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 99, paddingHorizontal: 12, minHeight: 36 },
   summaryPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  summaryPill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 5 },
+  summaryPill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 },
+  hiCard: { padding: 14, gap: 4 },
+  hiCap: { fontSize: 11, fontWeight: '800', letterSpacing: 0.9, marginBottom: 4 },
+  hiRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46 },
+  hiDay: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  hiDayTxt: { fontSize: 14, fontWeight: '800' },
+  hiName: { flex: 1, fontSize: 14, fontWeight: '700', lineHeight: 19 },
   summaryPillTxt: { fontSize: 11.5, fontWeight: '700' },
 });

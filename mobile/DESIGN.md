@@ -69,3 +69,7 @@ Header shows a status dot (green live, amber test mode). Empty state has an icon
 ## Notes
 
 Do / Avoid / Remedies headers carry green / rose / blue tinted badges. Learn tab opens with a "Your star" summary pill (star, moon sign, running dasha); an expanded term card gets an accent border.
+
+## Calendar
+
+Below the day summary card, a "Coming up this month" list shows festival and vratam days (up to 8, from today on for the current month); tapping a row opens that day sheet. Summary card button and pills have larger touch/padding.
