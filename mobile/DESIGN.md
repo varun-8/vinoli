@@ -57,3 +57,7 @@ Keep the app modern, calm and premium. These rules apply to every screen in `app
 - **Tab order**: profile switcher → chart hero → **running dasha** → tools (Kattam, Palagai, Notes) → overview and strength map → AI. The live fact people check most now sits right under the hero instead of below the AI card.
 - **Dasha card**: Maha, Bhukti and Antaram each say when they end ("until Jun 2029"), so a change of period is never a surprise.
 - **Detail → Overview**: doshas and cautions are listed before the boons, with a "N to watch" count in the section label; dasha dates read as month and year, with the Bhukti and Antaram end dates under the progress bar.
+
+## Settings
+
+Shared `NavHeader`; sections are grouped under small captions (Personalise, Astrology, Assistant & alerts, Data). Each accordion header has a tinted icon badge (36 px, 12% tint of the section colour), 64 px row height.

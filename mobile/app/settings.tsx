@@ -6,9 +6,9 @@ import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { Href, useRouter } from 'expo-router';
-import { Bell, Bot, Calculator, DatabaseBackup, Check, ChevronDown, ChevronLeft, ChevronRight, Info, MapPin, Palette, Users } from 'lucide-react-native';
+import { Bell, Bot, Calculator, DatabaseBackup, Check, ChevronDown, ChevronRight, Info, MapPin, Palette, Users } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
-import { Reveal, Segmented } from '../src/components/ui';
+import { NavHeader, Reveal, Segmented } from '../src/components/ui';
 import { AYANAMSA_OPTIONS } from '../src/services/ayanamsa';
 import { AiConfig, AiProvider, isAiEnabled, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/services/aiConfig';
 import { buildBackup, parseBackup, restoreBackup } from '../src/services/backup';
@@ -18,12 +18,14 @@ import { ensureResourcesInstalled, getResourceStatus, InstalledResourceState } f
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
 /** One collapsible section: a quiet header with the current value, and its content below when open. */
-function Section({ icon: Icon, title, summary, open, onToggle, children }: { icon: IconType; title: string; summary?: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+function Section({ icon: Icon, tint, title, summary, open, onToggle, children }: { icon: IconType; tint: string; title: string; summary?: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
   const { theme } = useVinnoli();
   return (
     <View style={[styles.section, { borderColor: theme.border }]}>
       <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.head}>
-        <Icon size={20} color={theme.textPrimary} strokeWidth={1.8} />
+        <View style={[styles.badge, { backgroundColor: tint + '1F' }]}>
+          <Icon size={19} color={tint} strokeWidth={2} />
+        </View>
         <Text style={[styles.headTitle, { color: theme.textPrimary }]}>{title}</Text>
         {summary ? (
           <Text style={[styles.headSum, { color: theme.textMuted }]} numberOfLines={1}>
@@ -387,12 +389,7 @@ export default function SettingsScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
-      <View style={styles.bar}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('பின்செல்', 'Back')} style={styles.barBtn}>
-          <ChevronLeft size={26} color={theme.textPrimary} />
-        </Pressable>
-        <Text style={[styles.title, { color: theme.textPrimary }]}>{t('அமைப்புகள்', 'Settings')}</Text>
-      </View>
+      <NavHeader title={t('அமைப்புகள்', 'Settings')} />
 
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Math.max(insets.bottom, 12) + 32 }]} showsVerticalScrollIndicator={false}>
         <Reveal>
@@ -413,7 +410,8 @@ export default function SettingsScreen() {
         </Reveal>
 
         <Reveal delay={40} style={{ gap: 10 }}>
-          <Section icon={Palette} title={t('தோற்றம்', 'Appearance')} summary={`${dark ? t('இருள்', 'Dark') : t('ஒளி', 'Light')} · ${lang === 'ta' ? 'தமிழ்' : 'English'}`} open={openId === 'look'} onToggle={() => toggle('look')}>
+          <Text style={[styles.caption, { color: theme.textMuted }]}>{t('தனிப்பயன்', 'PERSONALISE')}</Text>
+          <Section icon={Palette} tint={theme.accentBlue} title={t('தோற்றம்', 'Appearance')} summary={`${dark ? t('இருள்', 'Dark') : t('ஒளி', 'Light')} · ${lang === 'ta' ? 'தமிழ்' : 'English'}`} open={openId === 'look'} onToggle={() => toggle('look')}>
             <Line label={t('இருள் தோற்றம்', 'Dark mode')} right={<Switch value={dark} onValueChange={toggleDark} trackColor={{ true: theme.textPrimary, false: theme.bgSubtle }} />} />
             <View style={{ gap: 8, paddingTop: 4 }}>
               <Text style={[styles.lineLabel, { color: theme.textPrimary }]}>{t('மொழி', 'Language')}</Text>
@@ -428,17 +426,18 @@ export default function SettingsScreen() {
             </View>
           </Section>
 
-          <Section icon={MapPin} title={t('இடம்', 'Location')} summary={location.label.split(',')[0]} open={openId === 'loc'} onToggle={() => toggle('loc')}>
+          <Section icon={MapPin} tint={theme.rose} title={t('இடம்', 'Location')} summary={location.label.split(',')[0]} open={openId === 'loc'} onToggle={() => toggle('loc')}>
             <Line label={location.label} value={location.timezone} onPress={openLocationPicker} />
             <Text style={[styles.hint, { color: theme.textMuted }]}>{t('பஞ்சாங்கம், நாட்காட்டி, முகூர்த்தம் இந்த இடத்தைப் பயன்படுத்தும்.', 'Panchangam, calendar and muhurtham use this location.')}</Text>
           </Section>
 
-          <Section icon={Users} title={t('ஜாதகங்கள்', 'Charts')} summary={t(`${savedProfiles.length} சேமிப்பு`, `${savedProfiles.length} saved`)} open={openId === 'charts'} onToggle={() => toggle('charts')}>
+          <Text style={[styles.caption, { color: theme.textMuted }]}>{t('ஜோதிடம்', 'ASTROLOGY')}</Text>
+          <Section icon={Users} tint={theme.amber} title={t('ஜாதகங்கள்', 'Charts')} summary={t(`${savedProfiles.length} சேமிப்பு`, `${savedProfiles.length} saved`)} open={openId === 'charts'} onToggle={() => toggle('charts')}>
             <Line label={t('என் ஜாதகங்கள்', 'My charts')} onPress={() => router.push('/(tabs)/jathagam' as Href)} />
             <Line label={t('புதிய ஜாதகம்', 'Add a new chart')} onPress={() => router.push('/newchart' as Href)} />
           </Section>
 
-          <Section icon={Calculator} title={t('கணக்கீடு', 'Calculation')} summary={ayan.en} open={openId === 'calc'} onToggle={() => toggle('calc')}>
+          <Section icon={Calculator} tint={theme.green} title={t('கணக்கீடு', 'Calculation')} summary={ayan.en} open={openId === 'calc'} onToggle={() => toggle('calc')}>
             {AYANAMSA_OPTIONS.map((o) => {
               const on = ayanamsa === o.id;
               return (
@@ -459,19 +458,21 @@ export default function SettingsScreen() {
             </Text>
           </Section>
 
-          <Section icon={Bell} title={t('தினசரி கவசம்', 'Daily shield')} summary={shieldSettings.enabled ? t('இயக்கத்தில்', 'On') : t('அணைப்பு', 'Off')} open={openId === 'shield'} onToggle={() => toggle('shield')}>
+          <Text style={[styles.caption, { color: theme.textMuted }]}>{t('உதவி & அறிவிப்பு', 'ASSISTANT & ALERTS')}</Text>
+          <Section icon={Bell} tint={theme.amber} title={t('தினசரி கவசம்', 'Daily shield')} summary={shieldSettings.enabled ? t('இயக்கத்தில்', 'On') : t('அணைப்பு', 'Off')} open={openId === 'shield'} onToggle={() => toggle('shield')}>
             <ShieldSettings />
           </Section>
 
-          <Section icon={Bot} title={t('AI உதவியாளர்', 'AI assistant')} summary={isAiReady(config) ? PROVIDER_DEFAULTS[config.provider].label : config.testMode ? t('சோதனை', 'Test mode') : t('அமைக்கவில்லை', 'Not set')} open={openId === 'ai'} onToggle={() => toggle('ai')}>
+          <Section icon={Bot} tint={theme.accentBlue} title={t('AI உதவியாளர்', 'AI assistant')} summary={isAiReady(config) ? PROVIDER_DEFAULTS[config.provider].label : config.testMode ? t('சோதனை', 'Test mode') : t('அமைக்கவில்லை', 'Not set')} open={openId === 'ai'} onToggle={() => toggle('ai')}>
             <AiSettings />
           </Section>
 
-          <Section icon={DatabaseBackup} title={t('காப்புப்பிரதி', 'Backup')} summary={t('ஏற்றுமதி · இறக்குமதி', 'Export · Import')} open={openId === 'backup'} onToggle={() => toggle('backup')}>
+          <Text style={[styles.caption, { color: theme.textMuted }]}>{t('தரவு', 'DATA')}</Text>
+          <Section icon={DatabaseBackup} tint={theme.green} title={t('காப்புப்பிரதி', 'Backup')} summary={t('ஏற்றுமதி · இறக்குமதி', 'Export · Import')} open={openId === 'backup'} onToggle={() => toggle('backup')}>
             <BackupSettings />
           </Section>
 
-          <Section icon={Info} title={t('பற்றி', 'About')} summary={`v${Constants.expoConfig?.version ?? '1.0.0'}`} open={openId === 'about'} onToggle={() => toggle('about')}>
+          <Section icon={Info} tint={theme.textMuted} title={t('பற்றி', 'About')} summary={`v${Constants.expoConfig?.version ?? '1.0.0'}`} open={openId === 'about'} onToggle={() => toggle('about')}>
             <View style={styles.about}>
               <Image source={require('../assets/images/icon.png')} style={styles.logo} />
               <View style={{ flex: 1 }}>
@@ -496,9 +497,6 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingTop: 6, paddingBottom: 8 },
-  barBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.6 },
   container: { padding: 16, gap: 16 },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1, borderRadius: 22, padding: 16 },
   avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
@@ -506,7 +504,9 @@ const styles = StyleSheet.create({
   pName: { fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
   pMeta: { fontSize: 12.5, fontWeight: '500', marginTop: 2 },
   section: { borderWidth: 1, borderRadius: 22, overflow: 'hidden' },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, minHeight: 62 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 64 },
+  badge: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  caption: { fontSize: 11, fontWeight: '800', letterSpacing: 1, marginTop: 8, marginLeft: 4 },
   headTitle: { fontSize: 16, fontWeight: '700' },
   headSum: { flex: 1, textAlign: 'right', fontSize: 13, fontWeight: '500' },
   body: { borderTopWidth: StyleSheet.hairlineWidth, padding: 16, gap: 14 },
