@@ -2,7 +2,7 @@
   "expo": {
     "name": "விண்ணொளி",
     "slug": "vinnoli",
-    "version": "1.133.0",
+    "version": "1.134.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "vinnoli",

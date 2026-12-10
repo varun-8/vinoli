@@ -81,3 +81,7 @@ Recent charts ends with a dashed "New chart" card (opens the add-chart screen). 
 ## Performance
 
 Engine entry points (`computePanchangam`, `computeDayDetails` 60 s TTL; `castBirthChart` 10 min TTL) are memoised, so opening Home, Calendar and the day sheet for the same day no longer recomputes it (14 ms to ~0 ms in Node; mobile is several times slower).
+
+## Splash and onboarding
+
+Loading screen: pulsing gold halo behind the logo, Tamil brand name with VINNOLI beneath, bilingual tagline and retry. Onboarding: two-option language switch (both languages visible), 44 px skip target, 60 px CTA, and a "details stay on this device" note under it.

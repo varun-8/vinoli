@@ -72,18 +72,17 @@ export default function OnboardingScreen() {
         <LinearGradient colors={skyColors('Ju')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.heroCard, { paddingTop: insets.top + 14 }]}>
         <SkyCardBackground planet="Ju" />
         <View style={styles.topRow}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setLang(lang === 'ta' ? 'en' : 'ta')}
-            style={styles.langBtn}
-          >
-            <Text style={styles.langText}>
-              🌐 {lang === 'ta' ? 'EN' : 'தமிழ்'}
-            </Text>
-          </Pressable>
+          <View style={styles.langWrap}>
+            {(['ta', 'en'] as const).map((l) => (
+              <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected: lang === l }} onPress={() => setLang(l)} style={[styles.langBtn, lang === l && styles.langOn]}>
+                <Text style={[styles.langText, lang === l && { color: '#1B2A55' }]}>{l === 'ta' ? 'தமிழ்' : 'English'}</Text>
+              </Pressable>
+            ))}
+          </View>
           <Pressable
             accessibilityRole="button"
             hitSlop={10}
+            style={styles.skipBtn}
             onPress={() => {
               skipOnboarding();
               router.replace('/(tabs)');
@@ -165,6 +164,7 @@ export default function OnboardingScreen() {
               <Text style={styles.ctaText}>✨ {t('என் ஜாதகத்தைச் சேமி & தொடங்கு', 'Save My Chart & Continue')}</Text>
             </LinearGradient>
           </PressScale>
+          <Text style={[styles.privacy, { color: theme.textMuted }]}>🔒 {t('உங்கள் விவரங்கள் இந்தச் சாதனத்திலேயே இருக்கும்.', 'Your details stay on this device.')}</Text>
         </Card>
         </Reveal>
       </ScrollView>
@@ -177,8 +177,12 @@ const styles = StyleSheet.create({
   container: { gap: 18, paddingBottom: 40 },
   heroCard: { paddingHorizontal: 18, paddingBottom: 26, gap: 14, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  langBtn: { backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 99, paddingHorizontal: 14, paddingVertical: 7 },
-  langText: { color: '#FFF', fontSize: 12, fontWeight: '800' },
+  langWrap: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 99, padding: 3 },
+  langBtn: { borderRadius: 99, paddingHorizontal: 14, minHeight: 36, justifyContent: 'center' },
+  langOn: { backgroundColor: '#FFF' },
+  langText: { color: '#FFF', fontSize: 13, fontWeight: '800' },
+  skipBtn: { minHeight: 44, justifyContent: 'center' },
+  privacy: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
   skipText: { color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '700' },
   feats: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 14 },
   feat: { backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6 },
@@ -205,7 +209,7 @@ const styles = StyleSheet.create({
   errText: { fontSize: 12, fontWeight: '600' },
   ctaBtn: {
     borderRadius: 18,
-    paddingVertical: 19,
+    minHeight: 60,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
