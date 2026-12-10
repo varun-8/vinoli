@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { AlertTriangle, Ban, CalendarDays, CheckCircle2, Clock, Sparkles, X } from 'lucide-react-native';
 import { Text } from './AppText';
 import { useVinnoli } from '../context/AppContext';
+import { SheetGrabber } from './ui';
 import { computePanchangam } from '../vedic/panchangam';
 import { MUHURTHAM_RULES, MuhurthamActivity, MuhurthamDay } from '../vedic/muhurtham';
 
@@ -88,7 +89,7 @@ export function MuhurthamDetail({
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('மூடு', 'Close')} />
         <View style={[styles.sheet, { backgroundColor: theme.bgCanvas }]}>
           <LinearGradient colors={tone} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-            <View style={styles.grabber} />
+            <SheetGrabber onDark style={{ marginBottom: 6 }} />
             <View style={styles.heroTop}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.heroEyebrow}>{t(rule.nameTa, rule.nameEn)}</Text>
@@ -189,7 +190,6 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   sheet: { height: '90%', borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden' },
   hero: { paddingHorizontal: 20, paddingBottom: 18, paddingTop: 10, gap: 12 },
-  grabber: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.5)', marginBottom: 6 },
   heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   heroEyebrow: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
   heroDate: { color: '#FFF', fontSize: 28, fontWeight: '800', letterSpacing: -0.4, marginTop: 2 },

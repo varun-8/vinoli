@@ -195,7 +195,7 @@ export default function JathagamDetail() {
                 {big3.map((b3, i) => (
                   <View key={b3.label} style={[styles.big3Cell, i > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.border }]}>
                     <Text style={[styles.big3Label, { color: theme.textMuted }]}>{b3.label}</Text>
-                    <Text style={[styles.big3Value, { color: theme.accentBlue }]} numberOfLines={1} adjustsFontSizeToFit>
+                    <Text style={[styles.big3Value, { color: theme.accentBlue }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                       {b3.value}
                     </Text>
                   </View>

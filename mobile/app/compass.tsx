@@ -3,11 +3,10 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 're
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
-import { ChevronLeft, LockKeyhole, LockKeyholeOpen, Moon, Sun } from 'lucide-react-native';
+import { LockKeyhole, LockKeyholeOpen, Moon, Sun } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
-import { Card, PressScale, Reveal, Segmented } from '../src/components/ui';
+import { Card, NavHeader, PressScale, Reveal, Segmented } from '../src/components/ui';
 import { TamilCompass } from '../src/components/compass/TamilCompass';
 import { DIRS, dirIndex } from '../src/components/compass/directions';
 import { SunBearings, sunBearings } from '../src/components/compass/sun';
@@ -22,7 +21,6 @@ const norm = (d: number) => ((d % 360) + 360) % 360;
 export default function CompassScreen() {
   const { theme, t, lang, location } = useVinnoli();
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { width } = useWindowDimensions();
   const size = Math.min(width - 56, 340);
   const tamil = lang === 'ta';
@@ -133,7 +131,7 @@ export default function CompassScreen() {
           <Card style={[styles.card, { borderLeftWidth: 5, borderLeftColor: col }]}>
             <Text style={[styles.cap, { color: theme.textMuted }]}>{item.emoji} {L(item.ta, item.en).toUpperCase()} · {t('இந்தத் திசையில்', 'IN THIS ZONE')}</Text>
             <View style={styles.nameRow}>
-              <Text style={[styles.dirName, { color: theme.textPrimary, fontSize: 24 }]} numberOfLines={1} adjustsFontSizeToFit>{zName(zi)}</Text>
+              <Text style={[styles.dirName, { color: theme.textPrimary, fontSize: 24 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{zName(zi)}</Text>
               <View style={[styles.verdict, { backgroundColor: col + '24' }]}>
                 <Text style={{ color: col, fontSize: 12.5, fontWeight: '900' }}>{L(FIT_LABEL[fit].ta, FIT_LABEL[fit].en)}</Text>
               </View>
@@ -183,14 +181,7 @@ export default function CompassScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
-      <View style={[styles.navHeader, { borderBottomColor: theme.border }]}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
-          <ChevronLeft size={22} color={theme.accentBlue} />
-          <Text style={[styles.backText, { color: theme.accentBlue }]}>{t('முகப்பு', 'Home')}</Text>
-        </Pressable>
-        <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>{t('திசைகாட்டி', 'Compass')}</Text>
-        <View style={{ width: 64 }} />
-      </View>
+      <NavHeader title={t('திசைகாட்டி', 'Compass')} backLabel={t('முகப்பு', 'Home')} />
 
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
         <Segmented
@@ -330,7 +321,7 @@ export default function CompassScreen() {
           <Card style={styles.card}>
             <Text style={[styles.cap, { color: theme.textMuted }]}>🧭 {t('நீங்கள் நோக்கும் திசை', 'YOU ARE FACING')}</Text>
             <View style={styles.nameRow}>
-              <Text style={[styles.dirName, { color: theme.accentBlue }]} numberOfLines={1} adjustsFontSizeToFit>
+              <Text style={[styles.dirName, { color: theme.accentBlue }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                 {L(dir.ta, dir.en)}
               </Text>
               <Text style={[styles.dirSub, { color: theme.textMuted }]}>{L(dir.en, dir.ta)}</Text>
@@ -464,10 +455,6 @@ const styles = StyleSheet.create({
   sunDeg: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'], marginTop: 2 },
   sunDir: { fontSize: 11.5, fontWeight: '600' },
   root: { flex: 1 },
-  navHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  backBtn: { flexDirection: 'row', alignItems: 'center', width: 64 },
-  backText: { fontSize: 15, fontWeight: '600' },
-  headerTitle: { fontSize: 17, fontWeight: '800' },
   container: { padding: 16, gap: 14 },
   stage: { borderRadius: 34, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 16, alignItems: 'center', overflow: 'hidden', gap: 8 },
   stageGlow: { position: 'absolute', top: 60, width: 320, height: 320, borderRadius: 160, backgroundColor: 'rgba(120,150,255,0.14)' },

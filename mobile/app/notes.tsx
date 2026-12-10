@@ -2,12 +2,11 @@ import React, { useState } from 'react';
 import { LayoutAnimation, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { ChevronDown, ChevronLeft } from 'lucide-react-native';
+import { ChevronDown } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { useVinnoli } from '../src/context/AppContext';
-import { Card, Reveal, Segmented } from '../src/components/ui';
+import { Card, NavHeader, Reveal, Segmented } from '../src/components/ui';
 import { GRAHAS, NAKSHATRAS, PlanetId, RASIS } from '../src/vedic/constants';
 import { GRAHA_NOTES, Pair, TERMS } from '../src/components/notes/content';
 import { Bullets, Fact, Glyph } from '../src/components/notes/parts';
@@ -21,7 +20,6 @@ const ORDER: PlanetId[] = ['Su', 'Mo', 'Ma', 'Me', 'Ju', 'Ve', 'Sa', 'Ra', 'Ke']
 export default function NotesScreen() {
   const { theme, t, lang, chart } = useVinnoli();
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const tamil = lang === 'ta';
   const L = (a: string, b: string) => (tamil ? a : b);
   const P = (p: Pair) => (tamil ? p[0] : p[1]);
@@ -44,14 +42,7 @@ export default function NotesScreen() {
   return (
     <View style={[styles.root, { backgroundColor: night ? '#080618' : theme.bgCanvas, paddingTop: insets.top }]}>
       {night ? <PlanetBackdrop id={tab === 'saturn' ? 'Sa' : dm.lord} /> : null}
-      <View style={[styles.navHeader, { borderBottomColor: night ? 'rgba(255,255,255,0.12)' : theme.border }]}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
-          <ChevronLeft size={22} color={night ? '#FFE9A8' : theme.accentBlue} />
-          <Text style={[styles.backText, { color: night ? '#FFE9A8' : theme.accentBlue }]}>{t('முகப்பு', 'Home')}</Text>
-        </Pressable>
-        <Text style={[styles.headerTitle, { color: night ? '#F4F1FF' : theme.textPrimary }]}>📓 {t('குறிப்புகள்', 'Notes')}</Text>
-        <View style={{ width: 64 }} />
-      </View>
+      <NavHeader title={`📓 ${t('குறிப்புகள்', 'Notes')}`} backLabel={t('முகப்பு', 'Home')} accent={night ? '#FFE9A8' : theme.accentBlue} titleColor={night ? '#F4F1FF' : theme.textPrimary} borderColor={night ? 'rgba(255,255,255,0.12)' : theme.border} />
 
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
         <Segmented<Tab>
@@ -287,10 +278,6 @@ export default function NotesScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  navHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  backBtn: { flexDirection: 'row', alignItems: 'center', width: 64 },
-  backText: { fontSize: 15, fontWeight: '600' },
-  headerTitle: { fontSize: 17, fontWeight: '800' },
   container: { padding: 16, gap: 14 },
   card: { padding: 18, gap: 14 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },

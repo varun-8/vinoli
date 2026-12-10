@@ -97,7 +97,7 @@ export function DayDial({ p, prev, live, centerTop, centerBottom, onStatus }: { 
       </Svg>
       <View style={styles.center} pointerEvents="none">
         {isDay ? <Sun size={18} color={theme.gold} /> : <Moon size={18} color={theme.indigo} />}
-        <Text style={[styles.cTop, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+        <Text style={[styles.cTop, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
           {centerTop}
         </Text>
         <Text style={[styles.cBottom, { color: theme.textMuted }]} numberOfLines={2}>

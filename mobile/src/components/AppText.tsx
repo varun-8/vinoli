@@ -17,6 +17,8 @@ import { areCustomFontsReady } from '../services/resources';
  */
 const SCALE = PixelRatio.getFontScale() > 1.05 ? 1 : 0.92;
 const MAX_MULTIPLIER = 1.5;
+/** Smallest rendered size: Tamil glyphs get hard to read below this. */
+const MIN_SIZE = 10.5;
 
 const FAMILY = {
   regular: 'HindMadurai_400Regular',
@@ -45,9 +47,11 @@ export function themedTextStyle(style: TextProps['style']): TextStyle {
     ...flat,
     ...(fontFamily ? { fontFamily, fontWeight: 'normal' as const } : {}),
   };
-  if (typeof flat.fontSize === 'number') out.fontSize = Math.round(flat.fontSize * SCALE * 2) / 2;
+  if (typeof flat.fontSize === 'number') out.fontSize = Math.max(MIN_SIZE, Math.round(flat.fontSize * SCALE * 2) / 2);
   if (typeof flat.lineHeight === 'number') out.lineHeight = Math.round(flat.lineHeight * SCALE * 2) / 2;
   if (flat.fontSize === undefined) out.fontSize = Math.round(14 * SCALE * 2) / 2;
+  // Raising a tiny size must not leave a line height too short for Tamil glyphs (they would clip).
+  if (typeof out.lineHeight === 'number' && typeof out.fontSize === 'number' && out.lineHeight < out.fontSize * 1.2) out.lineHeight = Math.ceil(out.fontSize * 1.25);
   return out;
 }
 

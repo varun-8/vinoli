@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,7 +20,7 @@ import {
 } from 'lucide-react-native';
 import { RELATION_LABELS, SavedProfile, TileKey, useVinnoli } from '../../src/context/AppContext';
 import { castBirthChart } from '../../src/vedic/chart';
-import { PressScale, Reveal } from '../../src/components/ui';
+import { PressScale, Reveal, Skeleton } from '../../src/components/ui';
 import { DailyShieldCard } from '../../src/components/DailyShieldCard';
 import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
 import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
@@ -115,15 +115,22 @@ export default function HomeScreen() {
   })();
 
   // Moon / Lagna for the recent charts (computed once per list)
-  const recent = useMemo(() => {
-    return savedProfiles.slice(0, 6).map((p) => {
-      try {
-        const c = castBirthChart({ ...p, ayanamsa });
-        return { p, moon: lang === 'ta' ? c.moonSign.ta : c.moonSign.en, lagna: lang === 'ta' ? c.ascendant.ta : c.ascendant.en };
-      } catch {
-        return { p, moon: '—', lagna: '—' };
-      }
-    });
+  // Computed after the first paint so Home appears instantly; skeleton cards fill the gap.
+  const [recent, setRecent] = useState<{ p: SavedProfile; moon: string; lagna: string }[] | null>(null);
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      setRecent(
+        savedProfiles.slice(0, 6).map((p) => {
+          try {
+            const c = castBirthChart({ ...p, ayanamsa });
+            return { p, moon: lang === 'ta' ? c.moonSign.ta : c.moonSign.en, lagna: lang === 'ta' ? c.ascendant.ta : c.ascendant.en };
+          } catch {
+            return { p, moon: '—', lagna: '—' };
+          }
+        })
+      );
+    }, 60);
+    return () => clearTimeout(handle);
   }, [savedProfiles, lang, ayanamsa]);
 
   return (
@@ -213,16 +220,9 @@ export default function HomeScreen() {
                     </Text>
                   </View>
                 ) : null}
-                <View style={styles.todayGrid}>
-                  {panchang.map(([k, v]) => (
-                    <View key={k} style={styles.todayCell}>
-                      <Text style={styles.todayKey}>{k}</Text>
-                      <Text style={styles.todayVal} numberOfLines={1} adjustsFontSizeToFit>
-                        {v}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
+                <Text style={styles.todayLine} numberOfLines={2}>
+                  {panchang.map(([k, v]) => `${k}: ${v}`).join('   ·   ')}
+                </Text>
                 {now ? (
                   <View style={styles.nowPill}>
                     <View style={[styles.nowDot, { backgroundColor: nowTone === 'good' ? '#4ADE80' : nowTone === 'avoid' ? '#FB7185' : 'rgba(255,255,255,0.6)' }]} />
@@ -262,7 +262,7 @@ export default function HomeScreen() {
               <PressScale onPress={() => router.push(f.route as Href)} scaleTo={0.96} accessibilityRole="button" accessibilityLabel={t(f.ta, f.en)}>
                 <LinearGradient colors={theme.tiles[f.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.feat}>
                   <View pointerEvents="none" style={styles.featMark}>
-                    <f.icon size={96} color="rgba(255,255,255,0.14)" strokeWidth={1.6} />
+                    <f.icon size={84} color="rgba(255,255,255,0.14)" strokeWidth={1.6} />
                   </View>
                   <View style={styles.featIcon}>
                     <f.icon size={22} color="#FFF" strokeWidth={2.2} />
@@ -329,7 +329,9 @@ export default function HomeScreen() {
           contentContainerStyle={{ gap: 12, paddingHorizontal: pad }}
           style={{ marginHorizontal: -pad }}
         >
-          {recent.map(({ p, moon, lagna }) => {
+          {recent === null
+            ? Array.from({ length: Math.min(savedProfiles.length, 3) || 1 }, (_, i) => <Skeleton key={i} style={styles.pSkeleton} />)
+            : recent.map(({ p, moon, lagna }) => {
             const active = p.id === activeInput.id;
             const rel = RELATION_LABELS[p.relation] || RELATION_LABELS.other;
             return (
@@ -392,13 +394,13 @@ function ProfileCard({
         <View style={styles.pTiles}>
           <View style={[styles.pTile, { backgroundColor: theme.bgSubtle }]}>
             <Text style={[styles.pKey, { color: theme.textMuted }]}>{t('ராசி', 'MOON')}</Text>
-            <Text style={[styles.pVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={[styles.pVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {moon}
             </Text>
           </View>
           <View style={[styles.pTile, { backgroundColor: theme.bgSubtle }]}>
             <Text style={[styles.pKey, { color: theme.textMuted }]}>{t('லக்னம்', 'LAGNA')}</Text>
-            <Text style={[styles.pVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={[styles.pVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {lagna}
             </Text>
           </View>
@@ -439,8 +441,7 @@ const styles = StyleSheet.create({
   todayBadge: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '100%' },
   todayBadgeTxt: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
   todayCap: { color: 'rgba(255,255,255,0.88)', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8 },
-    todayGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  todayCell: { width: '48.5%', backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 11, gap: 2 },
+    todayLine: { color: '#FFF', fontSize: 14, fontWeight: '700', lineHeight: 21 },
   todayRow: { flexDirection: 'row', gap: 8 },
   nowPill: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 },
   nowDot: { width: 9, height: 9, borderRadius: 5 },
@@ -448,9 +449,9 @@ const styles = StyleSheet.create({
   todayKey: { color: 'rgba(255,255,255,0.7)', fontSize: 10.5, fontWeight: '700' },
   todayVal: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
   featRow: { flexDirection: 'row', gap: 12 },
-  feat: { borderRadius: 28, padding: 16, minHeight: 116, justifyContent: 'space-between', overflow: 'hidden' },
+  feat: { borderRadius: 26, padding: 14, minHeight: 100, justifyContent: 'space-between', overflow: 'hidden' },
   featMark: { position: 'absolute', right: -14, bottom: -14 },
-  featIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  featIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   featFoot: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   featGo: { width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   featTitle: { color: '#FFF', fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
@@ -462,6 +463,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { fontSize: 13, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' },
+  pSkeleton: { width: 232, height: 148, borderRadius: 24 },
   pCard: { width: 232, borderRadius: 24, padding: 14, gap: 14 },
   pTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   pAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },

@@ -1,7 +1,32 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, LayoutChangeEvent, Pressable, PressableProps, ScrollView, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { useRouter } from 'expo-router';
+import { ChevronLeft } from 'lucide-react-native';
 import { Text } from './AppText';
 import { useVinnoli } from '../context/AppContext';
+
+/** The drag handle at the top of every bottom sheet: one size and colour everywhere (pass `onDark` over a gradient header). */
+export function SheetGrabber({ onDark, style }: { onDark?: boolean; style?: StyleProp<ViewStyle> }) {
+  const { theme } = useVinnoli();
+  return <View style={[{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: onDark ? 'rgba(255,255,255,0.45)' : theme.border }, style]} />;
+}
+
+/** Placeholder block that pulses softly while real content is being prepared. */
+export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
+  const { theme } = useVinnoli();
+  const pulse = useRef(new Animated.Value(0.45)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.45, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  return <Animated.View style={[{ backgroundColor: theme.bgSubtle, borderRadius: 14, opacity: pulse }, style]} />;
+}
 
 /** Soft elevation that adapts to light / dark mode. */
 export function useCardShadow(): ViewStyle {
@@ -135,6 +160,8 @@ export function Segmented<T extends string>({
           <Pressable key={o.id} onPress={() => onChange(o.id)} style={segStyles.btn} accessibilityRole="tab" accessibilityState={{ selected: active }}>
             <Text
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
               style={[segStyles.text, { color: active ? theme.accentBlue : theme.textMuted }]}
             >
               {o.label}
@@ -365,4 +392,46 @@ const tabStyles = StyleSheet.create({
   tabSmall: { minHeight: 42 },
   inner: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingBottom: 10 },
   bar: { height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+});
+
+/** Top bar for secondary screens: "‹ Back" on the left, centred title, balanced right side. One size everywhere (44 px touch area). */
+export function NavHeader({
+  title,
+  backLabel,
+  accent,
+  titleColor,
+  borderColor,
+  right,
+}: {
+  title: string;
+  backLabel?: string;
+  accent?: string;
+  titleColor?: string;
+  borderColor?: string;
+  right?: React.ReactNode;
+}) {
+  const { theme, t } = useVinnoli();
+  const router = useRouter();
+  const a = accent ?? theme.accentBlue;
+  return (
+    <View style={[navStyles.bar, { borderBottomColor: borderColor ?? theme.border }]}>
+      <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')} style={navStyles.side}>
+        <ChevronLeft size={22} color={a} />
+        <Text style={[navStyles.backText, { color: a }]} numberOfLines={1}>
+          {backLabel ?? t('பின்', 'Back')}
+        </Text>
+      </Pressable>
+      <Text style={[navStyles.title, { color: titleColor ?? theme.textPrimary }]} numberOfLines={1}>
+        {title}
+      </Text>
+      <View style={[navStyles.side, { justifyContent: 'flex-end' }]}>{right}</View>
+    </View>
+  );
+}
+
+const navStyles = StyleSheet.create({
+  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  side: { flexDirection: 'row', alignItems: 'center', width: 84, minHeight: 44 },
+  backText: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
+  title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '800', paddingHorizontal: 4 },
 });

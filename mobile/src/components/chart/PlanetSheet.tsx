@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowUpRight, Eye, Flame, Home, RotateCcw, Sparkles, Star, X } from 'lucide-react-native';
 import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
+import { SheetGrabber } from '../ui';
 import { GRAHAS, GrahaId, NAKSHATRAS, PlanetId, RASIS } from '../../vedic/constants';
 import { GrahaPlacement } from '../../vedic/strengths';
 import { GRAHA_NOTES, HOUSE_AREA } from '../notes/content';
@@ -94,7 +95,7 @@ export function PlanetSheet({ id, onClose, placements, varga }: Props) {
         >
           <LinearGradient colors={[g.color, shade(g.color)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
             <View style={styles.headGlow} pointerEvents="none" />
-            <View style={styles.grab} />
+            <SheetGrabber onDark style={{ marginBottom: 4 }} />
             <View style={styles.headRow}>
               <View style={styles.glyphRing}>
                 <View style={styles.glyph}>
@@ -223,7 +224,6 @@ const styles = StyleSheet.create({
   sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden' },
   head: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 16, gap: 12, overflow: 'hidden' },
   headGlow: { position: 'absolute', top: -70, right: -50, width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(255,255,255,0.16)' },
-  grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.4)', marginBottom: 4 },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   glyphRing: { width: 66, height: 66, borderRadius: 33, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   glyph: { width: 54, height: 54, borderRadius: 27, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   name: { color: '#FFF', fontSize: 24, fontWeight: '900' },
   nameSub: { color: 'rgba(255,255,255,0.92)', fontSize: 14.5, fontWeight: '700', marginTop: 1 },
   nick: { color: 'rgba(255,255,255,0.75)', fontSize: 12, fontWeight: '600', marginTop: 2 },
-  close: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  close: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   hChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 99, paddingHorizontal: 11, paddingVertical: 5 },
   hChipTxt: { color: '#FFF', fontSize: 12, fontWeight: '800' },

@@ -219,7 +219,7 @@ export default function JathagamScreen() {
                     <View style={styles.fact}>
                       <Text style={styles.factEmoji}>{f.emoji}</Text>
                       <Text style={styles.factLabel}>{f.label}</Text>
-                      <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
+                      <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                         {f.value}
                       </Text>
                       <Text style={styles.factSub} numberOfLines={1}>

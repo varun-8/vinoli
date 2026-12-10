@@ -52,7 +52,7 @@ export function MonthPicker({ visible, year, month, todayYear, todayMonth, month
                     { backgroundColor: on ? theme.accentBlue : theme.bgSubtle, borderColor: isNow && !on ? theme.accentBlue : 'transparent' },
                   ]}
                 >
-                  <Text style={{ color: on ? '#FFF' : theme.textPrimary, fontSize: 14, fontWeight: on ? '800' : '600' }} numberOfLines={1} adjustsFontSizeToFit>
+                  <Text style={{ color: on ? '#FFF' : theme.textPrimary, fontSize: 14, fontWeight: on ? '800' : '600' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                     {name}
                   </Text>
                 </Pressable>

@@ -3,8 +3,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
-import { ChevronLeft } from 'lucide-react-native';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { useVinnoli } from '../src/context/AppContext';
 import { MobileVedicChart } from '../src/components/MobileVedicChart';
@@ -12,7 +10,7 @@ import { NAKSHATRAS } from '../src/vedic/constants';
 import { FamilyMatch } from '../src/components/chart/FamilyMatch';
 import { GlowPulse } from '../src/components/chart/GlowPulse';
 import { SwipeDeck } from '../src/components/SwipeDeck';
-import { Card, Reveal, SectionLabel, Segmented } from '../src/components/ui';
+import { Card, NavHeader, Reveal, SectionLabel, Segmented } from '../src/components/ui';
 
 const MAIN_CODES = ['D1', 'D9'];
 const EXTENDED_CODES = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11'];
@@ -20,7 +18,6 @@ const EXTENDED_CODES = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D
 export default function DedicatedChartsScreen() {
   const { lang, theme, t, chart } = useVinnoli();
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
 
   const [styleMode, setStyleMode] = useState<'south' | 'north'>('south');
@@ -55,14 +52,7 @@ export default function DedicatedChartsScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
-      <View style={[styles.navHeader, { borderBottomColor: theme.border }]}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
-          <ChevronLeft size={22} color={theme.accentBlue} />
-          <Text style={[styles.backText, { color: theme.accentBlue }]}>{t('பின்', 'Back')}</Text>
-        </Pressable>
-        <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>{t('ஜாதக கட்டம்', 'Kattam · Birth Chart')}</Text>
-        <View style={{ width: 64 }} />
-      </View>
+      <NavHeader title={t('ஜாதக கட்டம்', 'Kattam · Birth Chart')} backLabel={t('பின்', 'Back')} />
 
       <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Math.max(insets.bottom, 16) + 32 }]} showsVerticalScrollIndicator={false}>
         {/* Summary */}
@@ -76,7 +66,7 @@ export default function DedicatedChartsScreen() {
               {facts.map((f) => (
                 <View key={f.label} style={styles.fact}>
                   <Text style={styles.factLabel}>{f.emoji} {f.label}</Text>
-                  <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
+                  <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                     {f.value}
                   </Text>
                 </View>
@@ -223,10 +213,6 @@ export default function DedicatedChartsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  navHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  backBtn: { flexDirection: 'row', alignItems: 'center', width: 64, minHeight: 44 },
-  backText: { fontSize: 15, fontWeight: '600' },
-  headerTitle: { fontSize: 16, fontWeight: '800' },
   container: { padding: 16, gap: 14 },
   hero: { borderRadius: 28, padding: 18, gap: 12, overflow: 'hidden' },
   heroName: { color: '#FFF', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },

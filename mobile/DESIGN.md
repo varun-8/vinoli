@@ -41,3 +41,10 @@ Keep the app modern, calm and premium. These rules apply to every screen in `app
 - **Now line** (`vedic/nowStatus`): one shared rule for "what is the time like now": Rahu Kalam / Yamagandam / Kuligai win, then Abhijit, then the Gowri slot (bad slots count as avoid). Shows the time left and the next notable window. Used on the Home Today card (dark translucent pill with a green / rose / grey dot) and under the Panchangam day dial. Before sunrise the night Gowri slots come from the previous day.
 - **Share a day** (`vedic/shareToday`): share button on the Home Today card and in the Calendar day sheet header. Plain text, one fact per line, language aware, back-to-back good Gowri slots merged.
 - **AI reading tile** on Home (6th Explore tile, keeps the grid full): opens the in-app AI chat when a key is set, otherwise the copy-prompt builder.
+
+## Shared chrome (use these, do not copy them)
+- **`NavHeader`** (ui.tsx): top bar for secondary screens, "‹ Back" left, centred 17/800 title, balanced right slot, 44 px touch height, 84 px side slots so Tamil labels such as "முகப்பு" never clip. Used by Kattam, Notes, Compass and Canvas.
+- **`SheetGrabber`** (ui.tsx): the one drag handle for every bottom sheet (44×5, `onDark` over gradient headers).
+- **`Skeleton`** (ui.tsx): softly pulsing placeholder. Home paints first and fills "Recent charts" a moment later instead of blocking on chart maths.
+- **Text floor**: `AppText` never renders below 10.5 px and keeps a line height of at least 1.2× so Tamil glyphs do not clip. Every `adjustsFontSizeToFit` also sets `minimumFontScale` (0.75–0.8), so shrinking text stops at a readable size.
+- **Home density**: Today card shows tithi · star on one line; Jathagam / Porutham tiles are slimmer, so Today, the tools grid and recent charts fit with less scrolling.

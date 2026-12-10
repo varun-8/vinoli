@@ -117,7 +117,7 @@ export function SaturnTab() {
             <Glyph id="Sa" size={46} />
             <View style={{ flex: 1 }}>
               <Text style={styles.cap}>{t('சனிப் பெயர்ச்சி', 'SATURN TRANSIT')}</Text>
-              <Text style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit>
+              <Text style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                 {t('சனி இப்போது', 'Saturn now in')} · {L(satTa, satEn)} {RASIS[curSign].symbol}
               </Text>
             </View>

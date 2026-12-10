@@ -11,7 +11,7 @@ import { computeLiveTransits } from '../../src/vedic/chart';
 import { DayDial, DialStatus } from '../../src/components/almanac/DayDial';
 import { describeNow } from '../../src/vedic/nowStatus';
 import { CalendarSwitch } from '../../src/components/calendar/CalendarSwitch';
-import { Card, PressScale, Reveal, ScreenTitle, SectionLabel, Segmented } from '../../src/components/ui';
+import { Card, PressScale, Reveal, ScreenTitle, SectionLabel, Segmented, SheetGrabber } from '../../src/components/ui';
 
 /** Round tinted badge that holds an emoji — used everywhere on this page for consistent alignment. */
 function IconBadge({ emoji, color, size = 36 }: { emoji: string; color: string; size?: number }) {
@@ -391,7 +391,7 @@ export default function PanchangamScreen() {
               { backgroundColor: theme.bgSurface, borderColor: theme.border, paddingBottom: Math.max(insets.bottom, 16) + 12 },
             ]}
           >
-            <View style={[styles.grabber, { backgroundColor: theme.border }]} />
+            <SheetGrabber />
             <View style={styles.modalHead}>
               <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>{t('கௌரி நல்ல நேரம்', 'Gowri Nalla Neram')}</Text>
               <Pressable onPress={() => setGowriModalOpen(false)} hitSlop={14} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel={t('மூடு', 'Close')}>
@@ -478,7 +478,6 @@ const styles = StyleSheet.create({
   statusPill: { borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
   modalSheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: StyleSheet.hairlineWidth, padding: 18, gap: 12 },
-  grabber: { width: 42, height: 5, borderRadius: 3, alignSelf: 'center' },
   modalHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   modalTitle: { fontSize: 18, fontWeight: '800' },
 });

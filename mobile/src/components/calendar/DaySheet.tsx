@@ -16,7 +16,7 @@ import {
 } from 'lucide-react-native';
 import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
-import { Reveal } from '../ui';
+import { Reveal, SheetGrabber } from '../ui';
 import { SkyCardBackground, skyColors } from '../jathagam/SkyCardBackground';
 import { DayData, VratamType } from './meta';
 import { CalIcon, CalIconName, ICON, VRATAM_ICON } from './CalIcon';
@@ -186,7 +186,7 @@ export function DaySheet({ visible, onClose, day, onShift }: { visible: boolean;
         <Animated.View style={[styles.sheet, { backgroundColor: theme.bgCanvas, transform: [{ translateY: sheetY }] }]}>
           <View {...pan.panHandlers}>
             <View style={styles.grabArea}>
-              <View style={[styles.grabber, { backgroundColor: theme.border }]} />
+              <SheetGrabber />
             </View>
             <LinearGradient colors={skyColors(p.vara.lord)} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.sheetHead}>
               <SkyCardBackground planet={p.vara.lord} />
@@ -476,7 +476,6 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: { height: '92%', borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden' },
   grabArea: { alignItems: 'center', paddingTop: 10, paddingBottom: 6 },
-  grabber: { width: 44, height: 5, borderRadius: 3 },
   sheetHead: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: 18, gap: 8, overflow: 'hidden' },
   headTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   headBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },

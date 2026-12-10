@@ -2,19 +2,16 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ChevronLeft } from 'lucide-react-native';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { useVinnoli } from '../src/context/AppContext';
 import { MobileVedicChart } from '../src/components/MobileVedicChart';
-import { Card, Reveal, Segmented } from '../src/components/ui';
+import { Card, NavHeader, Reveal, Segmented } from '../src/components/ui';
 import { GrahaId, NAKSHATRAS } from '../src/vedic/constants';
 
 export default function InteractiveCanvasScreen() {
   const { lang, theme, t, chart } = useVinnoli();
   const insets = useSafeAreaInsets();
-  const router = useRouter();
 
   const [styleMode, setStyleMode] = useState<'south' | 'north'>('south');
   const [selected, setSelected] = useState<GrahaId | null>(null);
@@ -42,14 +39,7 @@ export default function InteractiveCanvasScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
-      <View style={[styles.navHeader, { borderBottomColor: theme.border }]}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
-          <ChevronLeft size={22} color={theme.accentBlue} />
-          <Text style={[styles.backText, { color: theme.accentBlue }]}>{t('முகப்பு', 'Home')}</Text>
-        </Pressable>
-        <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>{t('ஜாதக பலகை', 'Interactive Canvas')}</Text>
-        <View style={{ width: 64 }} />
-      </View>
+      <NavHeader title={t('ஜாதக பலகை', 'Interactive Canvas')} backLabel={t('முகப்பு', 'Home')} />
 
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <Reveal>
@@ -230,17 +220,6 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  navHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  backBtn: { flexDirection: 'row', alignItems: 'center', width: 64, minHeight: 44 },
-  backText: { fontSize: 15, fontWeight: '600' },
-  headerTitle: { fontSize: 16, fontWeight: '700' },
   container: { padding: 16, gap: 14, paddingBottom: 48 },
   hero: { borderRadius: 28, padding: 18, gap: 10, overflow: 'hidden' },
   name: { color: '#FFF', fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },

@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Info } from 'lucide-react-native';
 import { Text } from './AppText';
 import { useVinnoli } from '../context/AppContext';
+import { SheetGrabber } from './ui';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -79,7 +80,7 @@ export function ConfirmSheet({
             { backgroundColor: theme.bgSurface, borderColor: theme.border, paddingBottom: Math.max(insets.bottom, 16) + 8, transform: [{ translateY: y }] },
           ]}
         >
-          <View style={[styles.grabber, { backgroundColor: theme.border }]} />
+          <SheetGrabber style={{ marginBottom: 18 }} />
 
           <View style={[styles.halo, { backgroundColor: soft }]}>
             <View style={[styles.haloInner, { backgroundColor: accent + '26' }]}>
@@ -150,7 +151,6 @@ export function ConfirmSheet({
 const styles = StyleSheet.create({
   wrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 22, paddingTop: 10, alignItems: 'center', borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0 },
-  grabber: { width: 44, height: 5, borderRadius: 3, marginBottom: 18 },
   halo: { width: 108, height: 108, borderRadius: 54, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   haloInner: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 21, fontWeight: '800', textAlign: 'center', letterSpacing: -0.3 },

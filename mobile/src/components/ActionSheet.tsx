@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronRight } from 'lucide-react-native';
 import { Text } from './AppText';
 import { useVinnoli } from '../context/AppContext';
+import { SheetGrabber } from './ui';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -65,7 +66,7 @@ export function ActionSheet({ visible, initial, title, subtitle, chips, actions,
         </Animated.View>
 
         <Animated.View style={[styles.sheet, { backgroundColor: theme.bgCanvas, paddingBottom: Math.max(insets.bottom, 14) + 8, transform: [{ translateY: y }] }]}>
-          <View style={[styles.grabber, { backgroundColor: theme.border }]} />
+          <SheetGrabber style={{ marginBottom: 2 }} />
 
           {/* Identity header */}
           <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
@@ -139,7 +140,6 @@ export function ActionSheet({ visible, initial, title, subtitle, chips, actions,
 const styles = StyleSheet.create({
   wrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 14, paddingTop: 10, gap: 12 },
-  grabber: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, marginBottom: 2 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 26, padding: 16, overflow: 'hidden' },
   watermark: { position: 'absolute', right: 6, top: -20, fontSize: 110, fontWeight: '800', color: 'rgba(255,255,255,0.1)' },
   avatar: { width: 58, height: 58, borderRadius: 29, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' },

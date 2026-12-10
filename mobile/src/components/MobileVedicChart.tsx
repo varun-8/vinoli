@@ -200,7 +200,7 @@ const ChartBody = memo(function ChartBody({
                     style={[styles.centerBox, { borderColor: theme.textMuted + '88' }]}
                   >
                     {centerTitle ? (
-                      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 20 * k, fontWeight: '900', color: theme.accentBlue, textAlign: 'center' }}>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 20 * k, fontWeight: '900', color: theme.accentBlue, textAlign: 'center' }}>
                         {centerTitle}
                       </Text>
                     ) : null}

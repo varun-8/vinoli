@@ -66,7 +66,7 @@ export function CalendarHeader(p: Props) {
           <View style={styles.yearPill}>
             <Text style={styles.year}>ௐ  {p.tamilYearLabel}</Text>
           </View>
-          <Text style={styles.tamil} numberOfLines={1} adjustsFontSizeToFit>
+          <Text style={styles.tamil} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
             {p.tamilMonthSpan.replace(' – ', ' · ')}
           </Text>
           <View style={styles.monthRow}>

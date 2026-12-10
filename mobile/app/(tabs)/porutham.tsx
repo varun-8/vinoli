@@ -770,7 +770,7 @@ export default function PoruthamScreen() {
                         {x.emoji} {lang === 'ta' ? x.ta : x.en}
                       </Text>
                       <View style={[styles.tileValuePill, on && { backgroundColor: soft }]}>
-                        <Text style={{ color: col, fontSize: 12.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit>
+                        <Text style={{ color: col, fontSize: 12.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                           {x.value}
                         </Text>
                       </View>
