@@ -77,3 +77,7 @@ Below the day summary card, a "Coming up this month" list shows festival and vra
 ## Home refinements
 
 Recent charts ends with a dashed "New chart" card (opens the add-chart screen). Share button on the Today card is 36 px; the location chip is 36 px tall.
+
+## Performance
+
+Engine entry points (`computePanchangam`, `computeDayDetails` 60 s TTL; `castBirthChart` 10 min TTL) are memoised, so opening Home, Calendar and the day sheet for the same day no longer recomputes it (14 ms to ~0 ms in Node; mobile is several times slower).

@@ -65,7 +65,24 @@ function formatDeg(degInSign: number): string {
   return `${String(d).padStart(2, '0')}°${String(m).padStart(2, '0')}'`;
 }
 
+
+/** Short-lived result cache: the same day/chart is asked for many times while screens open; flags like "current" stay fresh within the TTL. */
+const chartCache = new Map<string, {at: number; v: unknown}>();
+function chartMemo<T>(key: string, make: () => T): T {
+  const now = Date.now();
+  const hit = chartCache.get(key);
+  if (hit && now - hit.at < 600000) return hit.v as T;
+  const v = make();
+  if (chartCache.size > 160) chartCache.delete(chartCache.keys().next().value as string);
+  chartCache.set(key, { at: now, v });
+  return v;
+}
+
 export function castBirthChart(input: BirthInput): FullChartResult {
+  return chartMemo(JSON.stringify(input), () => castBirthChartRaw(input));
+}
+
+function castBirthChartRaw(input: BirthInput): FullChartResult {
   const ayanamsaType = input.ayanamsa ?? 'lahiri';
   const effectiveTime = input.unknownTime ? '06:00' : input.time;
   const utcDate = localDateTimeToUtc(input.date, effectiveTime, input.timezone);

@@ -153,13 +153,24 @@ export function computeTamilFestivals(
   return out;
 }
 
-export function computeDayDetails(
-  dateStr: string,
-  lat: number,
-  lng: number,
-  tz: string,
-  ctx: FestivalCtx
-): DayDetails {
+
+/** Short-lived result cache: the same day/chart is asked for many times while screens open; flags like "current" stay fresh within the TTL. */
+const ddCache = new Map<string, {at: number; v: unknown}>();
+function ddMemo<T>(key: string, make: () => T): T {
+  const now = Date.now();
+  const hit = ddCache.get(key);
+  if (hit && now - hit.at < 60000) return hit.v as T;
+  const v = make();
+  if (ddCache.size > 160) ddCache.delete(ddCache.keys().next().value as string);
+  ddCache.set(key, { at: now, v });
+  return v;
+}
+
+export function computeDayDetails(dateStr: string, lat: number, lng: number, tz: string, ctx: FestivalCtx): DayDetails {
+  return ddMemo(`${dateStr}|${lat.toFixed(4)}|${lng.toFixed(4)}|${tz}`, () => computeDayDetailsRaw(dateStr, lat, lng, tz, ctx));
+}
+
+function computeDayDetailsRaw(dateStr: string, lat: number, lng: number, tz: string, ctx: FestivalCtx): DayDetails {
   const { sunrise, sunset } = getSunriseSunset(dateStr, lat, lng, tz);
   const f = (d: Date) => fmt(d, tz, dateStr);
 

@@ -116,12 +116,24 @@ const GOWRI_NIGHT: GowriCode[][] = [
   ['L', 'D', 'S', 'O', 'U', 'V', 'A', 'R'], // Sat
 ];
 
-export function computePanchangam(
-  dateStr: string,
-  lat: number,
-  lng: number,
-  timezone: string
-): PanchangamResult {
+
+/** Short-lived result cache: the same day/chart is asked for many times while screens open; flags like "current" stay fresh within the TTL. */
+const panCache = new Map<string, {at: number; v: unknown}>();
+function panMemo<T>(key: string, make: () => T): T {
+  const now = Date.now();
+  const hit = panCache.get(key);
+  if (hit && now - hit.at < 60000) return hit.v as T;
+  const v = make();
+  if (panCache.size > 160) panCache.delete(panCache.keys().next().value as string);
+  panCache.set(key, { at: now, v });
+  return v;
+}
+
+export function computePanchangam(dateStr: string, lat: number, lng: number, timezone: string): PanchangamResult {
+  return panMemo(`${dateStr}|${lat.toFixed(4)}|${lng.toFixed(4)}|${timezone}`, () => computePanchangamRaw(dateStr, lat, lng, timezone));
+}
+
+function computePanchangamRaw(dateStr: string, lat: number, lng: number, timezone: string): PanchangamResult {
   const { sunrise, sunset } = getSunriseSunset(dateStr, lat, lng, timezone);
   const now = new Date();
   const weekday = getLocalWeekday(dateStr);
