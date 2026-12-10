@@ -65,3 +65,7 @@ Shared `NavHeader`; sections are grouped under small captions (Personalise, Astr
 ## AI chat
 
 Header shows a status dot (green live, amber test mode). Empty state has an icon badge and a copy-prompt fallback link. Composer: bordered input, send button turns accent blue when there is text. User bubbles have a tail corner; follow-up chips are 40 px tall.
+
+## Notes
+
+Do / Avoid / Remedies headers carry green / rose / blue tinted badges. Learn tab opens with a "Your star" summary pill (star, moon sign, running dasha); an expanded term card gets an accent border.

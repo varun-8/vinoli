@@ -148,7 +148,7 @@ export default function NotesScreen() {
             <Reveal key={`d-${pick}`} delay={90} distance={10} duration={260}>
               <Card style={styles.card}>
                 <View style={styles.cardHead}>
-                  <View style={[styles.headIcon, { backgroundColor: theme.bgSubtle }]}>
+                  <View style={[styles.headIcon, { backgroundColor: theme.green + '22' }]}>
                     <Text style={styles.headEmoji}>✅</Text>
                   </View>
                   <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>{t('செய்யவும்', 'Do')}</Text>
@@ -156,7 +156,7 @@ export default function NotesScreen() {
                 <Bullets items={selected.dos} kind="do" tamil={tamil} color={theme.green} />
                 <View style={[styles.sep, { backgroundColor: theme.border }]} />
                 <View style={styles.cardHead}>
-                  <View style={[styles.headIcon, { backgroundColor: theme.bgSubtle }]}>
+                  <View style={[styles.headIcon, { backgroundColor: theme.rose + '22' }]}>
                     <Text style={styles.headEmoji}>🚫</Text>
                   </View>
                   <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>{t('தவிர்க்கவும்', 'Avoid')}</Text>
@@ -164,7 +164,7 @@ export default function NotesScreen() {
                 <Bullets items={selected.donts} kind="dont" tamil={tamil} color={theme.rose} />
                 <View style={[styles.sep, { backgroundColor: theme.border }]} />
                 <View style={styles.cardHead}>
-                  <View style={[styles.headIcon, { backgroundColor: theme.bgSubtle }]}>
+                  <View style={[styles.headIcon, { backgroundColor: theme.accentBlue + '22' }]}>
                     <Text style={styles.headEmoji}>🙏</Text>
                   </View>
                   <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>{t('பரிகாரம்', 'Remedies')}</Text>
@@ -181,6 +181,13 @@ export default function NotesScreen() {
               <Text style={[styles.intro, { color: theme.textMuted }]}>
                 {t('ஜோதிடம் தெரியாதவர்களுக்கான எளிய விளக்கம். தட்டி விரித்துப் படிக்கவும்.', 'A plain-words guide for beginners. Tap to expand.')}
               </Text>
+            </Reveal>
+            <Reveal delay={60}>
+              <View style={[styles.myStar, { backgroundColor: theme.accentBlueSoft }]}>
+                <Text style={[styles.myStarTxt, { color: theme.accentBlue }]} numberOfLines={2}>
+                  ⭐ {t('உங்கள் நட்சத்திரம்', 'Your star')}: {L(chart.nakshatra.ta, chart.nakshatra.en)} · {t('ராசி', 'Moon sign')}: {L(chart.moonSign.ta, chart.moonSign.en)} · {t('தசை', 'Dasha')}: {L(GRAHAS[dm.lord].ta, GRAHAS[dm.lord].en)}
+                </Text>
+              </View>
             </Reveal>
             <Reveal delay={80}>
               <Card style={styles.card}>
@@ -251,7 +258,7 @@ export default function NotesScreen() {
               const open = openTerm === i;
               return (
                 <Reveal key={term.en} delay={Math.min(i, 6) * 30} distance={8}>
-                  <Card style={styles.termCard}>
+                  <Card style={[styles.termCard, open ? { borderColor: theme.accentBlue } : null]}>
                     <Pressable onPress={() => toggleTerm(i)} style={styles.termHead} accessibilityRole="button" accessibilityState={{ expanded: open }}>
                       <View style={[styles.termNum, { backgroundColor: theme.accentBlueSoft }]}>
                         <Text style={[styles.termNumTxt, { color: theme.accentBlue }]}>{i + 1}</Text>
@@ -285,14 +292,14 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 16, fontWeight: '800', flex: 1 },
   facts: { flexDirection: 'row', gap: 10 },
   fact: { flex: 1, borderRadius: 16, padding: 12, gap: 3 },
-  cap: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.9 },
+  cap: { fontSize: 11, fontWeight: '800', letterSpacing: 0.9 },
   bhRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   bhSub: { fontSize: 12.5, fontWeight: '600', marginTop: 1 },
   para: { fontSize: 14.5, fontWeight: '500', lineHeight: 22 },
   paraMuted: { fontSize: 13, fontWeight: '500', lineHeight: 20 },
   sep: { height: StyleSheet.hairlineWidth },
   chips: { paddingHorizontal: 16, gap: 12 },
-  chip: { alignItems: 'center', gap: 5, width: 64 },
+  chip: { alignItems: 'center', gap: 5, width: 66, minHeight: 44 },
   chipRing: { padding: 3, borderRadius: 30, borderWidth: 2 },
   chipTxt: { fontSize: 12, maxWidth: 64, textAlign: 'center' },
   liveDot: { width: 6, height: 6, borderRadius: 3 },
@@ -302,15 +309,17 @@ const styles = StyleSheet.create({
   mineLight: { backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9 },
   mineTxtLight: { color: '#FFF', fontSize: 12.5, fontWeight: '700', lineHeight: 18 },
   headEmoji: { fontSize: 16 },
+  myStar: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11 },
+  myStarTxt: { fontSize: 13, fontWeight: '800', lineHeight: 19 },
   intro: { fontSize: 13, fontWeight: '500', lineHeight: 19, paddingHorizontal: 4 },
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   orderChip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 99, paddingVertical: 6, paddingLeft: 6, paddingRight: 12 },
   orderTxt: { fontSize: 13, fontWeight: '800' },
-  rasiRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, padding: 10 },
+  rasiRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, padding: 10, minHeight: 52 },
   rasiSym: { fontSize: 24, fontWeight: '700', width: 34, textAlign: 'center' },
   rasiName: { fontSize: 14.5, fontWeight: '800' },
   rasiSub: { fontSize: 12, fontWeight: '600', marginTop: 1 },
-  starChip: { borderRadius: 12, paddingVertical: 6, paddingHorizontal: 10 },
+  starChip: { borderRadius: 12, paddingVertical: 7, paddingHorizontal: 11 },
   starTxt: { fontSize: 12.5, fontWeight: '800' },
   starLord: { fontSize: 10.5, fontWeight: '700' },
   termCard: { padding: 0, overflow: 'hidden' },
