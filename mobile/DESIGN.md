@@ -85,3 +85,7 @@ Engine entry points (`computePanchangam`, `computeDayDetails` 60 s TTL; `castBir
 ## Splash and onboarding
 
 Loading screen: pulsing gold halo behind the logo, Tamil brand name with VINNOLI beneath, bilingual tagline and retry. Onboarding: two-option language switch (both languages visible), 44 px skip target, 60 px CTA, and a "details stay on this device" note under it.
+
+## Data loading
+
+AI config and daily-shield settings are read from storage once per session and then served from memory (screens mount with the value already in hand, no flash of defaults). Holiday loading is de-duplicated across callers. After the first screen paints (700 ms), the root warms the AI config and holiday feed so Calendar and AI screens open instantly. Backup restore reloads the app, so these caches never go stale.

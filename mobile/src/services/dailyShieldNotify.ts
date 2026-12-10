@@ -23,13 +23,17 @@ export const SHIELD_TIMES: { hour: number; minute: number }[] = [
   { hour: 8, minute: 0 },
 ];
 
+let shieldCache: ShieldSettings | null = null;
+
 export function useShieldSettings() {
-  const [settings, setSettings] = useState<ShieldSettings>(DEFAULT_SHIELD);
-  const [loaded, setLoaded] = useState(false);
+  const [settings, setSettings] = useState<ShieldSettings>(shieldCache ?? DEFAULT_SHIELD);
+  const [loaded, setLoaded] = useState(shieldCache !== null);
   useEffect(() => {
+    if (shieldCache) return;
     AsyncStorage.getItem(KEY)
       .then((raw) => {
-        if (raw) setSettings({ ...DEFAULT_SHIELD, ...JSON.parse(raw) });
+        if (raw) setSettings((shieldCache = { ...DEFAULT_SHIELD, ...JSON.parse(raw) }));
+        else shieldCache = DEFAULT_SHIELD;
       })
       .catch(() => {})
       .finally(() => setLoaded(true));
@@ -37,6 +41,7 @@ export function useShieldSettings() {
   const update = useCallback((patch: Partial<ShieldSettings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
+      shieldCache = next;
       AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
       return next;
     });

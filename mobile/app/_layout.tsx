@@ -7,6 +7,8 @@ import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { LocationConfirm } from '../src/components/LocationConfirm';
 import { AppProvider, useVinnoli } from '../src/context/AppContext';
 import { ensureResourcesInstalled, subscribeFontsReady } from '../src/services/resources';
+import { loadAiConfig } from '../src/services/aiConfig';
+import { loadIndiaHolidays } from '../src/services/holidays';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -27,6 +29,16 @@ function RootNavigator() {
       router.replace('/onboarding');
     }
   }, [ready, initError, onboarded, segments, router]);
+
+  // Warm the data other screens will ask for, after the first screen has had time to paint.
+  useEffect(() => {
+    if (!ready || initError) return;
+    const h = setTimeout(() => {
+      void loadAiConfig();
+      void loadIndiaHolidays();
+    }, 700);
+    return () => clearTimeout(h);
+  }, [ready, initError]);
 
   if (!ready || initError) {
     return <AppLoadingScreen error={initError} onRetry={retryInit} />;

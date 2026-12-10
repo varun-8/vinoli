@@ -26,7 +26,21 @@ const KEY_SECRET = 'vinnoli_ai_key';
 const KEY_META = 'vinnoli_ai_meta';
 
 /** The API key lives in the device keystore; the non-secret settings live in AsyncStorage. */
-export async function loadAiConfig(): Promise<AiConfig> {
+let cached: AiConfig | null = null;
+let inflight: Promise<AiConfig> | null = null;
+
+/** Read once per session (keystore + storage), then served from memory; saving keeps it current. */
+export function loadAiConfig(): Promise<AiConfig> {
+  if (cached) return Promise.resolve(cached);
+  inflight ??= readAiConfig().then((c) => {
+    cached = c;
+    inflight = null;
+    return c;
+  });
+  return inflight;
+}
+
+async function readAiConfig(): Promise<AiConfig> {
   try {
     const [apiKey, meta] = await Promise.all([SecureStore.getItemAsync(KEY_SECRET), AsyncStorage.getItem(KEY_META)]);
     const m = meta ? (JSON.parse(meta) as Partial<AiConfig>) : {};
@@ -41,6 +55,7 @@ export async function saveAiConfig(c: AiConfig): Promise<void> {
   await AsyncStorage.setItem(KEY_META, JSON.stringify(meta));
   if (apiKey.trim()) await SecureStore.setItemAsync(KEY_SECRET, apiKey.trim());
   else await SecureStore.deleteItemAsync(KEY_SECRET);
+  cached = c;
 }
 
 /** A custom endpoint may be open (no key); the hosted providers need one. */
@@ -50,8 +65,8 @@ export const isAiReady = (c: AiConfig) => (c.provider === 'custom' ? c.endpoint.
 export const isAiEnabled = (c: AiConfig) => isAiReady(c) || c.testMode;
 
 export function useAiConfig() {
-  const [config, setConfig] = useState<AiConfig>(EMPTY_AI_CONFIG);
-  const [loaded, setLoaded] = useState(false);
+  const [config, setConfig] = useState<AiConfig>(cached ?? EMPTY_AI_CONFIG);
+  const [loaded, setLoaded] = useState(cached !== null);
   useEffect(() => {
     let alive = true;
     void loadAiConfig().then((c) => {

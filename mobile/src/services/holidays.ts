@@ -77,8 +77,20 @@ let memoAt = 0;
  * India holidays/festivals. Served from memory/cache while fresh (under a day old), otherwise re-fetched;
  * falls back to the last good copy when offline or blocked. Pass `force` to bypass the freshness check.
  */
-export async function loadIndiaHolidays(force = false): Promise<Holiday[]> {
-  if (memo && !force && Date.now() - memoAt < TTL) return memo;
+let pending: Promise<Holiday[]> | null = null;
+
+/** Concurrent callers (Home warm-up, Calendar) share one read/fetch. */
+export function loadIndiaHolidays(force = false): Promise<Holiday[]> {
+  if (memo && !force && Date.now() - memoAt < TTL) return Promise.resolve(memo);
+  if (pending && !force) return pending;
+  const run = loadHolidaysUncached(force).finally(() => {
+    if (pending === run) pending = null;
+  });
+  pending = run;
+  return run;
+}
+
+async function loadHolidaysUncached(force: boolean): Promise<Holiday[]> {
   try {
     const raw = await AsyncStorage.getItem(CACHE_KEY);
     if (raw) {

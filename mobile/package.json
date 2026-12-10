@@ -1,6 +1,6 @@
 {
   "name": "mobile",
-  "version": "1.134.0",
+  "version": "1.135.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/hind-madurai": "^0.4.1",
