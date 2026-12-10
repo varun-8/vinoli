@@ -4,7 +4,7 @@ import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useRouter } from 'expo-router';
-import { ArrowUp, ChevronLeft, Plus, RotateCcw, Settings2, Square } from 'lucide-react-native';
+import { ArrowUp, Bot, ChevronLeft, Plus, RotateCcw, Settings2, Square } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
 import { isAiEnabled, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/services/aiConfig';
 import { useAiThread } from '../src/components/ai/useAiThread';
@@ -131,13 +131,16 @@ export default function AiChatScreen() {
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[styles.bar, { borderBottomColor: theme.border }]}>
         <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')} style={styles.barBtn}>
-          <ChevronLeft size={24} color={theme.textPrimary} />
+          <ChevronLeft size={26} color={theme.textPrimary} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={[styles.title, { color: theme.textPrimary }]}>{t('AI ஜோதிடம்', 'AI Jyotish')}</Text>
-          <Text style={[styles.sub, { color: testing ? theme.amber : theme.textMuted }]} numberOfLines={1}>
-            {subtitle}
-          </Text>
+          <View style={styles.subRow}>
+            <View style={[styles.dot, { backgroundColor: testing ? theme.amber : live ? theme.green : theme.textMuted }]} />
+            <Text style={[styles.sub, { color: testing ? theme.amber : theme.textMuted }]} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          </View>
         </View>
         {turns.length > 0 ? (
           <Pressable onPress={reset} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('புதிய பலன்', 'New reading')} style={styles.barBtn}>
@@ -152,6 +155,9 @@ export default function AiChatScreen() {
       <ScrollView ref={scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {!loaded ? null : !enabled ? (
           <View style={[styles.empty, { borderColor: theme.border }]}>
+            <View style={[styles.emptyBadge, { backgroundColor: theme.accentBlueSoft }]}>
+              <Bot size={26} color={theme.accentBlue} strokeWidth={1.9} />
+            </View>
             <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>{t('முதலில் AI-ஐ இணைக்கவும்', 'Connect an AI first')}</Text>
             <Text style={[styles.emptyText, { color: theme.textMuted }]}>
               {t('அமைப்புகளில் API key-ஐச் சேமிக்கவும் (அல்லது சோதனை முறையை இயக்கவும்).', 'Save an API key in Settings (or turn on Testing mode to preview this screen).')}
@@ -161,6 +167,9 @@ export default function AiChatScreen() {
                 <Text style={[styles.ctaText, { color: theme.bgCanvas }]}>{t('அமைப்புகளைத் திற', 'Open Settings')}</Text>
               </View>
             </PressScale>
+            <Pressable onPress={() => router.push('/ai-prompt' as Href)} accessibilityRole="button" style={styles.altLink}>
+              <Text style={[styles.altText, { color: theme.accentBlue }]}>{t('அல்லது prompt-ஐ நகலெடுத்து வேறு AI-யில் ஒட்டவும்', 'Or copy a prompt into any AI app instead')}</Text>
+            </Pressable>
           </View>
         ) : turns.length === 0 ? (
           <Reveal style={{ gap: 18 }}>
@@ -176,7 +185,10 @@ export default function AiChatScreen() {
               </View>
               <Text style={{ fontSize: 28 }}>🔮</Text>
             </LinearGradient>
-            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>{t('எதைப் பற்றிய பலன்?', 'Choose a reading')}</Text>
+            <View style={{ gap: 3 }}>
+              <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>{t('எதைப் பற்றிய பலன்?', 'Choose a reading')}</Text>
+              <Text style={[styles.sectionHint, { color: theme.textMuted }]}>{t('உங்கள் ஜாதகத் தரவுடன் முழு பலன் கிடைக்கும்; பிறகு தொடர்ந்து கேட்கலாம்.', 'You get a full reading from your chart data, then can keep asking.')}</Text>
+            </View>
             <View style={styles.grid}>
               {TOPICS.map((tp) => (
                 <View key={tp.id} style={styles.cell}>
@@ -240,14 +252,14 @@ export default function AiChatScreen() {
       </ScrollView>
 
       {enabled ? (
-        <View style={[styles.composer, { borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, 10) }]}>
+        <View style={[styles.composer, { borderTopColor: theme.border, backgroundColor: theme.bgCanvas, paddingBottom: Math.max(insets.bottom, 10) }]}>
           <TextInput
             value={draft}
             onChangeText={setDraft}
             multiline
             placeholder={turns.length ? t('மேலும் கேளுங்கள்…', 'Ask a follow-up…') : t('அல்லது உங்கள் கேள்வியை எழுதுங்கள்…', 'Or type your own question…')}
             placeholderTextColor={theme.textMuted}
-            style={[styles.input, { color: theme.textPrimary, backgroundColor: theme.bgSubtle }]}
+            style={[styles.input, { color: theme.textPrimary, backgroundColor: theme.bgSurface, borderColor: theme.border }]}
           />
           {busy ? (
             <Pressable onPress={thread.stop} accessibilityRole="button" accessibilityLabel={t('நிறுத்து', 'Stop')} style={[styles.send, { backgroundColor: theme.textPrimary }]}>
@@ -259,9 +271,9 @@ export default function AiChatScreen() {
               disabled={!draft.trim()}
               accessibilityRole="button"
               accessibilityLabel={t('அனுப்பு', 'Send')}
-              style={[styles.send, { backgroundColor: theme.textPrimary, opacity: draft.trim() ? 1 : 0.3 }]}
+              style={[styles.send, { backgroundColor: draft.trim() ? theme.accentBlue : theme.bgSubtle }]}
             >
-              <ArrowUp size={20} color={theme.bgCanvas} strokeWidth={2.6} />
+              <ArrowUp size={20} color={draft.trim() ? '#FFF' : theme.textMuted} strokeWidth={2.6} />
             </Pressable>
           )}
         </View>
@@ -275,7 +287,13 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   barBtn: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 17, fontWeight: '800' },
-  sub: { fontSize: 12, fontWeight: '600', marginTop: 1 },
+  subRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+  sub: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  sectionHint: { fontSize: 12.5, lineHeight: 18 },
+  emptyBadge: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  altLink: { minHeight: 44, justifyContent: 'center' },
+  altText: { fontSize: 13, fontWeight: '700' },
   body: { padding: 14, gap: 10, flexGrow: 1 },
   hero: { borderRadius: 24, paddingHorizontal: 16, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'hidden' },
   heroName: { color: '#FFF', fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
@@ -283,7 +301,7 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 16, fontWeight: '800', letterSpacing: -0.2, marginTop: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   cell: { width: '31.4%' },
-  tile: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 14, gap: 8, alignItems: 'center', minHeight: 92 },
+  tile: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 22, paddingHorizontal: 8, paddingVertical: 14, gap: 8, alignItems: 'center', minHeight: 104 },
   tileBadge: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   tileEmoji: { fontSize: 22 },
   tileTitle: { fontSize: 12.5, fontWeight: '800', textAlign: 'center', lineHeight: 16 },
@@ -293,13 +311,13 @@ const styles = StyleSheet.create({
   cta: { minHeight: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   ctaText: { fontSize: 15, fontWeight: '800' },
   topicPill: { alignSelf: 'flex-start', borderRadius: 99, paddingHorizontal: 14, paddingVertical: 8 },
-  userBubble: { alignSelf: 'flex-end', maxWidth: '88%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
+  userBubble: { alignSelf: 'flex-end', maxWidth: '88%', borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 14, paddingVertical: 9 },
   err: { fontSize: 13, fontWeight: '600', lineHeight: 19 },
   errBox: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 8 },
   retry: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
   followRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  follow: { borderWidth: 1, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7 },
+  follow: { borderWidth: 1, borderRadius: 99, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: 14, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
-  input: { flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 15 },
+  input: { flex: 1, minHeight: 44, maxHeight: 120, borderWidth: 1, borderRadius: 22, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 15 },
   send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

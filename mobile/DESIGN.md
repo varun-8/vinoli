@@ -61,3 +61,7 @@ Keep the app modern, calm and premium. These rules apply to every screen in `app
 ## Settings
 
 Shared `NavHeader`; sections are grouped under small captions (Personalise, Astrology, Assistant & alerts, Data). Each accordion header has a tinted icon badge (36 px, 12% tint of the section colour), 64 px row height.
+
+## AI chat
+
+Header shows a status dot (green live, amber test mode). Empty state has an icon badge and a copy-prompt fallback link. Composer: bordered input, send button turns accent blue when there is text. User bubbles have a tail corner; follow-up chips are 40 px tall.
