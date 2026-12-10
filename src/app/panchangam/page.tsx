@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Clock, Sun, Sunset } from 'lucide-react';
+import { Clock, Sun } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { useApp } from '@/components/I18nProvider';
 import { POPULAR_CITIES } from '@/lib/vedic/constants';

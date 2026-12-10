@@ -22,9 +22,12 @@ export function LocationAutocomplete({ value, onChange }: Props) {
   const [results, setResults] = useState<LocationOption[]>([]);
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
+  // Follow the selected place when the parent changes it (adjusting state during render, not in an effect).
+  const [shownLabel, setShownLabel] = useState(value.label);
+  if (shownLabel !== value.label) {
+    setShownLabel(value.label);
     setQuery(value.label);
-  }, [value.label]);
+  }
 
   useEffect(() => {
     if (!open) return;

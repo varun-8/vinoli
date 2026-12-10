@@ -23,7 +23,9 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>('ta');
   const [dark, setDark] = useState(false);
 
+  // Read saved preferences after mount (localStorage does not exist during server render).
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
     const savedLang = localStorage.getItem('vinnoli_lang') as Lang | null;
     if (savedLang === 'ta' || savedLang === 'en') setLangState(savedLang);
     const savedDark = localStorage.getItem('vinnoli_dark') === '1';
@@ -31,6 +33,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       setDark(true);
       document.documentElement.classList.add('dark');
     }
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   const setLang = (l: Lang) => {

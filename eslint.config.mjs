@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The Expo app has its own lint setup (run `npm run check` inside mobile/).
+    "mobile/**",
+    // Dev verification scripts (loose typing on purpose).
+    "scripts/**",
   ]),
 ]);
 
