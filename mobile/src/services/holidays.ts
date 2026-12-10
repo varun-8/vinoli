@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from './http';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export interface Holiday {
@@ -108,7 +109,7 @@ async function loadHolidaysUncached(force: boolean): Promise<Holiday[]> {
     // ignore
   }
   try {
-    const res = await fetch(FEED);
+    const res = await fetchWithTimeout(FEED, {}, 12000);
     if (res.ok) {
       const items = parseIcs(await res.text());
       if (items.length) {

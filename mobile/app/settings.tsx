@@ -375,7 +375,7 @@ export default function SettingsScreen() {
   const [resState, setResState] = useState<InstalledResourceState | null>(null);
   const [syncingRes, setSyncingRes] = useState(false);
   useEffect(() => {
-    void getResourceStatus().then(setResState);
+    void getResourceStatus().then(setResState).catch(() => {});
   }, []);
   const refreshResources = async () => {
     if (syncingRes) return;

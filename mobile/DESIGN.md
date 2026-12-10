@@ -101,3 +101,7 @@ Order: header (profile avatar, greeting + first name, settings, location pill) â
 ### Porutham verdict card (refined)
 
 Ring + verdict headline up top; the couple sits in a two-up row (name over star and rasi); the ten porutham dots sit in a dimmed tray above the Match / Partial / Avoid counts.
+
+## Reliability
+
+Network calls (holiday feed, resource manifest, place search) go through `fetchWithTimeout` so a stalled connection cannot hang a screen. Place search cancels the previous request on each keystroke and on leaving the screen. Storage-backed promises have catch handlers, and the AI "thinking" animation stops its pending animation on unmount.

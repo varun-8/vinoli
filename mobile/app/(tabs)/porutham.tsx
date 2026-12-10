@@ -299,7 +299,7 @@ export default function PoruthamScreen() {
   const [histOpen, setHistOpen] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    loadMatchHistory().then((h) => alive && setHistory(h));
+    loadMatchHistory().then((h) => alive && setHistory(h)).catch(() => {});
     return () => {
       alive = false;
     };
@@ -357,7 +357,7 @@ export default function PoruthamScreen() {
       verdictEn: res.verdictEn,
       verdictTa: res.verdictTa,
       isMatched: res.isMatched,
-    }).then(setHistory);
+    }).then(setHistory).catch(() => {});
     setResult(res);
     setOpenId(null); // the attention card already lists the weak points; mandatory failures open themselves
     setTab('porutham');
@@ -392,7 +392,7 @@ export default function PoruthamScreen() {
     toTop();
   };
   const removeRecord = (id: string) => {
-    deleteMatch(id).then(setHistory);
+    deleteMatch(id).then(setHistory).catch(() => {});
     setHistOpen((o) => (o === id ? null : o));
   };
   const promptFor = (r: PoruthamResult, b: string, g: string) => (q: string) => buildMatchPrompt(r, lang, b, g, { question: q });

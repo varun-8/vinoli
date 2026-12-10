@@ -40,7 +40,7 @@ export default function TamilCalendarScreen() {
   // Holiday feed: load on open, and re-check (once a day at most) whenever the app comes back to the foreground.
   useEffect(() => {
     let alive = true;
-    const load = () => loadIndiaHolidays().then((h) => alive && setHolidays(h));
+    const load = () => loadIndiaHolidays().then((h) => alive && setHolidays(h)).catch(() => {});
     load();
     const sub = AppState.addEventListener('change', (st) => st === 'active' && load());
     return () => {

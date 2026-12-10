@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from './http';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Font from 'expo-font';
 import { Directory, File, Paths } from 'expo-file-system';
@@ -116,7 +117,7 @@ export async function ensureResourcesInstalled(
   if (Platform.OS === 'web') {
     // On web, load fonts lazily from raw GitHub URLs without blocking startup
     try {
-      const res = await fetch(RESOURCES_MANIFEST_URL);
+      const res = await fetchWithTimeout(RESOURCES_MANIFEST_URL, {}, 15000);
       if (res.ok) {
         const manifest = (await res.json()) as ResourceManifest;
         const uris: Record<string, string> = {};
@@ -154,7 +155,7 @@ export async function ensureResourcesInstalled(
   });
 
   try {
-    const res = await fetch(RESOURCES_MANIFEST_URL);
+    const res = await fetchWithTimeout(RESOURCES_MANIFEST_URL, {}, 15000);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const manifest = (await res.json()) as ResourceManifest;
 

@@ -54,13 +54,19 @@ export function Thinking({ phrases }: { phrases: string[] }) {
   }, [spin, pulse]);
 
   useEffect(() => {
+    let alive = true;
     const id = setInterval(() => {
       Animated.timing(swap, { toValue: 0, duration: 180, useNativeDriver: true }).start(() => {
+        if (!alive) return;
         setI((n) => (n + 1) % phrases.length);
         Animated.timing(swap, { toValue: 1, duration: 260, useNativeDriver: true }).start();
       });
     }, 2000);
-    return () => clearInterval(id);
+    return () => {
+      alive = false;
+      clearInterval(id);
+      swap.stopAnimation();
+    };
   }, [swap, phrases.length]);
 
   const dots = [0, 120, 240].map((deg, k) => (

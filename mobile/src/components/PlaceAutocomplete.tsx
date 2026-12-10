@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from './AppText';
 import { MapPin, X } from 'lucide-react-native';
 import { useVinnoli } from '../context/AppContext';
+import { fetchWithTimeout } from '../services/http';
 import { fmtCoord } from '../utils/coords';
 import { POPULAR_CITIES } from '../vedic/constants';
 
@@ -29,6 +30,16 @@ export function PlaceAutocomplete({ label, value, onSelect, placeholder, onFocus
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Leaving the screen cancels the pending search and any request still in flight.
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      abortRef.current?.abort();
+    },
+    []
+  );
 
   useEffect(() => {
     if (value?.label && value.label !== query && !open) {
@@ -40,6 +51,7 @@ export function PlaceAutocomplete({ label, value, onSelect, placeholder, onFocus
     setQuery(text);
     onSelect(null);
     if (timerRef.current) clearTimeout(timerRef.current);
+    abortRef.current?.abort();
 
     const trimmed = text.trim();
     if (trimmed.length < 2) {
@@ -51,10 +63,15 @@ export function PlaceAutocomplete({ label, value, onSelect, placeholder, onFocus
     setOpen(true);
     setLoading(true);
     timerRef.current = setTimeout(async () => {
+      const ctl = new AbortController();
+      abortRef.current = ctl;
       try {
-        const res = await fetch(
-          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trimmed)}&count=6&language=en&format=json`
+        const res = await fetchWithTimeout(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trimmed)}&count=6&language=en&format=json`,
+          { signal: ctl.signal },
+          8000
         );
+        if (ctl.signal.aborted) return; // a newer keystroke replaced this search
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.results)) {
@@ -80,6 +97,7 @@ export function PlaceAutocomplete({ label, value, onSelect, placeholder, onFocus
           }
         }
       } catch {
+        if (ctl.signal.aborted && abortRef.current !== ctl) return; // superseded or unmounted
         // Fallback to strict local match only on the typed query
       }
       const strictLocal = POPULAR_CITIES.filter((c) =>
