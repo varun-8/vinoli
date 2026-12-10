@@ -704,19 +704,19 @@ export default function PoruthamScreen() {
                           {result.isMatched ? t('பொருத்தமான ஜோடி', 'COMPATIBLE MATCH') : t('கவனம் தேவை', 'NEEDS REVIEW')}
                         </Text>
                       </View>
-                      <Text style={[styles.verdictText, isCompact && { fontSize: 15.5, lineHeight: 20 }]} numberOfLines={2}>
+                      <Text style={[styles.verdictText, isCompact && { fontSize: 16.5, lineHeight: 21 }]} numberOfLines={3}>
                         {t(result.verdictTa, result.verdictEn)}
                       </Text>
-                      <View style={styles.couplePill}>
-                        <Text style={styles.coupleLine} numberOfLines={1}>
-                          ♀ {bride} · {result.brideNakTa} ({result.brideRasiTa})
-                        </Text>
-                      </View>
-                      <View style={styles.couplePill}>
-                        <Text style={styles.coupleLine} numberOfLines={1}>
-                          ♂ {groom} · {result.groomNakTa} ({result.groomRasiTa})
-                        </Text>
-                      </View>
+                    </View>
+                  </View>
+                  <View style={styles.coupleRow}>
+                    <View style={styles.couplePill}>
+                      <Text style={styles.coupleName} numberOfLines={1}>♀ {bride}</Text>
+                      <Text style={styles.coupleLine} numberOfLines={1}>{result.brideNakTa} · {result.brideRasiTa}</Text>
+                    </View>
+                    <View style={styles.couplePill}>
+                      <Text style={styles.coupleName} numberOfLines={1}>♂ {groom}</Text>
+                      <Text style={styles.coupleLine} numberOfLines={1}>{result.groomNakTa} · {result.groomRasiTa}</Text>
                     </View>
                   </View>
                   <View style={styles.mapGrid}>
@@ -1044,8 +1044,8 @@ const styles = StyleSheet.create({
   verdictCard: { borderRadius: 28, padding: 18, gap: 13, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   vTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   verdictBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 },
-  verdictBadgeTxt: { color: '#FDE68A', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
-  coupleLine: { color: 'rgba(255,255,255,0.9)', fontSize: 12.5, fontWeight: '600' },
+  verdictBadgeTxt: { color: '#FDE68A', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 },
+  coupleLine: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '600' },
   statStrip: { flexDirection: 'row', gap: 8 },
   statPill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: 12, paddingVertical: 6 },
   statNum: { color: '#FFF', fontSize: 13.5, fontWeight: '800' },
@@ -1053,10 +1053,10 @@ const styles = StyleSheet.create({
   secHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
   secCountPill: { borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 },
   secCountTxt: { fontSize: 11, fontWeight: '800' },
-  mapGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
+  mapGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, backgroundColor: 'rgba(0,0,0,0.14)', borderRadius: 18, paddingVertical: 10 },
   mapCell: { width: '20%', alignItems: 'center' },
   mapDot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  verdictText: { color: '#FFF', fontSize: 17, fontWeight: '800', lineHeight: 22 },
+  verdictText: { color: '#FFF', fontSize: 19, fontWeight: '800', lineHeight: 25 },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 4 },
   listCard: { padding: 0, overflow: 'hidden', borderRadius: 22 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 14, paddingVertical: 11 },
@@ -1075,7 +1075,9 @@ const styles = StyleSheet.create({
   heartJoin: { width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
   formBadge: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   formBadgeTxt: { color: '#FFF', fontSize: 17, fontWeight: '800' },
-  couplePill: { backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start', maxWidth: '100%' },
+  coupleRow: { flexDirection: 'row', gap: 8 },
+  couplePill: { flex: 1, backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, gap: 1 },
+  coupleName: { color: '#FFF', fontSize: 14, fontWeight: '800' },
   tileValuePill: { borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 },
   doshaCard: { padding: 14, gap: 8 },
   doshaIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },

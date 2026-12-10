@@ -97,3 +97,7 @@ Home is stripped back: no gradients or sky art on the main surfaces. Plain heade
 ## Home layout (current)
 
 Order: header (profile avatar, greeting + first name, settings, location pill) → Today hero (sky gradient: date, Tamil date, tithi and star, special-day badge, Now line, Rahu/Yama chips, share) → daily shield (only when relevant) → "Your chart" (Jathagam, Porutham cards with gradient icon badges) → "Explore" (3-column tool cards with gradient icon badges and a one-line hint) → Recent charts with a New chart card. One strong hero, everything else calm surfaces with colour only in the icon badges.
+
+### Porutham verdict card (refined)
+
+Ring + verdict headline up top; the couple sits in a two-up row (name over star and rasi); the ten porutham dots sit in a dimmed tray above the Match / Partial / Avoid counts.
