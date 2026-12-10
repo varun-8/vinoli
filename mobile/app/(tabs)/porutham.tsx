@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -14,6 +14,7 @@ import {
   Hourglass,
   Minus,
   Pencil,
+  Share2,
   Sparkles,
   Trash2,
   X as XIcon,
@@ -26,6 +27,8 @@ import { Card, PressScale, Reveal, ScreenTitle, Segmented, StateView } from '../
 import { SwipeDeck } from '../../src/components/SwipeDeck';
 import { MatchAiSwitch } from '../../src/components/ai/MatchAiPanel';
 import { buildMatchPrompt } from '../../src/vedic/poruthamPrompt';
+import { attentionItems, matchShareText } from '../../src/vedic/poruthamSummary';
+import { AttentionCard } from '../../src/components/porutham/AttentionCard';
 import { deleteMatch, loadMatchHistory, MatchRecord, saveMatch } from '../../src/services/poruthamHistory';
 import type { BirthInput } from '../../src/vedic/chart';
 
@@ -356,7 +359,7 @@ export default function PoruthamScreen() {
       isMatched: res.isMatched,
     }).then(setHistory);
     setResult(res);
-    setOpenId(res.items.find((i) => !i.critical && i.status === 'mismatch')?.id ?? null);
+    setOpenId(null); // the attention card already lists the weak points; mandatory failures open themselves
     setTab('porutham');
     setPhase('calculating');
     toTop();
@@ -427,6 +430,10 @@ export default function PoruthamScreen() {
     match: result?.items.filter((i) => i.status === 'match').length ?? 0,
     partial: result?.items.filter((i) => i.status === 'partial').length ?? 0,
     mismatch: result?.items.filter((i) => i.status === 'mismatch').length ?? 0,
+  };
+  const attention = result ? attentionItems(result.items, lang) : [];
+  const shareResult = () => {
+    if (result) Share.share({ message: matchShareText(result, bride, groom, lang) }).catch(() => {});
   };
   const nm = (it: { nameTa: string; nameEn: string }) => splitName(lang === 'ta' ? it.nameTa : it.nameEn);
   const loaderNames = (result?.items ?? []).map((i) => nm(i).main);
@@ -783,6 +790,9 @@ export default function PoruthamScreen() {
                 <View style={{ gap: 16 }}>
               {tab === 'porutham' ? (
                 <View style={{ gap: 16 }}>
+              <Reveal delay={80} distance={10}>
+                <AttentionCard items={attention} />
+              </Reveal>
               {/* All ten poruthams in one list: the two mandatory ones first, flagged. */}
               <Reveal delay={120} distance={12}>
                 <View style={{ gap: 18 }}>
@@ -968,10 +978,16 @@ export default function PoruthamScreen() {
                 )}
               </Text>
 
-              <Pressable onPress={editDetails} style={[styles.editBtn, { borderColor: theme.border, backgroundColor: theme.bgSurface }]} accessibilityRole="button">
-                <Pencil size={15} color={theme.accentBlue} />
-                <Text style={{ color: theme.accentBlue, fontSize: 14, fontWeight: '800' }}>{t('விபரங்களை மாற்று', 'Edit details')}</Text>
-              </Pressable>
+              <View style={styles.actionRow}>
+                <Pressable onPress={editDetails} style={[styles.editBtn, { flex: 1, borderColor: theme.border, backgroundColor: theme.bgSurface }]} accessibilityRole="button">
+                  <Pencil size={15} color={theme.accentBlue} />
+                  <Text style={{ color: theme.accentBlue, fontSize: 14, fontWeight: '800' }}>{t('விபரங்களை மாற்று', 'Edit details')}</Text>
+                </Pressable>
+                <Pressable onPress={shareResult} style={[styles.editBtn, { flex: 1, borderColor: theme.accentBlue, backgroundColor: theme.accentBlueSoft }]} accessibilityRole="button" accessibilityLabel={t('முடிவைப் பகிர்', 'Share result')}>
+                  <Share2 size={15} color={theme.accentBlue} />
+                  <Text style={{ color: theme.accentBlue, fontSize: 14, fontWeight: '800' }}>{t('பகிர்', 'Share')}</Text>
+                </Pressable>
+              </View>
             </View>
           ) : null}
         </View>
@@ -1068,5 +1084,6 @@ const styles = StyleSheet.create({
   sevCol: { flex: 1, borderRadius: 14, padding: 10, gap: 6 },
   doshaTxt: { fontSize: 12, lineHeight: 18 },
   itemNote: { fontSize: 12.5, lineHeight: 18 },
+  actionRow: { flexDirection: 'row', gap: 10 },
   editBtn: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', minHeight: 44, borderRadius: 14, borderWidth: 1 },
 });

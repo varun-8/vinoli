@@ -48,3 +48,7 @@ Keep the app modern, calm and premium. These rules apply to every screen in `app
 - **`Skeleton`** (ui.tsx): softly pulsing placeholder. Home paints first and fills "Recent charts" a moment later instead of blocking on chart maths.
 - **Text floor**: `AppText` never renders below 10.5 px and keeps a line height of at least 1.2× so Tamil glyphs do not clip. Every `adjustsFontSizeToFit` also sets `minimumFontScale` (0.75–0.8), so shrinking text stops at a readable size.
 - **Home density**: Today card shows tithi · star on one line; Jathagam / Porutham tiles are slimmer, so Today, the tools grid and recent charts fit with less scrolling.
+
+## Porutham result
+- **Needs attention card** (`porutham/AttentionCard`, first thing under the tabs): every porutham that is not fully favourable, worst first (mandatory failures, other failures, mandatory partials, other partials), each with a one-line reason; at most 5 shown, "+N more below" for the rest. Rose edge when something fails, amber when only partials, green "No weak points" otherwise. Logic lives in `vedic/poruthamSummary` and is tested by `scripts/verify-porutham-summary.ts`.
+- **Share** (next to Edit details): a WhatsApp-friendly text with the score, verdict, both stars, one ✅ / ⚠️ / ❌ line per porutham, the doshams, dasa sandhi, a "Watch" line for failures and the disclaimer. Language aware.
