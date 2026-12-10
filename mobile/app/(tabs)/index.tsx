@@ -13,6 +13,7 @@ import {
   ChevronRight,
   MapPin,
   Navigation,
+  Plus,
   Settings,
   Share2,
   Sparkles,
@@ -349,6 +350,16 @@ export default function HomeScreen() {
               />
             );
           })}
+          {recent !== null ? (
+            <PressScale onPress={() => router.push('/newchart' as Href)} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={t('புதிய ஜாதகம்', 'New chart')}>
+              <View style={[styles.pNew, { borderColor: theme.border }]}>
+                <View style={[styles.pNewIcon, { backgroundColor: theme.accentBlueSoft }]}>
+                  <Plus size={22} color={theme.accentBlue} strokeWidth={2.4} />
+                </View>
+                <Text style={[styles.pNewTxt, { color: theme.textPrimary }]}>{t('புதிய ஜாதகம்', 'New chart')}</Text>
+              </View>
+            </PressScale>
+          ) : null}
         </ScrollView>
       </ScrollView>
     </View>
@@ -427,12 +438,12 @@ const styles = StyleSheet.create({
   greet: { fontSize: 13, fontWeight: '600' },
   brand: { fontSize: 32, lineHeight: 42, fontWeight: '800', letterSpacing: -0.5, paddingTop: 2 },
   brandSub: { fontSize: 10.5, lineHeight: 15, fontWeight: '800', letterSpacing: 1.2 },
-  locChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7, marginTop: 10, maxWidth: '100%' },
+  locChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 12, minHeight: 36, marginTop: 10, maxWidth: '100%' },
   locLine: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
   circleBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   today: { borderRadius: 26, padding: 16, gap: 10, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,211,110,0.3)' },
   todayHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  shareBtn: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  shareBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   todayDateRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   todayDay: { color: '#FFF', fontSize: 52, fontWeight: '800', letterSpacing: -2, lineHeight: 56 },
   todayMonth: { color: '#FFF', fontSize: 15, fontWeight: '800' },
@@ -441,12 +452,12 @@ const styles = StyleSheet.create({
   todayBadge: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '100%' },
   todayBadgeTxt: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
   todayCap: { color: 'rgba(255,255,255,0.88)', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8 },
-    todayLine: { color: '#FFF', fontSize: 14, fontWeight: '700', lineHeight: 21 },
+  todayLine: { color: '#FFF', fontSize: 14, fontWeight: '700', lineHeight: 21 },
   todayRow: { flexDirection: 'row', gap: 8 },
   nowPill: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 },
   nowDot: { width: 9, height: 9, borderRadius: 5 },
   todayPill: { flex: 1, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 11, gap: 2 },
-  todayKey: { color: 'rgba(255,255,255,0.7)', fontSize: 10.5, fontWeight: '700' },
+  todayKey: { color: 'rgba(255,255,255,0.75)', fontSize: 11, fontWeight: '700' },
   todayVal: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
   featRow: { flexDirection: 'row', gap: 12 },
   feat: { borderRadius: 26, padding: 14, minHeight: 100, justifyContent: 'space-between', overflow: 'hidden' },
@@ -463,6 +474,9 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { fontSize: 13, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' },
+  pNew: { width: 132, height: 148, borderRadius: 24, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  pNewIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  pNewTxt: { fontSize: 13, fontWeight: '800' },
   pSkeleton: { width: 232, height: 148, borderRadius: 24 },
   pCard: { width: 232, borderRadius: 24, padding: 14, gap: 14 },
   pTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },

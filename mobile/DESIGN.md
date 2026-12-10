@@ -73,3 +73,7 @@ Do / Avoid / Remedies headers carry green / rose / blue tinted badges. Learn tab
 ## Calendar
 
 Below the day summary card, a "Coming up this month" list shows festival and vratam days (up to 8, from today on for the current month); tapping a row opens that day sheet. Summary card button and pills have larger touch/padding.
+
+## Home refinements
+
+Recent charts ends with a dashed "New chart" card (opens the add-chart screen). Share button on the Today card is 36 px; the location chip is 36 px tall.
