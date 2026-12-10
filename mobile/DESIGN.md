@@ -89,3 +89,7 @@ Loading screen: pulsing gold halo behind the logo, Tamil brand name with VINNOLI
 ## Data loading
 
 AI config and daily-shield settings are read from storage once per session and then served from memory (screens mount with the value already in hand, no flash of defaults). Holiday loading is de-duplicated across callers. After the first screen paints (700 ms), the root warms the AI config and holiday feed so Calendar and AI screens open instantly. Backup restore reloads the app, so these caches never go stale.
+
+## Home, minimal
+
+Home is stripped back: no gradients or sky art on the main surfaces. Plain header (greeting, name, quiet location line); Today is one calm surface card (date, tithi, star, one Now line, one Rahu/Yama line); Jathagam and Porutham are outlined cards with a single accent icon; the Explore tools are six monochrome icon circles with a label only. Colour is reserved for state (the Now dot) and the accent.

@@ -23,7 +23,6 @@ import { RELATION_LABELS, SavedProfile, TileKey, useVinnoli } from '../../src/co
 import { castBirthChart } from '../../src/vedic/chart';
 import { PressScale, Reveal, Skeleton } from '../../src/components/ui';
 import { DailyShieldCard } from '../../src/components/DailyShieldCard';
-import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
 import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
 import { computeTamilFestivals } from '../../src/vedic/dayDetails';
 import { moonPhaseEmoji, VRATAM_EMOJI, VRATAM_META, VratamType } from '../../src/components/calendar/meta';
@@ -150,11 +149,8 @@ export default function HomeScreen() {
               <Text style={[styles.greet, { color: theme.textMuted }]} numberOfLines={1}>
                 {greeting}, {activeInput.name.split(' ')[0]}
               </Text>
-              <Text style={[styles.brand, { color: theme.accentBlue }]} numberOfLines={1}>
+              <Text style={[styles.brand, { color: theme.textPrimary }]} numberOfLines={1}>
                 {t('விண்ணொளி', 'Vinnoli')}
-              </Text>
-              <Text style={[styles.brandSub, { color: theme.textMuted }]} numberOfLines={1}>
-                {t('VINNOLI · வேத ஜோதிடம்', 'விண்ணொளி · VEDIC ASTROLOGY')}
               </Text>
             </View>
             <PressScale
@@ -162,23 +158,16 @@ export default function HomeScreen() {
               scaleTo={0.92}
               accessibilityRole="button"
               accessibilityLabel={t('அமைப்புகள்', 'Settings')}
-              style={[styles.circleBtn, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}
+              style={[styles.circleBtn, { borderColor: theme.border }]}
             >
-              <Settings size={19} color={theme.textPrimary} strokeWidth={2.2} />
+              <Settings size={19} color={theme.textPrimary} strokeWidth={2} />
             </PressScale>
           </View>
-          <Pressable
-            onPress={openLocationPicker}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={t('இடத்தை மாற்று', 'Change location')}
-            style={[styles.locChip, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}
-          >
-            <MapPin size={13} color={theme.accentBlue} />
-            <Text style={[styles.locLine, { color: theme.textPrimary }]} numberOfLines={1}>
+          <Pressable onPress={openLocationPicker} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('இடத்தை மாற்று', 'Change location')} style={styles.locChip}>
+            <MapPin size={13} color={theme.textMuted} />
+            <Text style={[styles.locLine, { color: theme.textMuted }]} numberOfLines={1}>
               {location.label}
             </Text>
-            <ChevronRight size={13} color={theme.textMuted} />
           </Pressable>
         </Reveal>
 
@@ -186,10 +175,11 @@ export default function HomeScreen() {
         {today ? (
           <Reveal delay={30}>
             <PressScale onPress={() => router.push('/(tabs)/calendar' as Href)} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={t('இன்றைய பஞ்சாங்கம்', "Today's almanac")}>
-              <LinearGradient colors={skyColors('Su')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.today}>
-                <SkyCardBackground planet="Su" />
+              <View style={[styles.today, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
                 <View style={styles.todayHead}>
-                  <Text style={styles.todayCap}>{t('இன்று', 'TODAY')} · {lang === 'ta' ? today.p.vara.ta : today.p.vara.en}</Text>
+                  <Text style={[styles.todayCap, { color: theme.textMuted }]}>
+                    {t('இன்று', 'TODAY')} · {lang === 'ta' ? today.p.vara.ta : today.p.vara.en}
+                  </Text>
                   <View style={{ flex: 1 }} />
                   <Pressable
                     onPress={() => Share.share({ message: dayShareText(today.p, today.x, { lang, place: location.label, special: special || undefined }) }).catch(() => {})}
@@ -198,58 +188,38 @@ export default function HomeScreen() {
                     accessibilityLabel={t('இன்றைய பஞ்சாங்கத்தைப் பகிர்', "Share today's panchangam")}
                     style={styles.shareBtn}
                   >
-                    <Share2 size={14} color="#FFF" strokeWidth={2.4} />
+                    <Share2 size={16} color={theme.textMuted} strokeWidth={2} />
                   </Pressable>
-                  <ChevronRight size={16} color="rgba(255,255,255,0.8)" />
                 </View>
                 <View style={styles.todayDateRow}>
-                  <Text style={styles.todayDay}>{Number(todayStr.slice(8))}</Text>
+                  <Text style={[styles.todayDay, { color: theme.textPrimary }]}>{Number(todayStr.slice(8))}</Text>
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={styles.todayMonth} numberOfLines={1}>
+                    <Text style={[styles.todayMonth, { color: theme.textPrimary }]} numberOfLines={1}>
                       {new Date(todayStr + 'T00:00:00').toLocaleDateString(lang === 'ta' ? 'ta-IN' : 'en-US', { month: 'long', year: 'numeric' })}
                     </Text>
-                    <Text style={styles.todayTamil} numberOfLines={1}>
+                    <Text style={[styles.todayTamil, { color: theme.textMuted }]} numberOfLines={1}>
                       {lang === 'ta' ? today.x.tamilMonthTa : today.x.tamilMonthEn} {today.x.tamilDay}
                     </Text>
                   </View>
                   <Text style={styles.todayMoon}>{moonPhaseEmoji(today.p.tithi.index, today.p.tithi.pakshaEn.startsWith('Shukla'))}</Text>
                 </View>
-                {special ? (
-                  <View style={styles.todayBadge}>
-                    <Text style={styles.todayBadgeTxt} numberOfLines={1}>
-                      {special}
+                <Text style={[styles.todayLine, { color: theme.textPrimary }]} numberOfLines={2}>
+                  {panchang.map(([, v]) => v).join('  ·  ')}
+                  {special ? `  ·  ${special}` : ''}
+                </Text>
+                <View style={[styles.hair, { backgroundColor: theme.border }]} />
+                {now ? (
+                  <View style={styles.nowRow}>
+                    <View style={[styles.nowDot, { backgroundColor: nowTone === 'good' ? theme.green : nowTone === 'avoid' ? theme.rose : theme.textMuted }]} />
+                    <Text style={[styles.nowTxt, { color: theme.textPrimary }]} numberOfLines={1}>
+                      {now.main}
                     </Text>
                   </View>
                 ) : null}
-                <Text style={styles.todayLine} numberOfLines={2}>
-                  {panchang.map(([k, v]) => `${k}: ${v}`).join('   ·   ')}
+                <Text style={[styles.rahuLine, { color: theme.textMuted }]} numberOfLines={1}>
+                  {t('ராகு', 'Rahu')} {today.p.rahuKalam.start} – {today.p.rahuKalam.end}   ·   {t('எமகண்டம்', 'Yama')} {today.p.yamagandam.start} – {today.p.yamagandam.end}
                 </Text>
-                {now ? (
-                  <View style={styles.nowPill}>
-                    <View style={[styles.nowDot, { backgroundColor: nowTone === 'good' ? '#4ADE80' : nowTone === 'avoid' ? '#FB7185' : 'rgba(255,255,255,0.6)' }]} />
-                    <View style={{ flex: 1, gap: 1 }}>
-                      <Text style={styles.todayVal} numberOfLines={1}>
-                        {t('இப்போது', 'Now')} · {now.main}
-                      </Text>
-                      {now.next ? (
-                        <Text style={styles.todayKey} numberOfLines={1}>
-                          {now.next}
-                        </Text>
-                      ) : null}
-                    </View>
-                  </View>
-                ) : null}
-                <View style={styles.todayRow}>
-                  <View style={styles.todayPill}>
-                    <Text style={styles.todayKey}>🔴 {t('ராகு காலம்', 'Rahu Kalam')}</Text>
-                    <Text style={styles.todayVal}>{today.p.rahuKalam.start} – {today.p.rahuKalam.end}</Text>
-                  </View>
-                  <View style={styles.todayPill}>
-                    <Text style={styles.todayKey}>🟠 {t('எமகண்டம்', 'Yamagandam')}</Text>
-                    <Text style={styles.todayVal}>{today.p.yamagandam.start} – {today.p.yamagandam.end}</Text>
-                  </View>
-                </View>
-              </LinearGradient>
+              </View>
             </PressScale>
           </Reveal>
         ) : null}
@@ -260,54 +230,39 @@ export default function HomeScreen() {
         <View style={styles.featRow}>
           {FEATURED.map((f, i) => (
             <Reveal key={f.en} delay={60 + i * 60} distance={14} duration={340} style={{ flex: 1 }}>
-              <PressScale onPress={() => router.push(f.route as Href)} scaleTo={0.96} accessibilityRole="button" accessibilityLabel={t(f.ta, f.en)}>
-                <LinearGradient colors={theme.tiles[f.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.feat}>
-                  <View pointerEvents="none" style={styles.featMark}>
-                    <f.icon size={84} color="rgba(255,255,255,0.14)" strokeWidth={1.6} />
+              <PressScale onPress={() => router.push(f.route as Href)} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={t(f.ta, f.en)}>
+                <View style={[styles.feat, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+                  <f.icon size={22} color={theme.accentBlue} strokeWidth={2} />
+                  <View>
+                    <Text style={[styles.featTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                      {t(f.ta, f.en)}
+                    </Text>
+                    <Text style={[styles.featSub, { color: theme.textMuted }]} numberOfLines={1}>
+                      {t(f.subTa, f.subEn)}
+                    </Text>
                   </View>
-                  <View style={styles.featIcon}>
-                    <f.icon size={22} color="#FFF" strokeWidth={2.2} />
-                  </View>
-                  <View style={styles.featFoot}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.featTitle} numberOfLines={1}>
-                        {t(f.ta, f.en)}
-                      </Text>
-                      <Text style={styles.featSub} numberOfLines={1}>
-                        {t(f.subTa, f.subEn)}
-                      </Text>
-                    </View>
-                    <View style={styles.featGo}>
-                      <ChevronRight size={15} color="#FFF" strokeWidth={2.6} />
-                    </View>
-                  </View>
-                </LinearGradient>
+                </View>
               </PressScale>
             </Reveal>
           ))}
         </View>
 
         {/* Quick tools */}
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: 4 }}>
           <Reveal delay={140}>
             <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>{t('கருவிகள்', 'Explore')}</Text>
           </Reveal>
-          <View style={[styles.grid, { columnGap: gap, rowGap: gap }]} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
+          <View style={[styles.grid, { rowGap: 6 }]} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
             {QUICK.map((tile, i) => (
-              <Reveal key={tile.en} delay={180 + i * 45} distance={12} duration={320}>
-                <PressScale onPress={() => router.push((tile.route === '/ai-prompt' ? aiRoute : tile.route) as Href)} scaleTo={0.94} accessibilityRole="button" accessibilityLabel={t(tile.ta, tile.en)}>
-                  <View style={[styles.quick, { width: tileW, backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-                    <LinearGradient colors={theme.tiles[tile.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.quickIcon}>
-                      <tile.icon size={22} color="#FFF" strokeWidth={2.2} />
-                    </LinearGradient>
-                    <View style={{ alignItems: 'center', gap: 1 }}>
-                      <Text style={[styles.quickLabel, { color: theme.textPrimary }]} numberOfLines={1}>
-                        {t(tile.ta, tile.en)}
-                      </Text>
-                      <Text style={[styles.quickSub, { color: theme.textMuted }]} numberOfLines={1}>
-                        {t(tile.subTa ?? '', tile.subEn ?? '')}
-                      </Text>
+              <Reveal key={tile.en} delay={180 + i * 40} distance={10} duration={300}>
+                <PressScale onPress={() => router.push((tile.route === '/ai-prompt' ? aiRoute : tile.route) as Href)} scaleTo={0.95} accessibilityRole="button" accessibilityLabel={t(tile.ta, tile.en)}>
+                  <View style={[styles.quick, { width: tileW }]}>
+                    <View style={[styles.quickIcon, { backgroundColor: theme.bgSubtle }]}>
+                      <tile.icon size={22} color={theme.textPrimary} strokeWidth={1.8} />
                     </View>
+                    <Text style={[styles.quickLabel, { color: theme.textPrimary }]} numberOfLines={1}>
+                      {t(tile.ta, tile.en)}
+                    </Text>
                   </View>
                 </PressScale>
               </Reveal>
@@ -433,44 +388,35 @@ function ProfileCard({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  container: { paddingTop: 12, gap: 22 },
+  container: { paddingTop: 12, gap: 24 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   greet: { fontSize: 13, fontWeight: '600' },
-  brand: { fontSize: 32, lineHeight: 42, fontWeight: '800', letterSpacing: -0.5, paddingTop: 2 },
-  brandSub: { fontSize: 10.5, lineHeight: 15, fontWeight: '800', letterSpacing: 1.2 },
-  locChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 12, minHeight: 36, marginTop: 10, maxWidth: '100%' },
-  locLine: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  brand: { fontSize: 30, lineHeight: 40, fontWeight: '800', letterSpacing: -0.5 },
+  locChip: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', minHeight: 36, maxWidth: '100%' },
+  locLine: { fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
   circleBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  today: { borderRadius: 26, padding: 16, gap: 10, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,211,110,0.3)' },
+  today: { borderRadius: 24, padding: 18, gap: 12, borderWidth: StyleSheet.hairlineWidth },
   todayHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  shareBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  shareBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   todayDateRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  todayDay: { color: '#FFF', fontSize: 52, fontWeight: '800', letterSpacing: -2, lineHeight: 56 },
-  todayMonth: { color: '#FFF', fontSize: 15, fontWeight: '800' },
-  todayTamil: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600', marginTop: 2 },
-  todayMoon: { fontSize: 38 },
-  todayBadge: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '100%' },
-  todayBadgeTxt: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
-  todayCap: { color: 'rgba(255,255,255,0.88)', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8 },
-  todayLine: { color: '#FFF', fontSize: 14, fontWeight: '700', lineHeight: 21 },
-  todayRow: { flexDirection: 'row', gap: 8 },
-  nowPill: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12 },
-  nowDot: { width: 9, height: 9, borderRadius: 5 },
-  todayPill: { flex: 1, backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 11, gap: 2 },
-  todayKey: { color: 'rgba(255,255,255,0.75)', fontSize: 11, fontWeight: '700' },
-  todayVal: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
+  todayDay: { fontSize: 52, fontWeight: '800', letterSpacing: -2, lineHeight: 56 },
+  todayMonth: { fontSize: 15, fontWeight: '800' },
+  todayTamil: { fontSize: 13, fontWeight: '600', marginTop: 2 },
+  todayMoon: { fontSize: 34 },
+  todayCap: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8 },
+  todayLine: { fontSize: 14, fontWeight: '700', lineHeight: 21 },
+  hair: { height: StyleSheet.hairlineWidth },
+  nowRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  nowDot: { width: 8, height: 8, borderRadius: 4 },
+  nowTxt: { flex: 1, fontSize: 13.5, fontWeight: '700' },
+  rahuLine: { fontSize: 12, fontWeight: '600' },
   featRow: { flexDirection: 'row', gap: 12 },
-  feat: { borderRadius: 26, padding: 14, minHeight: 100, justifyContent: 'space-between', overflow: 'hidden' },
-  featMark: { position: 'absolute', right: -14, bottom: -14 },
-  featIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
-  featFoot: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  featGo: { width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
-  featTitle: { color: '#FFF', fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
-  featSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '600', marginTop: 1 },
-  quick: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', paddingVertical: 16, paddingHorizontal: 6, gap: 9 },
-  quickIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  quickLabel: { fontSize: 13, fontWeight: '800' },
-  quickSub: { fontSize: 10.5, fontWeight: '600' },
+  feat: { borderRadius: 22, padding: 16, minHeight: 104, justifyContent: 'space-between', borderWidth: StyleSheet.hairlineWidth },
+  featTitle: { fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
+  featSub: { fontSize: 12, fontWeight: '600', marginTop: 1 },
+  quick: { alignItems: 'center', paddingVertical: 10, gap: 8 },
+  quickIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  quickLabel: { fontSize: 12.5, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { fontSize: 13, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' },
