@@ -57,7 +57,10 @@ export default function JathagamDetail() {
     { icon: ScrollText, color: theme.indigo, label: t('யோகங்கள் / தோஷங்கள்', 'Yogas & doshas'), value: String(yogaCount), sub: t('கண்டறியப்பட்டவை', 'detected') },
   ];
 
-  const presentYogas = chart.yogas.filter((y) => y.present);
+  const isBad = (y: { category: string }) => y.category === 'Dosha' || y.category === 'Combustion';
+  // Cautions first (the app never buries a problem under good news), then the boons.
+  const presentYogas = chart.yogas.filter((y) => y.present).sort((a, b) => Number(isBad(b)) - Number(isBad(a)));
+  const cautionCount = presentYogas.filter(isBad).length;
   const big3: { icon: IconType; label: string; value: string }[] = [
     { icon: Sparkles, label: t('லக்னம்', 'Lagna'), value: L(chart.ascendant.ta, chart.ascendant.en) },
     { icon: Moon, label: t('ராசி', 'Rasi'), value: L(chart.moonSign.ta, chart.moonSign.en) },
@@ -77,6 +80,7 @@ export default function JathagamDetail() {
   ];
 
   const dm = chart.dasha.currentMahadasha;
+  const monthYear = (iso: string) => new Date(iso).toLocaleDateString(lang === 'ta' ? 'ta-IN' : 'en-GB', { month: 'short', year: 'numeric' });
   const dashaProgress = Math.min(1, Math.max(0, (nowMs - Date.parse(dm.startIso)) / (Date.parse(dm.endIso) - Date.parse(dm.startIso))));
 
   return (
@@ -237,19 +241,27 @@ export default function JathagamDetail() {
                   <View style={[styles.fill, { width: `${Math.round(dashaProgress * 100)}%`, backgroundColor: theme.green }]} />
                 </View>
                 <View style={styles.dashaDates}>
-                  <Text style={[styles.coords, { color: theme.textMuted }]}>{dm.startIso.slice(0, 10)}</Text>
+                  <Text style={[styles.coords, { color: theme.textMuted }]}>{monthYear(dm.startIso)}</Text>
                   <Text style={[styles.coords, { color: theme.textPrimary, fontWeight: '800' }]}>{Math.round(dashaProgress * 100)}%</Text>
-                  <Text style={[styles.coords, { color: theme.textMuted }]}>{dm.endIso.slice(0, 10)}</Text>
+                  <Text style={[styles.coords, { color: theme.textMuted }]}>{monthYear(dm.endIso)}</Text>
                 </View>
+                <Text style={[styles.coords, { color: theme.textMuted }]}>
+                  {t('புக்தி', 'Bhukti')} {L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn)} {t('வரை', 'until')} {monthYear(chart.dasha.currentBhukti.endIso)}
+                  {'  ·  '}
+                  {t('அந்தரம்', 'Antaram')} {L(chart.dasha.currentAntaram.lordTa, chart.dasha.currentAntaram.lordEn)} {t('வரை', 'until')} {monthYear(chart.dasha.currentAntaram.endIso)}
+                </Text>
               </Card>
             </View>
 
             {presentYogas.length ? (
               <View style={{ gap: 8 }}>
-                <Text style={[styles.label, { color: theme.textMuted }]}>{t('யோகங்கள் & தோஷங்கள்', 'YOGAS & DOSHAS')}</Text>
+                <Text style={[styles.label, { color: theme.textMuted }]}>
+                  {t('யோகங்கள் & தோஷங்கள்', 'YOGAS & DOSHAS')}
+                  {cautionCount ? `  ·  ${t(`${cautionCount} கவனம்`, `${cautionCount} to watch`)}` : ''}
+                </Text>
                 <Card style={{ overflow: 'hidden' }}>
                   {presentYogas.map((y, i) => {
-                    const bad = y.category === 'Dosha' || y.category === 'Combustion';
+                    const bad = isBad(y);
                     const tone = bad ? theme.rose : theme.green;
                     return (
                       <View key={y.id} style={[styles.yogaRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>

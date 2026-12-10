@@ -52,3 +52,8 @@ Keep the app modern, calm and premium. These rules apply to every screen in `app
 ## Porutham result
 - **Needs attention card** (`porutham/AttentionCard`, first thing under the tabs): every porutham that is not fully favourable, worst first (mandatory failures, other failures, mandatory partials, other partials), each with a one-line reason; at most 5 shown, "+N more below" for the rest. Rose edge when something fails, amber when only partials, green "No weak points" otherwise. Logic lives in `vedic/poruthamSummary` and is tested by `scripts/verify-porutham-summary.ts`.
 - **Share** (next to Edit details): a WhatsApp-friendly text with the score, verdict, both stars, one ✅ / ⚠️ / ❌ line per porutham, the doshams, dasa sandhi, a "Watch" line for failures and the disclaimer. Language aware.
+
+## Jathagam tab and detail
+- **Tab order**: profile switcher → chart hero → **running dasha** → tools (Kattam, Palagai, Notes) → overview and strength map → AI. The live fact people check most now sits right under the hero instead of below the AI card.
+- **Dasha card**: Maha, Bhukti and Antaram each say when they end ("until Jun 2029"), so a change of period is never a surprise.
+- **Detail → Overview**: doshas and cautions are listed before the boons, with a "N to watch" count in the section label; dasha dates read as month and year, with the Bhukti and Antaram end dates under the progress bar.

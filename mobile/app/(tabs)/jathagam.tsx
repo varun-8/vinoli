@@ -109,6 +109,7 @@ export default function JathagamScreen() {
   const dashaProgress = Math.min(1, Math.max(0, (nowMs - Date.parse(dm.startIso)) / (Date.parse(dm.endIso) - Date.parse(dm.startIso))));
   const yearsLeft = Math.max(0, (Date.parse(dm.endIso) - nowMs) / (365.25 * 864e5)).toFixed(1);
   const placeShort = activeInput.place.split(',')[0];
+  const until = (iso: string) => new Date(iso).toLocaleDateString(lang === 'ta' ? 'ta-IN' : 'en-GB', { month: 'short', year: 'numeric' });
   const nextDasha = chart.dasha.mahadashas.find((m) => Date.parse(m.startIso) >= Date.parse(dm.endIso) - 864e5);
 
   return (
@@ -238,8 +239,57 @@ export default function JathagamScreen() {
           </PressScale>
         </Reveal>
 
+        {/* Running dasha, on its own */}
+        <Reveal key={`d-${activeInput.id}`} delay={90} distance={12}>
+          <Card style={[styles.dashaCard, { borderLeftWidth: 4, borderLeftColor: theme.accentBlue }]}>
+            <View style={styles.dashaHead}>
+              <View style={[styles.dashaIcon, { backgroundColor: theme.accentBlueSoft }]}>
+                <Hourglass size={16} color={theme.accentBlue} />
+              </View>
+              <Text style={[styles.dashaCap, { color: theme.textMuted }]}>{t('நடப்பு தசை', 'RUNNING DASHA')}</Text>
+              <View style={{ flex: 1 }} />
+              <View style={[styles.leftPill, { backgroundColor: theme.accentBlueSoft }]}>
+                <Text style={[styles.leftText, { color: theme.accentBlue }]}>{t(`${yearsLeft} ஆண்டு மீதம்`, `${yearsLeft} yrs left`)}</Text>
+              </View>
+            </View>
+            <View style={styles.dashaLevels}>
+              {[
+                { cap: t('மகா தசை', 'MAHA'), val: L(dm.lordTa, dm.lordEn), until: until(dm.endIso), active: true },
+                { cap: t('புக்தி', 'BHUKTI'), val: L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn), until: until(chart.dasha.currentBhukti.endIso), active: false },
+                { cap: t('அந்தரம்', 'ANTARAM'), val: L(chart.dasha.currentAntaram.lordTa, chart.dasha.currentAntaram.lordEn), until: until(chart.dasha.currentAntaram.endIso), active: false },
+              ].map((lv) => (
+                <View key={lv.cap} style={[styles.dashaLevelBox, { backgroundColor: lv.active ? theme.accentBlueSoft : theme.bgSubtle }]}>
+                  <Text style={[styles.dashaLevelCap, { color: lv.active ? theme.accentBlue : theme.textMuted }]}>{lv.cap}</Text>
+                  <Text style={[styles.dashaLevelVal, { color: theme.textPrimary }]} numberOfLines={1}>
+                    {lv.val}
+                  </Text>
+                  <Text style={[styles.dashaLevelUntil, { color: theme.textMuted }]} numberOfLines={1}>
+                    {t('வரை', 'until')} {lv.until}
+                  </Text>
+                </View>
+              ))}
+            </View>
+            <View style={[styles.dashaTrack, { backgroundColor: theme.bgSubtle }]}>
+              <LinearGradient colors={theme.gradientPrimary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.dashaFill, { width: `${Math.round(dashaProgress * 100)}%` }]} />
+            </View>
+            <View style={styles.yearsRow}>
+              <Text style={[styles.yearTxt, { color: theme.textMuted }]}>{new Date(dm.startIso).getFullYear()}</Text>
+              <Text style={[styles.yearPct, { color: theme.textPrimary }]}>{Math.round(dashaProgress * 100)}%</Text>
+              <Text style={[styles.yearTxt, { color: theme.textMuted }]}>{new Date(dm.endIso).getFullYear()}</Text>
+            </View>
+            {nextDasha ? (
+              <View style={[styles.nextRow, { borderTopColor: theme.border }]}>
+                <Text style={[styles.nextTxt, { color: theme.textMuted }]}>
+                  ⏭️ {t('அடுத்த தசை', 'Next dasha')}: <Text style={{ color: theme.textPrimary, fontWeight: '800' }}>{L(nextDasha.lordTa, nextDasha.lordEn)}</Text>
+                </Text>
+                <Text style={[styles.nextTxt, { color: theme.textMuted }]}>{new Date(nextDasha.startIso).getFullYear()}</Text>
+              </View>
+            ) : null}
+          </Card>
+        </Reveal>
+
         {/* Quick tools */}
-        <Reveal key={`a-${activeInput.id}`} delay={80} distance={12} style={{ gap: 10 }}>
+        <Reveal key={`a-${activeInput.id}`} delay={130} distance={12} style={{ gap: 10 }}>
           <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('கருவிகள்', 'TOOLS')}</Text>
           <View style={styles.toolRow}>
             {actions.map((a) => (
@@ -262,61 +312,15 @@ export default function JathagamScreen() {
           </View>
         </Reveal>
 
-        {/* AI prompt */}
-        <Reveal key={`ai-${activeInput.id}`} delay={90} distance={12} style={{ gap: 10 }}>
-          <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('AI உதவி', 'ASK AI')}</Text>
-          <AiExportCard />
-        </Reveal>
-
         {/* Overview + 3D strength map */}
-        <Reveal key={`ov-${activeInput.id}`} delay={75} distance={12}>
+        <Reveal key={`ov-${activeInput.id}`} delay={170} distance={12}>
           <ChartOverview />
         </Reveal>
 
-        {/* Running dasha, on its own */}
-        <Reveal key={`d-${activeInput.id}`} delay={90} distance={12}>
-          <Card style={[styles.dashaCard, { borderLeftWidth: 4, borderLeftColor: theme.accentBlue }]}>
-            <View style={styles.dashaHead}>
-              <View style={[styles.dashaIcon, { backgroundColor: theme.accentBlueSoft }]}>
-                <Hourglass size={16} color={theme.accentBlue} />
-              </View>
-              <Text style={[styles.dashaCap, { color: theme.textMuted }]}>{t('நடப்பு தசை', 'RUNNING DASHA')}</Text>
-              <View style={{ flex: 1 }} />
-              <View style={[styles.leftPill, { backgroundColor: theme.accentBlueSoft }]}>
-                <Text style={[styles.leftText, { color: theme.accentBlue }]}>{t(`${yearsLeft} ஆண்டு மீதம்`, `${yearsLeft} yrs left`)}</Text>
-              </View>
-            </View>
-            <View style={styles.dashaLevels}>
-              {[
-                { cap: t('மகா தசை', 'MAHA'), val: L(dm.lordTa, dm.lordEn), active: true },
-                { cap: t('புக்தி', 'BHUKTI'), val: L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn), active: false },
-                { cap: t('அந்தரம்', 'ANTARAM'), val: L(chart.dasha.currentAntaram.lordTa, chart.dasha.currentAntaram.lordEn), active: false },
-              ].map((lv) => (
-                <View key={lv.cap} style={[styles.dashaLevelBox, { backgroundColor: lv.active ? theme.accentBlueSoft : theme.bgSubtle }]}>
-                  <Text style={[styles.dashaLevelCap, { color: lv.active ? theme.accentBlue : theme.textMuted }]}>{lv.cap}</Text>
-                  <Text style={[styles.dashaLevelVal, { color: theme.textPrimary }]} numberOfLines={1}>
-                    {lv.val}
-                  </Text>
-                </View>
-              ))}
-            </View>
-            <View style={[styles.dashaTrack, { backgroundColor: theme.bgSubtle }]}>
-              <LinearGradient colors={theme.gradientPrimary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.dashaFill, { width: `${Math.round(dashaProgress * 100)}%` }]} />
-            </View>
-            <View style={styles.yearsRow}>
-              <Text style={[styles.yearTxt, { color: theme.textMuted }]}>{new Date(dm.startIso).getFullYear()}</Text>
-              <Text style={[styles.yearPct, { color: theme.textPrimary }]}>{Math.round(dashaProgress * 100)}%</Text>
-              <Text style={[styles.yearTxt, { color: theme.textMuted }]}>{new Date(dm.endIso).getFullYear()}</Text>
-            </View>
-            {nextDasha ? (
-              <View style={[styles.nextRow, { borderTopColor: theme.border }]}>
-                <Text style={[styles.nextTxt, { color: theme.textMuted }]}>
-                  ⏭️ {t('அடுத்த தசை', 'Next dasha')}: <Text style={{ color: theme.textPrimary, fontWeight: '800' }}>{L(nextDasha.lordTa, nextDasha.lordEn)}</Text>
-                </Text>
-                <Text style={[styles.nextTxt, { color: theme.textMuted }]}>{new Date(nextDasha.startIso).getFullYear()}</Text>
-              </View>
-            ) : null}
-          </Card>
+        {/* AI prompt */}
+        <Reveal key={`ai-${activeInput.id}`} delay={210} distance={12} style={{ gap: 10 }}>
+          <Text style={[styles.sectionCap, { color: theme.textMuted }]}>{t('AI உதவி', 'ASK AI')}</Text>
+          <AiExportCard />
         </Reveal>
 
       </ScrollView>
@@ -432,6 +436,7 @@ const styles = StyleSheet.create({
   dashaLevelBox: { flex: 1, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 10, gap: 2 },
   dashaLevelCap: { fontSize: 9.5, fontWeight: '800', letterSpacing: 0.7 },
   dashaLevelVal: { fontSize: 14.5, fontWeight: '800' },
+  dashaLevelUntil: { fontSize: 10.5, fontWeight: '600' },
   dashaTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
   dashaFill: { height: 8, borderRadius: 4 },
   yearsRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: -4 },
