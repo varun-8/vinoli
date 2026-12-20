@@ -519,14 +519,20 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
     `- Fit everything to the person's age (${Math.floor(age)}); never predict what does not fit that stage of life.`,
     ...(inp.unknownTime ? ['- Birth time is UNKNOWN (06:00 assumed): Lagna, houses and divisional charts are unreliable; lean on the Moon and say so.'] : []),
     '',
-    'ANSWER FORMAT (Markdown)',
-    `- First line: **Verdict:** one line (${scales}) + confidence.`,
-    `- For each numbered point: "## <short heading>", then ✅ Positives, ⚠️ Challenges (with seriousness), 🕒 When (years and ages), 🛡️ Advice: ${bullets} short bullets each; then "Basis:" one line of chart facts in plain words.`,
-    `- "## Timeline": a table for the next ${horizon} years: Period (Mon Year – Mon Year) | Age | Good / Mixed / Hard | What to expect. Build it from TIMELINE and SLOW TRANSITS; show both good and hard periods.`,
-    '- "## Overall balance": biggest strength, biggest caution, best next step (one line each).',
+    'ANSWER FORMAT (Markdown — keep crisp, structured, zero filler)',
+    `- First line: **Verdict:** ${scales} | **Confidence:** High / Medium / Low.`,
+    `- For each numbered point: "## <short heading>", then strictly 4 compact blocks (${bullets} short, concrete bullets each):`,
+    '  - **✅ Positives:** ...',
+    '  - **⚠️ Challenges:** ... (state severity: minor / moderate / serious)',
+    '  - **🕒 When:** ... (exact years & ages from TIMELINE + SLOW TRANSITS)',
+    '  - **🛡️ Advice:** ...',
+    '  - **Basis:** one crisp line citing only pre-computed chart facts from the sections below.',
+    `- "## Timeline": a Markdown table for the next ${horizon} years: | Period (Mon Year – Mon Year) | Age | Rating (Good / Mixed / Hard) | Key Expectation |. Build strictly from TIMELINE and SLOW TRANSITS; include both favorable and challenging windows.`,
+    '- "## Overall balance": 3 one-line bullets — **Biggest strength**, **Biggest caution**, **Best next step**.',
     single
       ? '- ONLY ONE TOPIC WAS CHOSEN: go deep on it alone, with specific fields, ages and years.'
-      : `- Several topics were chosen: cover each topic in its own part, in the order given, kept tight; one combined Timeline table with a column or note naming the topic.`,
+      : `- Several topics were chosen: cover each topic in its own part, in the order given, kept tight; one combined Timeline table with a Topic column.`,
+    '- ZERO HALLUCINATION: never recalculate or invent planetary signs, house numbers, varga placements, or dasha dates. If a section is not provided below, do not guess it.',
     reply === 'ta' ? '- Answer fully in simple, natural Tamil (தமிழ்).' : reply === 'both' ? '- Answer each point in Tamil (தமிழ்), then one short English line.' : '- Answer in simple English.'
   );
   const extra: string[] = [];

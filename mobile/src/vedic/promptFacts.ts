@@ -414,8 +414,138 @@ export function financeFacts(chart: FullChartResult): string[] {
   return out;
 }
 
+export function generalFacts(chart: FullChartResult): string[] {
+  const l1 = lordOf(chart, 1);
+  const l9 = lordOf(chart, 9);
+  const l10 = lordOf(chart, 10);
+  const presentYogas = chart.yogas.filter((y) => y.present).map((y) => y.nameEn);
+  const d9 = varga(chart, 'D9');
+  const out = [
+    `- Lagna lord: ${pdesc(chart, l1)}; Moon: ${pdesc(chart, 'Mo')}; Sun: ${pdesc(chart, 'Su')}`,
+    `- 9th lord (bhagya): ${pdesc(chart, l9)}; 10th lord (karma): ${pdesc(chart, l10)}`,
+    `- Strongest planet: ${chart.strongest.en} (score ${chart.strongest.score}); Weakest: ${chart.weakest.en} (score ${chart.weakest.score})`,
+    `- Active yogas/doshas: ${presentYogas.join(', ') || 'none'}`,
+  ];
+  if (d9) {
+    out.push(`- Navamsa (D9): lagna ${sign(d9.lagnaSign)}; Lagna lord ${GRAHAS[l1].en} in D9 ${sign(d9.positions[l1])} (${getDignity(l1, d9.positions[l1])})${vNote(chart, 'D9')}`);
+  }
+  return out;
+}
+
+export function familyFacts(chart: FullChartResult): string[] {
+  const l3 = lordOf(chart, 3);
+  const l4 = lordOf(chart, 4);
+  const l9 = lordOf(chart, 9);
+  const out = [
+    `- Father (9th & Sun): 9th lord ${pdesc(chart, l9)}; occupants of 9th: ${occupants(chart, 9).join(',') || 'none'}; Sun: ${pdesc(chart, 'Su')}`,
+    `- Mother (4th & Moon): 4th lord ${pdesc(chart, l4)}; occupants of 4th: ${occupants(chart, 4).join(',') || 'none'}; Moon: ${pdesc(chart, 'Mo')}`,
+    `- Siblings (3rd & Mars): 3rd lord ${pdesc(chart, l3)}; occupants of 3rd: ${occupants(chart, 3).join(',') || 'none'}; Mars: ${pdesc(chart, 'Ma')}`,
+  ];
+  const d12 = varga(chart, 'D12');
+  if (d12) {
+    out.push(`- Dwadasamsa (D12 parents): lagna ${sign(d12.lagnaSign)}; Sun in D12 ${sign(d12.positions.Su)} (${getDignity('Su', d12.positions.Su)}); Moon in D12 ${sign(d12.positions.Mo)} (${getDignity('Mo', d12.positions.Mo)})${vNote(chart, 'D12')}`);
+  }
+  const d3 = varga(chart, 'D3');
+  if (d3) {
+    out.push(`- Drekkana (D3 siblings): lagna ${sign(d3.lagnaSign)}; Mars in D3 ${sign(d3.positions.Ma)} (${getDignity('Ma', d3.positions.Ma)})${vNote(chart, 'D3')}`);
+  }
+  return out;
+}
+
+export function healthFacts(chart: FullChartResult): string[] {
+  const l1 = lordOf(chart, 1);
+  const l6 = lordOf(chart, 6);
+  const l8 = lordOf(chart, 8);
+  const afflicted = PLANETS.filter((id) => {
+    const p = P(chart, id);
+    return p.combust || p.dignity === 'Debilitated' || [6, 8, 12].includes(p.house);
+  }).map((id) => `${id} (${P(chart, id).dignity}${P(chart, id).combust ? ', combust' : ''}, h${P(chart, id).house})`);
+  const out = [
+    `- Lagna lord (vitality): ${pdesc(chart, l1)}; Moon (mind): ${pdesc(chart, 'Mo')}; Sun (heart/bones): ${pdesc(chart, 'Su')}`,
+    `- 6th lord (illness): ${pdesc(chart, l6)}; occupants of 6th: ${occupants(chart, 6).join(',') || 'none'}`,
+    `- 8th lord (chronic): ${pdesc(chart, l8)}; occupants of 8th: ${occupants(chart, 8).join(',') || 'none'}; occupants of 12th: ${occupants(chart, 12).join(',') || 'none'}`,
+    `- Planets in dusthana / debilitated / combust: ${afflicted.join('; ') || 'none'}`,
+  ];
+  const d6 = varga(chart, 'D6');
+  const d30 = varga(chart, 'D30');
+  if (d6) out.push(`- Shashthamsa (D6 disease): lagna ${sign(d6.lagnaSign)}; 6th lord ${GRAHAS[l6].en} in D6 ${sign(d6.positions[l6])}${vNote(chart, 'D6')}`);
+  if (d30) out.push(`- Trimsamsa (D30): lagna ${sign(d30.lagnaSign)}; Saturn in D30 ${sign(d30.positions.Sa)}, Mars in D30 ${sign(d30.positions.Ma)}${vNote(chart, 'D30')}`);
+  return out;
+}
+
+export function propertyFacts(chart: FullChartResult): string[] {
+  const l4 = lordOf(chart, 4);
+  const l11 = lordOf(chart, 11);
+  const out = [
+    `- 4th house (home/land): ${sign(chart.ascendant.index + 3)}, occupants ${occupants(chart, 4).join(',') || 'none'}; 4th lord: ${pdesc(chart, l4)}`,
+    `- Mars (land): ${pdesc(chart, 'Ma')}; Venus (vehicles/comfort): ${pdesc(chart, 'Ve')}; 11th lord (gains): ${pdesc(chart, l11)}`,
+    `- 12th house occupants (loss/foreign): ${occupants(chart, 12).join(',') || 'none'}`,
+  ];
+  const d4 = varga(chart, 'D4');
+  const d16 = varga(chart, 'D16');
+  if (d4) out.push(`- Chaturthamsa (D4 property): lagna ${sign(d4.lagnaSign)}; 4th lord ${GRAHAS[l4].en} in D4 ${sign(d4.positions[l4])} (${getDignity(l4, d4.positions[l4])})${vNote(chart, 'D4')}`);
+  if (d16) out.push(`- Shodashamsa (D16 vehicles): lagna ${sign(d16.lagnaSign)}; Venus in D16 ${sign(d16.positions.Ve)} (${getDignity('Ve', d16.positions.Ve)})${vNote(chart, 'D16')}`);
+  return out;
+}
+
+export function foreignFacts(chart: FullChartResult): string[] {
+  const l9 = lordOf(chart, 9);
+  const l12 = lordOf(chart, 12);
+  const l4 = lordOf(chart, 4);
+  const ra = P(chart, 'Ra');
+  const out = [
+    `- 12th lord (foreign settlement): ${pdesc(chart, l12)}; occupants of 12th: ${occupants(chart, 12).join(',') || 'none'}`,
+    `- 9th lord (long travel): ${pdesc(chart, l9)}; occupants of 9th: ${occupants(chart, 9).join(',') || 'none'}`,
+    `- 4th lord (homeland anchor): ${pdesc(chart, l4)}; Rahu: ${pdesc(chart, 'Ra')}`,
+    `- Movable/foreign signs in 4th/9th/12th: Rahu in h${ra.house}, Moon in h${P(chart, 'Mo').house}`,
+  ];
+  const d4 = varga(chart, 'D4');
+  if (d4) out.push(`- Chaturthamsa (D4 residence): lagna ${sign(d4.lagnaSign)}; 12th lord ${GRAHAS[l12].en} in D4 ${sign(d4.positions[l12])}${vNote(chart, 'D4')}`);
+  return out;
+}
+
+export function legalFacts(chart: FullChartResult): string[] {
+  const l6 = lordOf(chart, 6);
+  const l8 = lordOf(chart, 8);
+  const l12 = lordOf(chart, 12);
+  const out = [
+    `- 6th lord (litigation/enemies): ${pdesc(chart, l6)}; occupants of 6th: ${occupants(chart, 6).join(',') || 'none'}`,
+    `- 8th lord (sudden crises): ${pdesc(chart, l8)}; occupants of 8th: ${occupants(chart, 8).join(',') || 'none'}`,
+    `- 12th lord (losses/penalties): ${pdesc(chart, l12)}; Mars: ${pdesc(chart, 'Ma')}; Saturn: ${pdesc(chart, 'Sa')}`,
+  ];
+  const d6 = varga(chart, 'D6');
+  if (d6) out.push(`- Shashthamsa (D6): lagna ${sign(d6.lagnaSign)}; 6th lord ${GRAHAS[l6].en} in D6 ${sign(d6.positions[l6])}${vNote(chart, 'D6')}`);
+  return out;
+}
+
+export function spiritualFacts(chart: FullChartResult): string[] {
+  const l5 = lordOf(chart, 5);
+  const l9 = lordOf(chart, 9);
+  const l12 = lordOf(chart, 12);
+  const out = [
+    `- 9th lord (dharma/guru): ${pdesc(chart, l9)}; 12th lord (moksha): ${pdesc(chart, l12)}; 5th lord (mantra/bhakti): ${pdesc(chart, l5)}`,
+    `- Jupiter: ${pdesc(chart, 'Ju')}; Ketu: ${pdesc(chart, 'Ke')}; Moon: ${pdesc(chart, 'Mo')}`,
+  ];
+  const d20 = varga(chart, 'D20');
+  if (d20) out.push(`- Vimsamsa (D20 spiritual): lagna ${sign(d20.lagnaSign)}; Jupiter in D20 ${sign(d20.positions.Ju)} (${getDignity('Ju', d20.positions.Ju)}); Ketu in D20 ${sign(d20.positions.Ke)}${vNote(chart, 'D20')}`);
+  return out;
+}
+
+export function timingFacts(chart: FullChartResult): string[] {
+  const l1 = lordOf(chart, 1);
+  const l10 = lordOf(chart, 10);
+  const l11 = lordOf(chart, 11);
+  return [
+    `- Lagna lord: ${pdesc(chart, l1)}; 10th lord: ${pdesc(chart, l10)}; 11th lord: ${pdesc(chart, l11)}`,
+    `- Active Saturn phase from Moon: ${chart.shaniPhase.active ? chart.shaniPhase.titleEn : 'none'}`,
+    `- Current Dasha: ${chart.dasha.currentMahadasha.lordEn} MD → ${chart.dasha.currentBhukti.lordEn} Bhukti → ${chart.dasha.currentAntaram.lordEn} Antaram`,
+  ];
+}
+
 export function topicFacts(chart: FullChartResult, focus: string): string[] {
   switch (focus) {
+    case 'general':
+      return generalFacts(chart);
     case 'marriage':
       return marriageFacts(chart);
     case 'career':
@@ -427,6 +557,20 @@ export function topicFacts(chart: FullChartResult, focus: string): string[] {
       return childrenFacts(chart);
     case 'finance':
       return financeFacts(chart);
+    case 'family':
+      return familyFacts(chart);
+    case 'health':
+      return healthFacts(chart);
+    case 'property':
+      return propertyFacts(chart);
+    case 'foreign':
+      return foreignFacts(chart);
+    case 'legal':
+      return legalFacts(chart);
+    case 'spiritual':
+      return spiritualFacts(chart);
+    case 'timing':
+      return timingFacts(chart);
     default:
       return [];
   }
