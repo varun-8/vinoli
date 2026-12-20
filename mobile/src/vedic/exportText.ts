@@ -2,9 +2,10 @@ import { computeLiveTransits, FullChartResult } from './chart';
 import { PlanetId, RASIS } from './constants';
 import { localDateOf } from './ephemeris';
 import { computePanchangam, getTamilCalendarExtras } from './panchangam';
+import { evaluateGocharaVedha } from './findings';
 import { evaluateSevvaiDosha } from './porutham';
 import { getRecommendedTemples } from './remedies';
-import { ageAt, ageGuidance, doubleTransit, lifeStage, slowTransits, timelineLines, topicFacts, topicTimeline, transitLines, vargaLagnaMargins, vargaLines } from './promptFacts';
+import { ageAt, ageGuidance, doubleTransit, lifeStage, slowTransits, timelineLines, topicFacts, topicTimeline, transitLines, vargaLagnaMargins, vargaLines, vargottamaPlanets } from './promptFacts';
 
 /** Houses whose lords drive the topic's timing, its natural karakas, and the houses checked for Jupiter+Saturn double transit. */
 const TOPIC_KEYS: Record<AiFocus, { houses: number[]; karakas: PlanetId[]; dt: number[] }> = {
@@ -511,8 +512,8 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
     'RULES',
     '- Do NOT ask the user any questions. Give the complete reading now, in this one reply. If a life fact is unknown (job, marital status), assume what fits the age given and state the assumption in one line.',
     '- Make a claim only when 2+ indications agree (house, lord, karaka, divisional chart, view from Lagna and from Moon). Net strengths against afflictions; if they conflict, say mixed. Confidence: high = 3+ agree, medium = 2, low = 1.',
-    '- Timing: an event needs a dasha–bhukti tied to the topic houses (TIMELINE) plus supporting slow transits: Guru balam, no Ezharai/Ashtama/Ardhashtama Sani, ideally a double transit. A bhukti marked FRICTION brings obstacles. Name Sani pressure years plainly.',
-    '- Divisional charts confirm D1: weak in the varga = gives less; vargottama or exalted = gives more. If a varga lagna is UNSTABLE, use only its planet signs.',
+    '- Timing: an event needs a dasha–bhukti tied to the topic houses (TIMELINE) plus supporting slow transits: Guru balam with 5+ BAV bindus (no Vedha obstruction), no Ezharai/Ashtama/Ardhashtama Sani, ideally a double transit. A bhukti marked FRICTION or a transit with <4 BAV bindus brings delays/obstacles. Name Sani pressure years plainly.',
+    '- Divisional charts confirm D1: weak in the varga = gives less; vargottama (VG) or exalted = gives more. If a varga lagna is UNSTABLE, use only its planet signs.',
     '- Be frank and balanced: hard findings stated plainly with seriousness (minor / moderate / serious); no sugar-coating, no flattery, no fear. Never predict death or certain loss; advise a doctor, lawyer or adviser where it matters.',
     '- Plain everyday words; give years and ages, not dasha names. Use likely / possible / unlikely; say "not clear" when the chart is silent.',
     `- Fit everything to the person's age (${Math.floor(age)}); never predict what does not fit that stage of life.`,
@@ -530,8 +531,8 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   );
   const extra: string[] = [];
   if (sec.doshas) extra.push('DOSHA CHECKS: say for each whether present, how serious, and whether cancelled.');
-  if (sec.transits) extra.push('GOCHARA today: name current triggers under When.');
-  if (sec.ashtakavarga) extra.push('SAV bindus: 30+ supports, under 25 weakens.');
+  if (sec.transits) extra.push('GOCHARA today: cite BAV bindus (5+ strong, <=3 weak) and any VEDHA obstruction under When.');
+  if (sec.ashtakavarga) extra.push('SAV bindus: 30+ supports, 25–29 average, under 25 weakens; BAV 5+/8 supports.');
   if (sec.today) extra.push('TODAY: end with "## Today": one good use of today, one thing to avoid (Rahu Kalam, Yamagandam).');
   if (sec.remedies) extra.push('REMEDIES: suggest only the temples listed, each matched to a challenge.');
   if (sec.birthPanchangam) extra.push('Birth panchangam is colour for temperament only.');
@@ -560,11 +561,12 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   );
 
   // ---------- Planets (all nine; one line) ----------
-  h('D1 PLANETS (sign, house from Lagna, dignity, aspects houses)');
+  const vg = vargottamaPlanets(chart);
+  h('D1 PLANETS (sign, house from Lagna, dignity, VG=vargottama, aspects houses)');
   L.push(
     planets
       .map((p) => {
-        const flags = `${p.retrograde && p.id !== 'Ra' && p.id !== 'Ke' ? ' R' : ''}${p.combust ? ' combust' : ''}`;
+        const flags = `${p.retrograde && p.id !== 'Ra' && p.id !== 'Ke' ? ' R' : ''}${p.combust ? ' combust' : ''}${vg.has(p.id) ? ' VG' : ''}`;
         const dg = p.id === 'Ra' || p.id === 'Ke' ? '' : ` ${p.dignity}`;
         return `${p.id} ${p.signEn} h${p.house}${dg}${flags}${p.drishtiHouses.length ? ` asp ${p.drishtiHouses.join(',')}` : ''}`;
       })
@@ -655,8 +657,20 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   if (sec.transits) {
     try {
       const tr = computeLiveTransits(chart.moonSign.index, chart.ascendant.index, today, inp.ayanamsa || 'lahiri');
-      h(`GOCHARA — ${todayStr} (from Moon / from Lagna)`);
-      L.push(tr.filter((x) => rel.has(x.id as string) || ['Sa', 'Ju', 'Ra', 'Ke'].includes(x.id as string)).map((x) => `${x.id} ${x.signEn} ${x.houseFromMoon}/${x.houseFromLagna}${x.retrograde ? ' R' : ''}`).join(' · '));
+      const vedha = evaluateGocharaVedha(tr);
+      h(`GOCHARA — ${todayStr} (from Moon / from Lagna, BAV & Vedha)`);
+      L.push(
+        tr
+          .filter((x) => rel.has(x.id as string) || ['Sa', 'Ju', 'Ra', 'Ke'].includes(x.id as string))
+          .map((x) => {
+            const v = vedha[x.id];
+            const bav = x.id in chart.ashtakavarga.bav ? chart.ashtakavarga.bav[x.id as keyof typeof chart.ashtakavarga.bav]?.[x.signIndex] : undefined;
+            const bavStr = bav !== undefined ? ` BAV:${bav}/8` : '';
+            const vStr = v?.status === 'obstructed' ? ` VEDHA:${v.vedhaBy}` : v?.status === 'favorable' ? ' fav' : '';
+            return `${x.id} ${x.signEn} ${x.houseFromMoon}/${x.houseFromLagna}${x.retrograde ? ' R' : ''}${bavStr}${vStr}`;
+          })
+          .join(' · ')
+      );
     } catch {
       /* ignore */
     }

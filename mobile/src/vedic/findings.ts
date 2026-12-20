@@ -139,3 +139,70 @@ export function computeShaniTransitPhase(natalMoonSign: number, transitSaturnSig
     noteTa: `ராசிக்கு ${house}-ம் இடத்தில் சனி — சாதாரண/சாதகமான சஞ்சாரம்.`,
   };
 }
+
+export interface GocharaEval {
+  id: string;
+  houseFromMoon: number;
+  favorableHouse: boolean;
+  vedhaBy: string | null;
+  status: 'favorable' | 'obstructed' | 'neutral';
+}
+
+// BPHS Gochara favorable houses from natal Moon and their Vedha (obstruction) house pairs.
+const GOCHARA_VEDHA: Record<string, Record<number, number>> = {
+  Su: { 3: 9, 6: 12, 10: 4, 11: 5 },
+  Mo: { 1: 5, 3: 9, 6: 12, 7: 2, 10: 4, 11: 8 },
+  Ma: { 3: 12, 6: 9, 11: 5 },
+  Me: { 2: 5, 4: 3, 6: 9, 8: 1, 10: 8, 11: 12 },
+  Ju: { 2: 12, 5: 4, 7: 3, 9: 10, 11: 8 },
+  Ve: { 1: 8, 2: 7, 3: 1, 4: 10, 5: 9, 8: 5, 9: 11, 11: 6, 12: 3 },
+  Sa: { 3: 12, 6: 9, 11: 5 },
+  Ra: { 3: 12, 6: 9, 11: 5 },
+  Ke: { 3: 12, 6: 9, 11: 5 },
+};
+
+function isVedhaExempt(a: string, b: string): boolean {
+  return (
+    (a === 'Su' && b === 'Sa') ||
+    (a === 'Sa' && b === 'Su') ||
+    (a === 'Mo' && b === 'Me') ||
+    (a === 'Me' && b === 'Mo')
+  );
+}
+
+/**
+ * Evaluate BPHS Gochara favorability and Vedha obstructions across all transiting planets.
+ */
+export function evaluateGocharaVedha(
+  transits: { id: string; houseFromMoon: number }[]
+): Record<string, GocharaEval> {
+  const result: Record<string, GocharaEval> = {};
+  for (const tr of transits) {
+    const map = GOCHARA_VEDHA[tr.id];
+    const vedhaHouse = map?.[tr.houseFromMoon];
+    if (!vedhaHouse) {
+      result[tr.id] = {
+        id: tr.id,
+        houseFromMoon: tr.houseFromMoon,
+        favorableHouse: false,
+        vedhaBy: null,
+        status: 'neutral',
+      };
+      continue;
+    }
+    const blocker = transits.find(
+      (other) =>
+        other.id !== tr.id &&
+        other.houseFromMoon === vedhaHouse &&
+        !isVedhaExempt(tr.id, other.id)
+    );
+    result[tr.id] = {
+      id: tr.id,
+      houseFromMoon: tr.houseFromMoon,
+      favorableHouse: true,
+      vedhaBy: blocker ? blocker.id : null,
+      status: blocker ? 'obstructed' : 'favorable',
+    };
+  }
+  return result;
+}

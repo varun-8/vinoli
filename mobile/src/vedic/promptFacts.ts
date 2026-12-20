@@ -205,6 +205,12 @@ const fromSign = (natal: number, s: number) => ((s - natal + 12) % 12) + 1;
 
 export function transitLines(chart: FullChartResult, segs: TransitSeg[], ids: PlanetId[] = ['Ju', 'Sa', 'Ra']): string[] {
   const mo = chart.moonSign.index;
+  const bavTag = (id: PlanetId, s: number) => {
+    if (id !== 'Ju' && id !== 'Sa') return '';
+    const b = chart.ashtakavarga.bav[id]?.[s];
+    if (b === undefined) return '';
+    return b >= 5 ? ` BAV:${b}/8 strong` : b <= 3 ? ` BAV:${b}/8 weak` : ` BAV:${b}/8`;
+  };
   const notes: Record<string, (h: number) => string> = {
     Ju: (h) => ([2, 5, 7, 9, 11].includes(h) ? ' Guru balam' : [8, 12].includes(h) ? ' weak' : h === 1 ? ' Janma Guru (mixed)' : ''),
     Sa: (h) =>
@@ -218,8 +224,19 @@ export function transitLines(chart: FullChartResult, segs: TransitSeg[], ids: Pl
     if (!list.length) return;
     out.push(`- ${name[id]}: ` + list.map((x) => {
       const hm = fromSign(mo, x.sign);
-      return `${ym(x.start)}→${ym(x.end)} ${sign(x.sign)} ${hm}${notes[id](hm)}`;
+      return `${ym(x.start)}→${ym(x.end)} ${sign(x.sign)} ${hm}${notes[id](hm)}${bavTag(id, x.sign)}`;
     }).join('; '));
+  });
+  return out;
+}
+
+/** Planets occupying the same sign in D1 Rasi and D9 Navamsa (Vargottama). */
+export function vargottamaPlanets(chart: FullChartResult): Set<string> {
+  const d9 = chart.shodasavarga.find((v) => v.meta.code === 'D9');
+  const out = new Set<string>();
+  if (!d9) return out;
+  chart.placements.forEach((p) => {
+    if (d9.positions[p.id] === p.signIndex) out.add(p.id);
   });
   return out;
 }
