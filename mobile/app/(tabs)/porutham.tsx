@@ -4,7 +4,7 @@ import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView
 import { Text, TextInput } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Path as SvgPath, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
 import {
   ArrowRight,
@@ -25,7 +25,7 @@ import { useVinnoli } from '../../src/context/AppContext';
 import { CheckStatus, computeFullMarriageMatch, DoshamPerson, PoruthamResult } from '../../src/vedic/porutham';
 import { DatePickerField, TimePickerField } from '../../src/components/DateTimePickerField';
 import { PlaceAutocomplete, PlaceOption } from '../../src/components/PlaceAutocomplete';
-import { Card, PressScale, Reveal, ScreenTitle, Segmented, StateView } from '../../src/components/ui';
+import { Card, PressScale, Reveal, Segmented, StateView } from '../../src/components/ui';
 import { SwipeDeck } from '../../src/components/SwipeDeck';
 import { MatchAiSwitch } from '../../src/components/ai/MatchAiPanel';
 import { buildMatchPrompt } from '../../src/vedic/poruthamPrompt';
@@ -54,6 +54,21 @@ const splitName = (full: string) => {
   const i = full.indexOf(' (');
   return i < 0 ? { main: full, sub: '' } : { main: full.slice(0, i), sub: full.slice(i + 2).replace(/\)$/, '') };
 };
+
+// A small vector illustration, sized with the hero instead of loading a raster image.
+function CelestialPair() {
+  return (
+    <Svg width={111} height={100} viewBox="0 0 111 100">
+      <Circle cx={48} cy={50} r={28} fill="#F18BB5" fillOpacity={0.11} stroke="#FFC1CD" strokeWidth={1.3} />
+      <Circle cx={69} cy={50} r={28} fill="#F3CB83" fillOpacity={0.1} stroke="#FBE3AA" strokeWidth={1.3} />
+      <Circle cx={58.5} cy={50} r={36} fill="none" stroke="#FBE3AA" strokeOpacity={0.28} strokeDasharray="2 4" />
+      <SvgPath d="M58.5 40 L61.5 47 L68.5 50 L61.5 53 L58.5 60 L55.5 53 L48.5 50 L55.5 47 Z" fill="#FFF2C7" />
+      <SvgPath d="M25 18 L27 23 L32 25 L27 27 L25 32 L23 27 L18 25 L23 23 Z M91 72 L93 77 L98 79 L93 81 L91 86 L89 81 L84 79 L89 77 Z" fill="#F9D494" fillOpacity={0.8} />
+      <Circle cx={78} cy={13} r={2} fill="#FFF2C7" />
+      <Circle cx={38} cy={82} r={2} fill="#FFC1CD" />
+    </Svg>
+  );
+}
 
 /* ---------- Animated pieces ---------- */
 
@@ -471,14 +486,22 @@ export default function PoruthamScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16 }}>
-          <ScreenTitle
-            title={t('திருமணப் பொருத்தம்', 'Marriage Porutham')}
-            subtitle={t('10 பொருத்தம் · தோஷம் · தசா சந்தி', '10 poruthams · dosham · dasa sandhi')}
-          />
-        </View>
+        <View style={[styles.body, isTablet && styles.bodyWide, { paddingTop: insets.top + 12 }]}>
+          <LinearGradient colors={['#382044', '#66324D', '#813D56']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pageHero}>
+            <SkyCardBackground planet="Ve" side="right" />
+            <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.pageArt, isCompact && styles.pageArtCompact]}>
+              <CelestialPair />
+            </View>
+            <View style={[styles.pageCopy, isCompact && styles.pageCopyCompact]}>
+              <View style={styles.pageKicker}>
+                <Sparkles size={13} color="#FDE2AD" />
+                <Text style={styles.pageKickerText}>{t('விண்ணொளி', 'VINNOLI')}</Text>
+              </View>
+              <Text accessibilityRole="header" style={styles.pageTitle}>{t('திருமணப் பொருத்தம்', 'Marriage Porutham')}</Text>
+              <Text style={styles.pageSubtitle}>{t('10 பொருத்தம் · தோஷம் · தசா சந்தி', '10 poruthams · dosham · dasa sandhi')}</Text>
+            </View>
+          </LinearGradient>
 
-        <View style={[styles.body, isTablet && styles.bodyWide]}>
           <Segmented<'match' | 'history'>
             value={mainView}
             onChange={setMainView}
@@ -555,52 +578,48 @@ export default function PoruthamScreen() {
           {mainView === 'match' && phase === 'form' ? (
             <>
               <Reveal distance={12} duration={360}>
-                <LinearGradient colors={skyColors('Ve')} start={{ x: 0.05, y: 0 }} end={{ x: 0.95, y: 1 }} style={styles.coupleHero}>
-                  <SkyCardBackground planet="Ve" side="left" />
-                  <View style={styles.coupleHeroRow}>
-                    <Pressable
-                      onPress={() => setActive('bride')}
-                      accessibilityRole="button"
-                      style={[
-                        styles.partnerPill,
-                        active === 'bride' && styles.partnerPillActive,
-                      ]}
-                    >
-                      <LinearGradient colors={theme.brideTone} style={styles.partnerDot}>
-                        <Text style={styles.partnerDotTxt}>♀</Text>
-                      </LinearGradient>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.partnerName} numberOfLines={1}>{bride}</Text>
-                        <Text style={styles.partnerMeta} numberOfLines={1}>
-                          {bridePlace ? `${brideDate} · ✓` : t('இடம் தேவை', 'Place needed')}
-                        </Text>
-                      </View>
-                    </Pressable>
-
-                    <View style={styles.heartJoin}>
-                      <Heart size={14} color="#FDE68A" fill="#FDE68A" />
+                <Card style={styles.pairCard}>
+                  <View style={styles.pairHead}>
+                    <View style={styles.pairCopy}>
+                      <Text accessibilityRole="header" style={[styles.formTitle, { color: theme.textPrimary }]}>{t('ஜோடியைத் தேர்ந்தெடுங்கள்', 'Select the pair')}</Text>
+                      <Text style={[styles.formHint, { color: theme.textMuted }]}>{t('விவரங்களை நிரப்ப ஒருவரைத் தட்டவும்', 'Tap either person to fill in their details')}</Text>
                     </View>
-
-                    <Pressable
-                      onPress={() => setActive('groom')}
-                      accessibilityRole="button"
-                      style={[
-                        styles.partnerPill,
-                        active === 'groom' && styles.partnerPillActive,
-                      ]}
-                    >
-                      <LinearGradient colors={theme.groomTone} style={styles.partnerDot}>
-                        <Text style={styles.partnerDotTxt}>♂</Text>
-                      </LinearGradient>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.partnerName} numberOfLines={1}>{groom}</Text>
-                        <Text style={styles.partnerMeta} numberOfLines={1}>
-                          {groomPlace ? `${groomDate} · ✓` : t('இடம் தேவை', 'Place needed')}
-                        </Text>
-                      </View>
-                    </Pressable>
+                    <Heart size={20} color={theme.rose} />
                   </View>
-                </LinearGradient>
+                  <View style={[styles.partnerRow, isCompact && styles.partnerRowCompact]}>
+                    {(['bride', 'groom'] as const).map((who) => {
+                      const isBride = who === 'bride';
+                      const selected = active === who;
+                      const place = isBride ? bridePlace : groomPlace;
+                      const name = isBride ? brideName.trim() : groomName.trim();
+                      const label = isBride ? t('மணமகள்', 'Bride') : t('மணமகன்', 'Groom');
+                      const tone = isBride ? theme.brideTone : theme.groomTone;
+                      return (
+                        <Pressable
+                          key={who}
+                          onPress={() => setActive(who)}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          accessibilityLabel={name ? `${label}: ${name}` : label}
+                          accessibilityHint={place ? t('பிறந்த ஊர் தேர்ந்தெடுக்கப்பட்டது', 'Birth place selected') : t('பிறந்த ஊரைத் தேர்ந்தெடுக்க வேண்டும்', 'Birth place still needed')}
+                          style={[
+                            styles.partnerPill,
+                            { backgroundColor: selected ? (isBride ? theme.roseSoft : theme.accentBlueSoft) : theme.bgSubtle, borderColor: selected ? tone[0] : theme.border },
+                          ]}
+                        >
+                          <LinearGradient colors={tone} style={styles.partnerDot}>
+                            <Text style={styles.partnerDotTxt}>{isBride ? '♀' : '♂'}</Text>
+                          </LinearGradient>
+                          <View style={styles.pairCopy}>
+                            <Text style={[styles.partnerLabel, { color: theme.textMuted }]}>{label}</Text>
+                            <Text style={[styles.partnerName, { color: theme.textPrimary }]} numberOfLines={2}>{name || t('விவரங்களைச் சேர்க்கவும்', 'Add details')}</Text>
+                          </View>
+                          {place ? <Check size={17} color={theme.green} /> : null}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </Card>
               </Reveal>
 
               {savedProfiles.length > 0 ? (
@@ -671,9 +690,9 @@ export default function PoruthamScreen() {
               <PressScale
                 onPress={runMatch}
                 scaleTo={0.98}
-                style={bothReady ? { borderRadius: 18, shadowColor: theme.accentBlue, shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 5 } : undefined}
+                style={bothReady ? { borderRadius: 18, shadowColor: theme.rose, shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 5 } : undefined}
               >
-                <LinearGradient colors={bothReady ? theme.gradientPrimary : [theme.border, theme.border]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.matchBtn}>
+                <LinearGradient colors={bothReady ? ['#903C65', '#63375D'] : [theme.bgSubtle, theme.bgSubtle]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.matchBtn}>
                   <Heart size={18} color={bothReady ? '#FFF' : theme.textMuted} fill={bothReady ? '#FFF' : theme.textMuted} />
                   <Text style={[styles.matchBtnText, { color: bothReady ? '#FFF' : theme.textMuted }]}>{t('பொருத்தம் பார்', 'Check compatibility')}</Text>
                 </LinearGradient>
@@ -697,16 +716,16 @@ export default function PoruthamScreen() {
                 <LinearGradient colors={result.isMatched ? theme.verdictMatch : theme.verdictCaution} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.verdictCard}>
                   <SkyCardBackground planet="Ve" side="left" />
                   {result.isMatched ? <FloatingHearts color="rgba(255,255,255,0.65)" /> : null}
-                  <View style={styles.vTop}>
+                  <View style={[styles.vTop, isCompact && styles.vTopCompact]}>
                     <ScoreRing size={ringSize} score={result.totalScore} total={10} color="#FFFFFF" track="rgba(255,255,255,0.22)" textColor="#FFFFFF" />
-                    <View style={{ flex: 1, gap: 6 }}>
+                    <View style={[styles.verdictCopy, isCompact && styles.verdictCopyCompact]}>
                       <View style={styles.verdictBadge}>
                         <Sparkles size={11} color="#FDE68A" />
                         <Text style={styles.verdictBadgeTxt}>
                           {result.isMatched ? t('பொருத்தமான ஜோடி', 'COMPATIBLE MATCH') : t('கவனம் தேவை', 'NEEDS REVIEW')}
                         </Text>
                       </View>
-                      <Text style={[styles.verdictText, isCompact && { fontSize: 16.5, lineHeight: 21 }]} numberOfLines={3}>
+                      <Text style={[styles.verdictText, isCompact && styles.verdictTextCompact]}>
                         {t(result.verdictTa, result.verdictEn)}
                       </Text>
                     </View>
@@ -741,7 +760,7 @@ export default function PoruthamScreen() {
                       </View>
                     ))}
                   </View>
-                  <View style={styles.statStrip}>
+                  <View style={styles.statStrip} accessibilityLabel={`${counts.match} ${t('உண்டு', 'Match')}, ${counts.partial} ${t('மத்திமம்', 'Partial')}, ${counts.mismatch} ${t('இல்லை', 'Avoid')}`}>
                     <View style={styles.statPill}>
                       <Text style={styles.statNum}>{counts.match}</Text>
                       <Text style={styles.statLbl}>{t('உண்டு', 'Match')}</Text>
@@ -1020,21 +1039,30 @@ const styles = StyleSheet.create({
   histNames: { fontSize: 16, fontWeight: '800' },
   histActions: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth },
   histBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10 },
-  body: { padding: 16, gap: 10 },
+  body: { padding: 16, gap: 14 },
+  pageHero: { position: 'relative', minHeight: 150, borderRadius: 26, borderWidth: 1, borderColor: 'rgba(253,226,173,0.32)', overflow: 'hidden', justifyContent: 'center' },
+  pageArt: { position: 'absolute', right: 8, top: 22, opacity: 0.9 },
+  pageArtCompact: { right: -10, opacity: 0.52 },
+  pageCopy: { paddingVertical: 20, paddingLeft: 20, paddingRight: 114, gap: 6 },
+  pageCopyCompact: { paddingLeft: 15, paddingRight: 76 },
+  pageKicker: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, backgroundColor: 'rgba(255,243,194,0.10)' },
+  pageKickerText: { color: '#FDE2AD', fontSize: 11, fontWeight: '800', letterSpacing: 0.7 },
+  pageTitle: { color: '#FFF9F3', fontSize: 24, lineHeight: 33, fontWeight: '800' },
+  pageSubtitle: { color: '#F5DBE2', fontSize: 12, lineHeight: 18, fontWeight: '600' },
   bodyWide: { maxWidth: 680, width: '100%', alignSelf: 'center' },
   strip: { gap: 8, paddingVertical: 2 },
   chip: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center' },
-  formCard: { padding: 12, gap: 9, overflow: 'visible' },
+  formCard: { padding: 14, gap: 10, overflow: 'visible' },
   fieldLabel: { fontSize: 11.5, fontWeight: '700', marginBottom: -4 },
   formHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  formTitle: { fontSize: 15, fontWeight: '800' },
+  formTitle: { fontSize: 16, lineHeight: 22, fontWeight: '800' },
   formHint: { fontSize: 11.5, lineHeight: 16 },
   step: { fontSize: 11, fontWeight: '800', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 99, overflow: 'hidden' },
   input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, minHeight: 42, fontSize: 14, fontWeight: '700' },
   row2: { flexDirection: 'row', gap: 8 },
   nextBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, borderRadius: 12 },
-  matchBtn: { borderRadius: 16, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  matchBtnText: { fontSize: 16, fontWeight: '800' },
+  matchBtn: { borderRadius: 18, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 8 },
+  matchBtnText: { fontSize: 16, fontWeight: '800', flexShrink: 1, textAlign: 'center' },
   overline: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 },
   tileRow: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 18 },
   tile: { flex: 1, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 4, alignItems: 'center', gap: 1, borderWidth: 1.5, borderColor: 'transparent' },
@@ -1046,13 +1074,17 @@ const styles = StyleSheet.create({
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   verdictCard: { borderRadius: 28, padding: 18, gap: 13, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   vTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  verdictBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 },
+  vTopCompact: { flexDirection: 'column', gap: 8 },
+  verdictCopy: { flex: 1, minWidth: 0, gap: 6 },
+  verdictCopyCompact: { flex: 0, alignItems: 'center' },
+  verdictTextCompact: { fontSize: 17, lineHeight: 23, textAlign: 'center' },
+  verdictBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 },
   verdictBadgeTxt: { color: '#FDE68A', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.6 },
   coupleLine: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '600' },
   statStrip: { flexDirection: 'row', gap: 8 },
-  statPill: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: 12, paddingVertical: 6 },
+  statPill: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: 12, paddingVertical: 8 },
   statNum: { color: '#FFF', fontSize: 13.5, fontWeight: '800' },
-  statLbl: { color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '700' },
+  statLbl: { color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '700', textAlign: 'center' },
   secHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
   secCountPill: { borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 },
   secCountTxt: { fontSize: 11, fontWeight: '800' },
@@ -1067,15 +1099,16 @@ const styles = StyleSheet.create({
   listNote: { paddingHorizontal: 16, paddingVertical: 12, borderLeftWidth: 4 },
   rowEmoji: { fontSize: 17 },
   gridIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  coupleHero: { borderRadius: 24, padding: 12, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,233,168,0.18)' },
-  coupleHeroRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  partnerPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9, padding: 9, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  partnerPillActive: { backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(253,230,138,0.65)' },
-  partnerDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  partnerDotTxt: { color: '#FFF', fontSize: 14, fontWeight: '800' },
-  partnerName: { color: '#FFF', fontSize: 13, fontWeight: '800' },
-  partnerMeta: { color: 'rgba(255,255,255,0.74)', fontSize: 10.5, fontWeight: '600' },
-  heartJoin: { width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
+  pairCard: { borderRadius: 24, padding: 14, gap: 12 },
+  pairHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  pairCopy: { flex: 1, minWidth: 0, gap: 2 },
+  partnerRow: { flexDirection: 'row', gap: 8 },
+  partnerRowCompact: { flexDirection: 'column' },
+  partnerPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, minHeight: 62, borderRadius: 16, borderWidth: 1 },
+  partnerDot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  partnerDotTxt: { color: '#FFF', fontSize: 15, fontWeight: '800' },
+  partnerLabel: { fontSize: 11, lineHeight: 15, fontWeight: '700' },
+  partnerName: { fontSize: 13, lineHeight: 18, fontWeight: '800' },
   formBadge: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   formBadgeTxt: { color: '#FFF', fontSize: 17, fontWeight: '800' },
   coupleRow: { flexDirection: 'row', gap: 8 },

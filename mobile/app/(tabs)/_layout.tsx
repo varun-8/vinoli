@@ -1,70 +1,164 @@
-import React from 'react';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Tabs } from 'expo-router';
-import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
-import { CalendarDays, ChartNoAxesCombined, HeartHandshake, House } from 'lucide-react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, LayoutChangeEvent, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../src/components/AppText';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Tabs, useFocusEffect } from 'expo-router';
+import { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
+import { LinearGradient } from 'expo-linear-gradient';
+import { CalendarDays, HeartHandshake, LayoutGrid, UserRound } from 'lucide-react-native';
 import { useVinnoliAppearance } from '../../src/context/AppContext';
 
-const ICONS = {
-  index: { Icon: House, ta: 'முகப்பு', en: 'Home' },
-  jathagam: { Icon: ChartNoAxesCombined, ta: 'ஜாதகம்', en: 'Jathagam' },
+type IconType = React.ComponentType<{ color?: string; size?: number; strokeWidth?: number }>;
+
+const ICONS: Record<string, { Icon: IconType; ta: string; en: string }> = {
+  index: { Icon: LayoutGrid, ta: 'முகப்பு', en: 'Home' },
+  jathagam: { Icon: UserRound, ta: 'ஜாதகம்', en: 'Jathagam' },
   calendar: { Icon: CalendarDays, ta: 'நாட்காட்டி', en: 'Calendar' },
   porutham: { Icon: HeartHandshake, ta: 'பொருத்தம்', en: 'Match' },
 };
 
-const ALIAS: Record<string, keyof typeof ICONS> = { panchangam: 'calendar' };
+function TabItem({
+  Icon,
+  label,
+  focused,
+  onPress,
+  onLongPress,
+  width,
+}: {
+  Icon: IconType;
+  label: string;
+  focused: boolean;
+  onPress: () => void;
+  onLongPress: () => void;
+  width: number;
+}) {
+  const { theme, reduceMotion } = useVinnoliAppearance();
+  const prog = useRef(new Animated.Value(focused ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduceMotion) { prog.setValue(focused ? 1 : 0); return; }
+    const transition = Animated.timing(prog, { toValue: focused ? 1 : 0, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false });
+    transition.start();
+    return () => transition.stop();
+  }, [focused, prog, reduceMotion]);
 
-function navIcon(name: string) {
-  return Object.prototype.hasOwnProperty.call(ICONS, name) ? ICONS[name as keyof typeof ICONS] : undefined;
+  const lift = prog.interpolate({ inputRange: [0, 1], outputRange: [0, -1.5] });
+  const scale = prog.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });
+  const inactive = prog.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onLongPress={onLongPress}
+      android_ripple={{ color: 'transparent' }}
+      style={[styles.item, { width }]}
+      accessibilityRole="button"
+      accessibilityState={{ selected: focused }}
+      accessibilityLabel={label}
+    >
+      <Animated.View style={{ alignItems: 'center', transform: [{ translateY: lift }] }}>
+        <Animated.View style={{ transform: [{ scale }] }}>
+          <Animated.View style={{ opacity: inactive }}>
+            <Icon color={theme.textMuted} size={22} strokeWidth={1.9} />
+          </Animated.View>
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: prog }]}>
+            <Icon color="#FFF" size={22} strokeWidth={2.4} />
+          </Animated.View>
+        </Animated.View>
+        <View>
+          <Animated.View style={{ opacity: inactive }}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72} style={[styles.label, { color: theme.textMuted, fontWeight: '600' }]}>
+              {label}
+            </Text>
+          </Animated.View>
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: prog }]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72} style={[styles.label, { color: '#FFF', fontWeight: '800' }]}>
+              {label}
+            </Text>
+          </Animated.View>
+        </View>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+// Routes that live inside another tab's slot keep that tab highlighted.
+const ALIAS: Record<string, string> = { panchangam: 'calendar' };
+
+/** Replays a soft rise-and-fade every time a tab comes into focus, so each menu change feels like a transition. */
+function FocusRise({ children }: { children: React.ReactNode }) {
+  const { reduceMotion } = useVinnoliAppearance();
+  const p = useRef(new Animated.Value(1)).current;
+  useFocusEffect(
+    React.useCallback(() => {
+      if (reduceMotion) { p.setValue(1); return; }
+      p.setValue(0);
+      const transition = Animated.timing(p, { toValue: 1, duration: 245, easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false });
+      transition.start();
+      return () => transition.stop();
+    }, [p, reduceMotion])
+  );
+  return (
+    <Animated.View style={{ flex: 1, opacity: p.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
+      {children}
+    </Animated.View>
+  );
 }
 
 function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
-  const { theme, t, dark } = useVinnoliAppearance();
+  const { theme, t, dark, reduceMotion } = useVinnoliAppearance();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const active = state.routes[state.index]?.name ?? '';
-  const highlighted = ALIAS[active] ?? active;
-  const margin = width < 380 ? 12 : 20;
+  const { width: screenW } = useWindowDimensions();
+  const [barW, setBarW] = useState(0);
+
+  const routes = state.routes.filter((r) => {
+    const opt = descriptors[r.key]?.options as { href?: unknown } | undefined;
+    return !(opt && opt.href === null) && ICONS[r.name];
+  });
+  const activeName = state.routes[state.index]?.name ?? '';
+  const highlighted = ALIAS[activeName] ?? activeName;
+  const activeIdx = Math.max(0, routes.findIndex((r) => r.name === highlighted));
+
+  const margin = screenW < 380 ? 14 : 20;
+  const outerW = Math.min(screenW - margin * 2, 420);
+  const inner = barW || outerW;
+  const tabW = inner / Math.max(routes.length, 1);
+
+  const x = useRef(new Animated.Value(activeIdx * tabW)).current;
+  useEffect(() => {
+    const target = activeIdx * tabW;
+    if (reduceMotion) { x.setValue(target); return; }
+    const transition = Animated.spring(x, { toValue: target, friction: 12, tension: 130, useNativeDriver: true, isInteraction: false });
+    transition.start();
+    return () => transition.stop();
+  }, [activeIdx, tabW, x, reduceMotion]);
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 10) + 2 }]}>
-      <View accessibilityRole="tablist" style={[
-        styles.bar,
-        { width: Math.max(0, Math.min(width - 2 * margin, 420)), backgroundColor: theme.bgSurface,
-          borderColor: theme.border, shadowOpacity: dark ? 0.28 : 0.12 },
-      ]}>
-        {state.routes.map((route) => {
-          const meta = navIcon(route.name);
-          const options = descriptors[route.key]?.options as { href?: unknown } | undefined;
-          if (!meta || options?.href === null) return null;
+      <View
+        onLayout={(e: LayoutChangeEvent) => setBarW(e.nativeEvent.layout.width)}
+        style={[
+          styles.bar,
+          {
+            width: outerW,
+            backgroundColor: theme.bgSurface,
+            borderColor: theme.border,
+            shadowOpacity: dark ? 0.55 : 0.16,
+            shadowColor: dark ? '#000' : theme.accentBlue,
+          },
+        ]}
+      >
+        <Animated.View pointerEvents="none" style={[styles.pillWrap, { width: tabW - 12, transform: [{ translateX: Animated.add(x, 6) }] }]}>
+          <LinearGradient colors={theme.gradientPrimary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pill} />
+        </Animated.View>
+        {routes.map((route) => {
+          const meta = ICONS[route.name];
           const focused = route.name === highlighted;
-          const label = t(meta.ta, meta.en);
-          const tint = focused ? theme.accentBlue : theme.textMuted;
-          const Icon = meta.Icon;
-          return (
-            <Pressable
-              key={route.key}
-              onPress={() => {
-                const evt = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                if (state.routes[state.index]?.key !== route.key && !evt.defaultPrevented) navigateToTab(route.key);
-              }}
-              onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
-              style={({ pressed }) => [styles.item, { opacity: pressed ? 0.75 : 1 }]}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={label}
-            >
-              <View style={[styles.iconWell, focused && { backgroundColor: theme.accentBlueSoft }]}>
-                <Icon color={tint} size={21} strokeWidth={focused ? 2.3 : 1.8} />
-              </View>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}
-                style={[styles.label, { color: tint, fontWeight: focused ? '800' : '600' }]}>
-                {label}
-              </Text>
-            </Pressable>
-          );
+          const onPress = () => {
+            const evt = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (state.routes[state.index]?.key !== route.key && !evt.defaultPrevented) navigateToTab(route.key);
+          };
+          const onLongPress = () => emitter.emit({ type: 'tabLongPress', target: route.key });
+          return <TabItem key={route.key} Icon={meta.Icon} label={t(meta.ta, meta.en)} focused={focused} onPress={onPress} onLongPress={onLongPress} width={tabW} />;
         })}
       </View>
     </View>
@@ -73,9 +167,11 @@ function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: BottomTa
 
 export default function TabLayout() {
   const { theme, reduceMotion } = useVinnoliAppearance();
+
   return (
     <Tabs
       tabBar={(props) => <FloatingTabBar {...props} />}
+      screenLayout={({ children }) => <FocusRise>{children}</FocusRise>}
       screenOptions={{
         headerShown: false,
         animation: reduceMotion ? 'none' : 'fade',
@@ -87,8 +183,7 @@ export default function TabLayout() {
       <Tabs.Screen name="index" />
       <Tabs.Screen name="jathagam" />
       <Tabs.Screen name="calendar" />
-      {/* Keep it routable; the custom tab bar omits it and highlights Calendar. */}
-      <Tabs.Screen name="panchangam" />
+      <Tabs.Screen name="panchangam" options={{ href: null }} />
       <Tabs.Screen name="porutham" />
     </Tabs>
   );
@@ -98,18 +193,16 @@ const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   bar: {
     flexDirection: 'row',
-    minHeight: 68,
-    paddingHorizontal: 4,
-    paddingVertical: 4,
-    borderRadius: 26,
+    height: 68,
+    borderRadius: 34,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
-    shadowColor: '#0A1024',
-    shadowOffset: { width: 0, height: 8 },
-    shadowRadius: 18,
-    elevation: Platform.OS === 'android' ? 6 : 0,
+    shadowOffset: { width: 0, height: 12 },
+    shadowRadius: 24,
+    elevation: Platform.OS === 'android' ? 16 : 0,
   },
-  item: { flex: 1, minHeight: 54, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
-  iconWell: { width: 44, height: 30, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  label: { marginTop: 3, fontSize: 10.5, textAlign: 'center', width: '100%' },
+  pillWrap: { position: 'absolute', top: 6, bottom: 6, left: 0 },
+  pill: { flex: 1, borderRadius: 28 },
+  item: { height: '100%', alignItems: 'center', justifyContent: 'center' },
+  label: { marginTop: 3, fontSize: 10.5, letterSpacing: -0.1 },
 });

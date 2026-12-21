@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { SkyCardBackground, skyColors } from '../jathagam/SkyCardBackground';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronDown, ChevronLeft, ChevronRight, Share2, X } from 'lucide-react-native';
 import { Text } from '../AppText';
@@ -19,10 +21,11 @@ interface Props {
 
 function Group({ title, icon, children }: { title: string; icon: CalIconName; children: React.ReactNode }) {
   const { theme } = useVinnoli();
+  const [tone, badge] = icon === 'festival' || icon === 'star' ? [theme.gold, theme.goldSoft] : icon === 'time' ? [theme.amber, theme.amberSoft] : [theme.accentBlue, theme.accentBlueSoft];
   return (
     <View style={[styles.group, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
       <View style={styles.row}>
-        <CalIcon name={icon} size={16} color={theme.accentBlue} />
+        <View style={[styles.groupBadge, { backgroundColor: badge }]}><CalIcon name={icon} size={17} color={tone} /></View>
         <Text accessibilityRole="header" style={[styles.groupTitle, { color: theme.textPrimary }]}>{title}</Text>
       </View>
       {children}
@@ -65,17 +68,18 @@ export function DaySheet({ visible, onClose, day, onShift, previousDisabled, nex
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel={t('நாள் விவரங்களை மூடு', 'Close day details')} />
         <View style={[styles.sheet, { backgroundColor: theme.bgCanvas, paddingBottom: insets.bottom }]}>
-          <View style={[styles.header, { borderBottomColor: theme.border }]}>
+          <LinearGradient colors={skyColors(p.vara.lord)} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.header}>
+            <SkyCardBackground planet={p.vara.lord} />
             <View style={styles.row}>
-              <Pressable onPress={() => onShift(-1)} disabled={previousDisabled} accessibilityState={{ disabled: previousDisabled }} accessibilityRole="button" accessibilityLabel={t('முந்தைய நாள்', 'Previous day')} style={[styles.button, { backgroundColor: theme.bgSubtle }]}><ChevronLeft size={19} color={theme.textPrimary} /></Pressable>
-              <Pressable onPress={() => onShift(1)} disabled={nextDisabled} accessibilityState={{ disabled: nextDisabled }} accessibilityRole="button" accessibilityLabel={t('அடுத்த நாள்', 'Next day')} style={[styles.button, { backgroundColor: theme.bgSubtle }]}><ChevronRight size={19} color={theme.textPrimary} /></Pressable>
+              <Pressable onPress={() => onShift(-1)} disabled={previousDisabled} accessibilityState={{ disabled: previousDisabled }} accessibilityRole="button" accessibilityLabel={t('முந்தைய நாள்', 'Previous day')} style={[styles.button, previousDisabled && styles.disabled]}><ChevronLeft size={19} color="#FFF" /></Pressable>
+              <Pressable onPress={() => onShift(1)} disabled={nextDisabled} accessibilityState={{ disabled: nextDisabled }} accessibilityRole="button" accessibilityLabel={t('அடுத்த நாள்', 'Next day')} style={[styles.button, nextDisabled && styles.disabled]}><ChevronRight size={19} color="#FFF" /></Pressable>
               <View style={styles.fill} />
-              <Pressable onPress={share} accessibilityRole="button" accessibilityLabel={t('பகிர்', 'Share')} style={[styles.button, { backgroundColor: theme.bgSubtle }]}><Share2 size={18} color={theme.accentBlue} /></Pressable>
-              <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={t('மூடு', 'Close')} style={[styles.button, { backgroundColor: theme.bgSubtle }]}><X size={19} color={theme.textPrimary} /></Pressable>
+              <Pressable onPress={share} accessibilityRole="button" accessibilityLabel={t('பகிர்', 'Share')} style={styles.button}><Share2 size={18} color="#FDE68A" /></Pressable>
+              <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={t('மூடு', 'Close')} style={styles.button}><X size={19} color="#FFF" /></Pressable>
             </View>
-            <Text accessibilityRole="header" style={[styles.title, { color: theme.textPrimary }]}>{localDate}</Text>
-            <Text style={[styles.subtitle, { color: theme.accentBlue }]}>{t(extras.tamilMonthTa, extras.tamilMonthEn)} {extras.tamilDay} · {t(extras.tamilYearTa, extras.tamilYearEn)}</Text>
-          </View>
+            <Text accessibilityRole="header" style={styles.title}>{localDate}</Text>
+            <Text style={styles.subtitle}>{t(extras.tamilMonthTa, extras.tamilMonthEn)} {extras.tamilDay} · {t(extras.tamilYearTa, extras.tamilYearEn)}</Text>
+          </LinearGradient>
           <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
             {holidays.length || meta || chandraAlert ? (
               <Group title={t('நாள் குறிப்புகள்', 'Day highlights')} icon="festival">
@@ -137,14 +141,16 @@ export function DaySheet({ visible, onClose, day, onShift, previousDisabled, nex
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' },
   sheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, maxHeight: '92%', overflow: 'hidden' },
-  header: { paddingVertical: 13, paddingHorizontal: 17, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth },
+  header: { paddingVertical: 15, paddingHorizontal: 17, gap: 4, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   fill: { flex: 1 },
-  button: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 23, fontWeight: '800', marginTop: 4 },
-  subtitle: { fontSize: 13, fontWeight: '700' },
+  button: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.15)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
+  disabled: { opacity: 0.4 },
+  title: { color: '#FFF', fontSize: 23, fontWeight: '800', marginTop: 4 },
+  subtitle: { color: '#FDE68A', fontSize: 13, fontWeight: '700' },
   body: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 20, gap: 10 },
   group: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 19, padding: 12, gap: 9 },
+  groupBadge: { width: 33, height: 33, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   groupTitle: { fontWeight: '800', fontSize: 15, flex: 1 },
   facts: { flexDirection: 'row', gap: 7 },
   fact: { flex: 1, minWidth: 0, borderRadius: 12, padding: 8, gap: 3 },

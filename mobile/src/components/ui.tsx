@@ -37,16 +37,16 @@ export function useCardShadow(): ViewStyle {
     ? {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.15,
-        shadowRadius: 10,
-        elevation: 2,
+        shadowOpacity: 0.34,
+        shadowRadius: 14,
+        elevation: 4,
       }
     : {
         shadowColor: '#1B1F3B',
         shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.045,
-        shadowRadius: 8,
-        elevation: 1,
+        shadowOpacity: 0.08,
+        shadowRadius: 15,
+        elevation: 3,
       };
 }
 
@@ -221,7 +221,7 @@ export function ScreenTitle({
   const { theme } = useVinnoliAppearance();
   return (
     <Reveal distance={8}>
-      <View style={[titleStyles.row, { borderBottomColor: theme.border }]}>
+      <View style={titleStyles.row}>
         <View style={{ flex: 1 }}>
           <Text accessibilityRole="header" style={[titleStyles.title, { color: theme.textPrimary }]}>{title}</Text>
           {subtitle ? <Text style={[titleStyles.sub, { color: theme.textMuted }]}>{subtitle}</Text> : null}
@@ -233,7 +233,7 @@ export function ScreenTitle({
 }
 
 const titleStyles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontSize: 29, lineHeight: 38, fontWeight: '800' },
   sub: { fontSize: 14, lineHeight: 21, marginTop: 3 },
 });

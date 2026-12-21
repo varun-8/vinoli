@@ -1,3 +1,4 @@
+import { chartProfileRoster } from '../../src/services/profileRoster';
 import { pageStyles } from '../../src/components/pageStyles';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -8,6 +9,7 @@ import { Href, useRouter } from 'expo-router';
 import {
   CalendarDays,
   ChevronRight,
+  Check,
   Clock,
   Compass,
   Grid,
@@ -35,6 +37,7 @@ type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth
 
 export default function JathagamScreen() {
   const { theme, t, lang, activeInput, chart, savedProfiles, selectProfile, deleteProfile, addFamilyProfile, ayanamsa } = useVinnoli();
+  const roster = useMemo(() => chartProfileRoster(savedProfiles), [savedProfiles]);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isCompact = width < 370;
@@ -135,33 +138,49 @@ export default function JathagamScreen() {
 
         {/* Profile switcher */}
         <Reveal delay={40}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.switcher} style={{ marginHorizontal: -16 }}>
-            {savedProfiles.map((p) => {
+          <View style={[styles.roster, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+            <View style={styles.rosterHeader}>
+              <View style={[styles.rosterBadge, { backgroundColor: theme.accentBlueSoft }]}><Sparkles size={14} color={theme.accentBlue} /></View>
+              <Text accessibilityRole="header" style={[styles.rosterTitle, { color: theme.textPrimary }]}>{t('சேமித்த ஜாதகங்கள்', 'Saved charts')}</Text>
+            </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.switcher}>
+            {roster.profiles.map((p) => {
               const active = p.id === activeInput.id;
+              const owner = p.id === roster.owner?.id;
+              const role = RELATION_LABELS[p.relation] || RELATION_LABELS.other;
+              const relation = owner ? t('என் ஜாதகம்', 'My chart')
+                : p.id === 'sample-aditya' ? t('மாதிரி', 'Sample')
+                : L(role.ta, role.en);
               return (
                 <Pressable
                   key={p.id}
                   onPress={() => selectProfile(p)}
                   onLongPress={() => setMenuFor(p)}
                   delayLongPress={450}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`${p.name}, ${relation}`}
                   accessibilityHint={t('திருத்த அல்லது நீக்க நீண்ட நேரம் அழுத்தவும்', 'Hold for edit and delete')}
                   style={styles.switchItem}
                 >
-                  <LinearGradient colors={active ? theme.gradientPrimary : [theme.border, theme.border]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ring}>
-                    <View style={[styles.ringGap, { backgroundColor: theme.bgCanvas }]}>
-                      <View style={[styles.switchAvatar, { backgroundColor: active ? theme.accentBlue : theme.bgSubtle }]}>
-                        <Text style={[styles.switchInitial, { color: active ? '#FFF' : theme.textPrimary }]}>{p.name.trim().charAt(0).toUpperCase()}</Text>
-                      </View>
+                  <LinearGradient colors={owner ? ['#F1CC91', '#9B66D8', '#555AC3'] : active ? theme.gradientPrimary : [theme.border, theme.border]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ring}>
+                    <View style={[styles.ringGap, { backgroundColor: theme.bgSurface }]}>
+                      <LinearGradient colors={owner ? ['#372254', '#5C3580'] : active ? theme.gradientPrimary : [theme.bgSubtle, theme.bgSubtle]}
+                        style={styles.switchAvatar}>
+                        <Text style={[styles.switchInitial, { color: owner || active ? '#FFF' : theme.textPrimary }]}>{p.name.trim().charAt(0).toUpperCase() || '?'}</Text>
+                      </LinearGradient>
                     </View>
                   </LinearGradient>
+                  {owner ? <View pointerEvents="none" style={styles.ownerStar}><Star size={10} color="#4D2A65" fill="#4D2A65" /></View> : null}
+                  {active ? <View pointerEvents="none" style={[styles.activeCheck, { backgroundColor: theme.accentBlue, borderColor: theme.bgSurface }]}><Check size={10} color="#FFF" strokeWidth={3} /></View> : null}
                   <Text
                     style={[styles.switchName, { color: active ? theme.textPrimary : theme.textMuted, fontWeight: active ? '800' : '600' }]}
                     numberOfLines={1}
                   >
                     {p.name.split(' ')[0]}
                   </Text>
-                  <Text style={[styles.switchRel, { color: theme.textMuted }]} numberOfLines={1}>
-                    {L((RELATION_LABELS[p.relation] || RELATION_LABELS.other).ta.split(' ')[0], (RELATION_LABELS[p.relation] || RELATION_LABELS.other).en)}
+                  <Text style={[styles.switchRel, { color: owner ? theme.accentBlue : theme.textMuted }]} numberOfLines={2}>
+                    {relation}
                   </Text>
                 </Pressable>
               );
@@ -175,6 +194,7 @@ export default function JathagamScreen() {
               <Text style={[styles.switchName, { color: theme.textMuted }]}>{t('புதிது', 'Add')}</Text>
             </Pressable>
           </ScrollView>
+          </View>
         </Reveal>
 
         <Text style={[styles.switchHint, { color: theme.textMuted }]}>{t('விருப்பங்களுக்கு ஜாதகத்தை அழுத்திப் பிடிக்கவும்', 'Hold a chart for options')}</Text>
@@ -447,14 +467,20 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   container: { padding: 16, gap: 16 },
   addFab: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  switcher: { paddingHorizontal: 16, gap: 14 },
-  switchItem: { alignItems: 'center', gap: 6, width: 62 },
+  roster: { borderWidth: 1, borderRadius: 24, paddingVertical: 12, gap: 12 },
+  rosterHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
+  rosterBadge: { width: 26, height: 26, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  rosterTitle: { fontSize: 13, fontWeight: '800', flexShrink: 1 },
+  switcher: { paddingHorizontal: 12, gap: 9 },
+  switchItem: { alignItems: 'center', gap: 6, width: 76 },
+  activeCheck: { position: 'absolute', left: 5, top: 43, width: 21, height: 21, borderWidth: 2, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  ownerStar: { position: 'absolute', right: 6, top: 44, width: 21, height: 21, borderRadius: 11, backgroundColor: '#F3CF94', alignItems: 'center', justifyContent: 'center' },
   ring: { width: 64, height: 64, borderRadius: 32, padding: 2.5 },
   ringGap: { flex: 1, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
-  switchRel: { fontSize: 10.5, fontWeight: '600', marginTop: -2 },
+  switchRel: { fontSize: 10.5, fontWeight: '700', marginTop: -2, textAlign: 'center' },
   switchAvatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   switchInitial: { fontSize: 20, fontWeight: '800' },
-  switchName: { fontSize: 12, maxWidth: 62, textAlign: 'center' },
+  switchName: { fontSize: 12, maxWidth: 74, textAlign: 'center' },
   heroTag: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,233,168,0.2)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 4 },
   heroTagText: { color: '#FFF', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.4 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
