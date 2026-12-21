@@ -2,13 +2,13 @@ import { pageStyles } from '../../src/components/pageStyles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ArrowUpRight, ChevronRight, Moon, Sparkles, Sun } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../src/components/AppText';
 import { useVinnoli } from '../../src/context/AppContext';
 import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
 import { computeDayDetails } from '../../src/vedic/dayDetails';
 import { addDaysStr } from '../../src/vedic/ephemeris';
-import { computeTarabala } from '../../src/vedic/findings';
 import { Holiday, holidaysByDate } from '../../src/services/holidays';
 import { CalendarSwitch } from '../../src/components/calendar/CalendarSwitch';
 import { CalendarHeader } from '../../src/components/calendar/CalendarHeader';
@@ -16,6 +16,8 @@ import { SwipeDeck, SwipeDeckHandle } from '../../src/components/SwipeDeck';
 import { MonthPicker } from '../../src/components/calendar/MonthPicker';
 import { DayGrid } from '../../src/components/calendar/DayGrid';
 import { DaySheet } from '../../src/components/calendar/DaySheet';
+import { afterSheetPaint } from '../../src/components/calendar/afterSheetPaint';
+import { calendarMarriageMuhurtham } from '../../src/components/calendar/marriageMuhurtham';
 import { CalIcon, CalIconName, VRATAM_ICON } from '../../src/components/calendar/CalIcon';
 import { DayData, VRATAM_META, VratamType, pad } from '../../src/components/calendar/meta';
 import { useToday } from '../../src/components/calendar/useToday';
@@ -36,6 +38,7 @@ const parts = (s: string) => [Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1] 
 export default function TamilCalendarScreen() {
   const { lang, theme, t, chart, location, openLocationPicker } = useVinnoli();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const today = useToday(location.timezone);
   const [selectedDate, setSelectedDate] = useState(today);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -72,21 +75,43 @@ export default function TamilCalendarScreen() {
     const extras = getTamilCalendarExtras(selectedDate, location.lat, location.lng, location.timezone);
     return { p, extras };
   }, [selectedDate, location.lat, location.lng, location.timezone]);
-  const day = useMemo<DayData | null>(() => {
-    if (!sheetOpen) return null;
-    const { p, extras } = summary;
-    const details = computeDayDetails(selectedDate, location.lat, location.lng, location.timezone, extras);
-    const official = holidayMap[selectedDate] ?? [];
+  const officialHolidays = holidayMap[selectedDate];
+  const loadDetails = useCallback(() => {
+    const details = computeDayDetails(selectedDate, location.lat, location.lng, location.timezone, summary.extras);
     const computed: Holiday[] = details.festivals
-      .filter((f) => !official.some((h) => sameFestival(h.name, f.en)))
+      .filter((f) => !officialHolidays?.some((h) => sameFestival(h.name, f.en)))
       .map((f) => ({ date: selectedDate, name: f.en, nameTa: f.ta, kind: 'observance' }));
-    return {
-      dateStr: selectedDate, panchangam: p, extras, details,
-      tara: computeTarabala(chart.nakshatra.index, extras.nakshatraIdx),
-      chandraAlert: extras.chandrashtamamRasiIdx === chart.moonSign.index, holidays: [...official, ...computed],
-      meta: extras.vratamType ? VRATAM_META[extras.vratamType as VratamType] : null,
-    };
-  }, [sheetOpen, summary, selectedDate, location.lat, location.lng, location.timezone, holidayMap, chart.nakshatra.index, chart.moonSign.index]);
+    let marriage: ReturnType<typeof calendarMarriageMuhurtham> | null = null;
+    try {
+      marriage = calendarMarriageMuhurtham(selectedDate, location.lat, location.lng, location.timezone);
+    } catch {
+      // The other local details are still usable if the marriage rules did not return a result.
+    }
+    return { details, computed, marriage };
+  }, [selectedDate, location.lat, location.lng, location.timezone, summary.extras, officialHolidays]);
+  const [loadedDetails, setLoadedDetails] = useState<{
+    load: typeof loadDetails;
+    result: ReturnType<typeof loadDetails> | null;
+  } | null>(null);
+  const [detailsAttempt, setDetailsAttempt] = useState(0);
+  useEffect(() => {
+    if (!sheetOpen) return;
+    return afterSheetPaint(() => {
+      try {
+        setLoadedDetails({ load: loadDetails, result: loadDetails() });
+      } catch {
+        setLoadedDetails({ load: loadDetails, result: null });
+      }
+    });
+  }, [sheetOpen, loadDetails, detailsAttempt]);
+  const matchingDetails = loadedDetails?.load === loadDetails ? loadedDetails : null;
+  const day: Omit<DayData, 'tara' | 'details'> = {
+    dateStr: selectedDate, panchangam: summary.p, extras: summary.extras,
+    chandraAlert: summary.extras.chandrashtamamRasiIdx === chart.moonSign.index,
+    holidays: [...(officialHolidays ?? []), ...(matchingDetails?.result?.computed ?? [])],
+    meta: summary.extras.vratamType ? VRATAM_META[summary.extras.vratamType as VratamType] : null,
+  };
+
 
   const monthNames = lang === 'ta' ? MONTHS_TA : MONTHS_EN;
   const shortMonth = (m: number) => {
@@ -111,8 +136,10 @@ export default function TamilCalendarScreen() {
     setSheetOpen(true);
   }, []);
   const shiftDay = (delta: number) => {
-    const next = addDaysStr(selectedDate, delta);
-    if (validDate(next)) setSelectedDate(next);
+    setSelectedDate((current) => {
+      const next = addDaysStr(current, delta);
+      return validDate(next) ? next : current;
+    });
   };
 
   const upcoming = useMemo(() => {
@@ -204,7 +231,12 @@ export default function TamilCalendarScreen() {
       {pickerOpen ? <MonthPicker visible year={year} month={month} todayYear={todayYear} todayMonth={todayMonth} monthNames={monthNames}
         onPick={(y, m) => { gotoMonth(y, m); setPickerOpen(false); }}
         onToday={() => { setSelectedDate(today); setPickerOpen(false); }} onClose={() => setPickerOpen(false)} /> : null}
-      {day ? <DaySheet visible day={day} onClose={() => setSheetOpen(false)} onShift={shiftDay}
+      {sheetOpen ? <DaySheet visible day={day} details={matchingDetails?.result?.details ?? null}
+        detailsFailed={matchingDetails !== null && matchingDetails.result === null}
+        marriage={matchingDetails?.result?.marriage ?? null} marriagePending={matchingDetails === null}
+        onOpenMuhurtham={() => { setSheetOpen(false); router.push({ pathname: '/muhurtham', params: { date: selectedDate } }); }}
+        onRetryDetails={() => { setLoadedDetails(null); setDetailsAttempt((attempt) => attempt + 1); }}
+        onClose={() => setSheetOpen(false)} onShift={shiftDay}
         previousDisabled={selectedDate === FIRST_DATE} nextDisabled={selectedDate === LAST_DATE} /> : null}
     </View>
   );

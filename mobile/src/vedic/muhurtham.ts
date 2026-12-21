@@ -98,8 +98,8 @@ export function findMuhurthamDays(
   lat: number,
   lng: number,
   timezone: string,
-  natalMoonSign: number,
-  natalNakshatra: number
+  natalMoonSign: number | null = null,
+  natalNakshatra: number | null = null
 ): MuhurthamDay[] {
   const rule = MUHURTHAM_RULES[activity];
   const out: MuhurthamDay[] = [];
@@ -183,21 +183,23 @@ export function findMuhurthamDays(
     }
 
     // Personal: Chandrashtamam (Moon in 8th from natal Moon sign) & Tarabala
-    const moonHouse = ((moonSign - natalMoonSign + 12) % 12) + 1;
-    if (moonHouse === 8) {
-      score -= 25;
-      bad('உங்களுக்கு சந்திராஷ்டமம்', 'Chandrashtamam for you');
-    } else if ([3, 6, 7, 10, 11].includes(moonHouse)) {
-      score += 6;
-      good('உங்களுக்கு சந்திர பலம்', 'Good Chandra Bala for you');
-    }
-    const tara = computeTarabala(natalNakshatra, nak);
-    if (tara.taraNumber === 3 || tara.taraNumber === 5 || tara.taraNumber === 7) {
-      score -= 15;
-      bad(`உங்களுக்கு ${tara.nameTa.split(' ')[0]} தாரை`, `${tara.nameEn.split(' ')[0]} Tara for you`);
-    } else if (tara.auspicious) {
-      score += 8;
-      good(`உங்களுக்கு ${tara.nameTa.split(' ')[0]} தாரை (தாரா பலம்)`, `${tara.nameEn.split(' ')[0]} Tara — good Tarabala`);
+    if (natalMoonSign !== null && natalNakshatra !== null) {
+      const moonHouse = ((moonSign - natalMoonSign + 12) % 12) + 1;
+      if (moonHouse === 8) {
+        score -= 25;
+        bad('உங்களுக்கு சந்திராஷ்டமம்', 'Chandrashtamam for you');
+      } else if ([3, 6, 7, 10, 11].includes(moonHouse)) {
+        score += 6;
+        good('உங்களுக்கு சந்திர பலம்', 'Good Chandra Bala for you');
+      }
+      const tara = computeTarabala(natalNakshatra, nak);
+      if (tara.taraNumber === 3 || tara.taraNumber === 5 || tara.taraNumber === 7) {
+        score -= 15;
+        bad(`உங்களுக்கு ${tara.nameTa.split(' ')[0]} தாரை`, `${tara.nameEn.split(' ')[0]} Tara for you`);
+      } else if (tara.auspicious) {
+        score += 8;
+        good(`உங்களுக்கு ${tara.nameTa.split(' ')[0]} தாரை (தாரா பலம்)`, `${tara.nameEn.split(' ')[0]} Tara — good Tarabala`);
+      }
     }
 
     score = Math.max(0, Math.min(100, score));

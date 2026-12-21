@@ -4,7 +4,8 @@ import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView
 import { Text, TextInput } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Defs, Path as SvgPath, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { FeatureSkyArt } from '../../src/components/jathagam/FeatureSkyArt';
 import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
 import {
   ArrowRight,
@@ -54,21 +55,6 @@ const splitName = (full: string) => {
   const i = full.indexOf(' (');
   return i < 0 ? { main: full, sub: '' } : { main: full.slice(0, i), sub: full.slice(i + 2).replace(/\)$/, '') };
 };
-
-// A small vector illustration, sized with the hero instead of loading a raster image.
-function CelestialPair() {
-  return (
-    <Svg width={111} height={100} viewBox="0 0 111 100">
-      <Circle cx={48} cy={50} r={28} fill="#F18BB5" fillOpacity={0.11} stroke="#FFC1CD" strokeWidth={1.3} />
-      <Circle cx={69} cy={50} r={28} fill="#F3CB83" fillOpacity={0.1} stroke="#FBE3AA" strokeWidth={1.3} />
-      <Circle cx={58.5} cy={50} r={36} fill="none" stroke="#FBE3AA" strokeOpacity={0.28} strokeDasharray="2 4" />
-      <SvgPath d="M58.5 40 L61.5 47 L68.5 50 L61.5 53 L58.5 60 L55.5 53 L48.5 50 L55.5 47 Z" fill="#FFF2C7" />
-      <SvgPath d="M25 18 L27 23 L32 25 L27 27 L25 32 L23 27 L18 25 L23 23 Z M91 72 L93 77 L98 79 L93 81 L91 86 L89 81 L84 79 L89 77 Z" fill="#F9D494" fillOpacity={0.8} />
-      <Circle cx={78} cy={13} r={2} fill="#FFF2C7" />
-      <Circle cx={38} cy={82} r={2} fill="#FFC1CD" />
-    </Svg>
-  );
-}
 
 /* ---------- Animated pieces ---------- */
 
@@ -487,11 +473,9 @@ export default function PoruthamScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.body, isTablet && styles.bodyWide, { paddingTop: insets.top + 12 }]}>
-          <LinearGradient colors={['#382044', '#66324D', '#813D56']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pageHero}>
+          <LinearGradient colors={skyColors('Ve')} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pageHero}>
             <SkyCardBackground planet="Ve" side="right" />
-            <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.pageArt, isCompact && styles.pageArtCompact]}>
-              <CelestialPair />
-            </View>
+            <FeatureSkyArt kind="pair" compact={isCompact} />
             <View style={[styles.pageCopy, isCompact && styles.pageCopyCompact]}>
               <View style={styles.pageKicker}>
                 <Sparkles size={13} color="#FDE2AD" />
@@ -604,7 +588,7 @@ export default function PoruthamScreen() {
                           accessibilityHint={place ? t('பிறந்த ஊர் தேர்ந்தெடுக்கப்பட்டது', 'Birth place selected') : t('பிறந்த ஊரைத் தேர்ந்தெடுக்க வேண்டும்', 'Birth place still needed')}
                           style={[
                             styles.partnerPill,
-                            { backgroundColor: selected ? (isBride ? theme.roseSoft : theme.accentBlueSoft) : theme.bgSubtle, borderColor: selected ? tone[0] : theme.border },
+                            { backgroundColor: selected ? (isBride ? theme.roseSoft : theme.greenSoft) : theme.bgSubtle, borderColor: selected ? tone[0] : theme.border },
                           ]}
                         >
                           <LinearGradient colors={tone} style={styles.partnerDot}>
@@ -690,9 +674,9 @@ export default function PoruthamScreen() {
               <PressScale
                 onPress={runMatch}
                 scaleTo={0.98}
-                style={bothReady ? { borderRadius: 18, shadowColor: theme.rose, shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 5 } : undefined}
+                style={bothReady ? { borderRadius: 18, shadowColor: theme.accentBlue, shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 5 } : undefined}
               >
-                <LinearGradient colors={bothReady ? ['#903C65', '#63375D'] : [theme.bgSubtle, theme.bgSubtle]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.matchBtn}>
+                <LinearGradient colors={bothReady ? theme.gradientPrimary : [theme.bgSubtle, theme.bgSubtle]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.matchBtn}>
                   <Heart size={18} color={bothReady ? '#FFF' : theme.textMuted} fill={bothReady ? '#FFF' : theme.textMuted} />
                   <Text style={[styles.matchBtnText, { color: bothReady ? '#FFF' : theme.textMuted }]}>{t('பொருத்தம் பார்', 'Check compatibility')}</Text>
                 </LinearGradient>
@@ -1041,8 +1025,6 @@ const styles = StyleSheet.create({
   histBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10 },
   body: { padding: 16, gap: 14 },
   pageHero: { position: 'relative', minHeight: 150, borderRadius: 26, borderWidth: 1, borderColor: 'rgba(253,226,173,0.32)', overflow: 'hidden', justifyContent: 'center' },
-  pageArt: { position: 'absolute', right: 8, top: 22, opacity: 0.9 },
-  pageArtCompact: { right: -10, opacity: 0.52 },
   pageCopy: { paddingVertical: 20, paddingLeft: 20, paddingRight: 114, gap: 6 },
   pageCopyCompact: { paddingLeft: 15, paddingRight: 76 },
   pageKicker: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, backgroundColor: 'rgba(255,243,194,0.10)' },

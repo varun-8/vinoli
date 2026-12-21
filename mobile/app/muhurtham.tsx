@@ -1,10 +1,11 @@
 import { pageStyles } from '../src/components/pageStyles';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { Briefcase, ChevronLeft, ChevronRight, Heart, Home, Plane } from 'lucide-react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ArrowUpRight, Briefcase, CalendarRange, Check, ChevronLeft, ChevronRight, Heart, Home, Plane, Sparkles } from 'lucide-react-native';
+import { FeatureSkyArt } from '../src/components/jathagam/FeatureSkyArt';
 import { useToday } from '../src/components/calendar/useToday';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
@@ -20,14 +21,13 @@ const ACTIVITIES: {
   id: MuhurthamActivity;
   icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
   tone: ToneKey;
-  emoji: string;
   subTa: string;
   subEn: string;
 }[] = [
-  { id: 'marriage', icon: Heart, tone: 'bride', emoji: '💍', subTa: 'திருமண நாள்', subEn: 'Wedding dates' },
-  { id: 'griha', icon: Home, tone: 'groom', emoji: '🏠', subTa: 'புதிய இல்லம்', subEn: 'New home' },
-  { id: 'business', icon: Briefcase, tone: 'venture', emoji: '💼', subTa: 'தொழில் தொடக்கம்', subEn: 'New venture' },
-  { id: 'travel', icon: Plane, tone: 'journey', emoji: '🧳', subTa: 'பயணம்', subEn: 'Journey' },
+  { id: 'marriage', icon: Heart, tone: 'bride', subTa: 'திருமண நாள்', subEn: 'Wedding dates' },
+  { id: 'griha', icon: Home, tone: 'groom', subTa: 'புதிய இல்லம்', subEn: 'New home' },
+  { id: 'business', icon: Briefcase, tone: 'venture', subTa: 'தொழில் தொடக்கம்', subEn: 'New venture' },
+  { id: 'travel', icon: Plane, tone: 'journey', subTa: 'பயணம்', subEn: 'Journey' },
 ];
 
 const MONTHS_TA = ['ஜன', 'பிப்', 'மார்', 'ஏப்', 'மே', 'ஜூன்', 'ஜூலை', 'ஆக', 'செப்', 'அக்', 'நவ', 'டிச'];
@@ -37,32 +37,49 @@ const TAMIL_MONTHS = ['சித்திரை', 'வைகாசி', 'ஆன�
 const RATING_EMOJI: Record<MuhurthamRating, string> = { excellent: '🌟', good: '👍', fair: '😐', avoid: '⛔' };
 
 
+function startingDate(value: string | string[] | undefined): string | undefined {
+  if (typeof value !== 'string' || !/^(19|20)\d{2}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const day = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value ? value : undefined;
+}
+
 export default function MuhurthamScreen() {
+  const { date } = useLocalSearchParams<{ date?: string | string[] }>();
+  const dateFromCalendar = startingDate(date);
+  return <MuhurthamFinder key={dateFromCalendar ?? 'personal'} dateFromCalendar={dateFromCalendar} />;
+}
+
+function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
   const { lang, theme, t, chart, location } = useVinnoli();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width < 360 || fontScale >= 1.3;
 
   const [activity, setActivity] = useState<MuhurthamActivity>('marriage');
   const [windowDays, setWindowDays] = useState<'30' | '60' | '90'>('60');
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useState(Boolean(dateFromCalendar));
   const [openDay, setOpenDay] = useState<MuhurthamDay | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(dateFromCalendar ?? null);
 
-  const todayStr = useToday(); // rolls over at midnight so the search window stays current
+  const todayStr = useToday(location.timezone);
+  const startDate = dateFromCalendar ?? todayStr;
+  const natalMoon = dateFromCalendar ? null : chart.moonSign.index;
+  const natalStar = dateFromCalendar ? null : chart.nakshatra.index;
 
   const days = useMemo(
     () =>
       findMuhurthamDays(
         activity,
-        todayStr,
+        startDate,
         Number(windowDays),
         location.lat,
         location.lng,
         location.timezone,
-        chart.moonSign.index,
-        chart.nakshatra.index
+        natalMoon,
+        natalStar
       ),
-    [activity, windowDays, todayStr, location.lat, location.lng, location.timezone, chart.moonSign.index, chart.nakshatra.index]
+    [activity, windowDays, startDate, location.lat, location.lng, location.timezone, natalMoon, natalStar]
   );
 
   const favourable = days.filter((d) => d.rating === 'excellent' || d.rating === 'good');
@@ -94,31 +111,32 @@ export default function MuhurthamScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas }]}>
-      <ScrollView contentContainerStyle={[pageStyles.column, styles.container, { paddingBottom: Math.max(insets.bottom, 16) + 32 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[pageStyles.column, { paddingBottom: Math.max(insets.bottom, 16) + 32 }]} showsVerticalScrollIndicator={false}>
         <LinearGradient colors={skyColors('Ju')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 8 }]}>
           <SkyCardBackground planet="Ju" />
-          <View pointerEvents="none" style={styles.heroMark}>
-            <Icon size={170} color="rgba(255,255,255,0.1)" strokeWidth={1.4} />
-          </View>
+          <FeatureSkyArt kind="finder" compact={compact} />
           <View style={styles.heroNav}>
             <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
               <ChevronLeft size={22} color="#FFF" />
             </Pressable>
-            <Text style={styles.heroTitle}>{t('முகூர்த்த நாள் தேடல்', 'Muhurtham Finder')}</Text>
-            <View style={styles.heroIcon}>
-              <Text style={{ fontSize: 22 }}>{act.emoji}</Text>
-            </View>
+            <Text style={styles.brandLine}>{t('விண்ணொளி  /  நல்ல நாள்', 'VINNOLI  /  AUSPICIOUS DATES')}</Text>
           </View>
-          <Text style={styles.heroIntro}>
-            {t(
-              `${chart.input.name} அவர்களின் ${chart.nakshatra.ta} நட்சத்திரம் & ${chart.moonSign.ta} ராசிக்கு ஏற்ற நல்ல நாட்கள்.`,
-              `Auspicious days for ${chart.input.name}'s ${chart.nakshatra.en} star and ${chart.moonSign.en} rasi.`
-            )}
-          </Text>
-          <View style={styles.statRow}>
+          <View style={styles.heroCopy}>
+            <View style={styles.heroKicker}>
+              <Icon size={14} color="#FDE2AD" />
+              <Text style={styles.heroKickerText}>{t(act.subTa, act.subEn)}</Text>
+            </View>
+            <Text accessibilityRole="header" style={styles.heroTitle}>{t('முகூர்த்த நாள் தேடல்', 'Muhurtham Finder')}</Text>
+            <Text style={styles.heroIntro}>
+              {dateFromCalendar
+                ? t(`${fmtDate(startDate)} முதல் · பொதுவான முகூர்த்தம்`, `From ${fmtDate(startDate)} · general Muhurtham`)
+                : t(`${chart.input.name} · ${chart.nakshatra.ta} நட்சத்திரம் · ${chart.moonSign.ta} ராசி`, `${chart.input.name} · ${chart.nakshatra.en} star · ${chart.moonSign.en} rasi`)}
+            </Text>
+          </View>
+          <View style={[styles.statRow, compact && styles.statRowCompact]}>
             <View style={styles.stat}>
               <View style={styles.statHead}>
-                <Text style={styles.statLabel}>✨ {t('நல்ல நாட்கள்', 'Favourable')}</Text>
+                <Text style={styles.statLabel}>{t('நல்ல நாட்கள்', 'Favourable')}</Text>
               </View>
               <Text style={styles.statNum}>{favourable.length}</Text>
             </View>
@@ -130,15 +148,15 @@ export default function MuhurthamScreen() {
               accessibilityLabel={t('சிறந்த நாள் விவரம்', 'Best day details')}
             >
               <View style={styles.statHead}>
-                <Text style={styles.statLabel}>⭐ {t('சிறந்த நாள்', 'Best day')}</Text>
+                <Text style={styles.statLabel}>{t('சிறந்த நாள்', 'Best day')}</Text>
               </View>
-              <Text style={styles.statNum} numberOfLines={1}>
+              <Text style={styles.statNum}>
                 {best ? fmtDate(best.dateStr) : '—'}
               </Text>
             </Pressable>
             <View style={styles.stat}>
               <View style={styles.statHead}>
-                <Text style={styles.statLabel}>📅 {t('காலம்', 'Range')}</Text>
+                <Text style={styles.statLabel}>{t('காலம்', 'Range')}</Text>
               </View>
               <Text style={styles.statNum}>{windowDays} <Text style={styles.statUnit}>{t('நாள்', 'days')}</Text></Text>
             </View>
@@ -147,13 +165,17 @@ export default function MuhurthamScreen() {
 
         <View style={styles.body}>
           <Reveal delay={60} style={{ gap: 10 }}>
-            <Text style={[styles.cap, { color: theme.textMuted }]}>🎯 {t('எதற்காக?', 'WHAT FOR')}</Text>
+            <View style={styles.sectionHead}>
+              <Sparkles size={18} color={theme.accentBlue} />
+              <Text accessibilityRole="header" style={[styles.cap, { color: theme.textPrimary }]}>{t('எதற்காக?', 'Choose the occasion')}</Text>
+            </View>
             <View style={styles.actGrid}>
               {ACTIVITIES.map((a) => {
                 const active = a.id === activity;
-                const [c1] = toneFor(a.tone);
+                const tones = toneFor(a.tone);
+                const ActIcon = a.icon;
                 return (
-                  <View key={a.id} style={styles.actCell}>
+                  <View key={a.id} style={[styles.actCell, compact && styles.actCellCompact]}>
                   <PressScale
                     onPress={() => {
                       setActivity(a.id);
@@ -166,20 +188,21 @@ export default function MuhurthamScreen() {
                     <View
                       style={[
                         styles.actChip,
-                        { backgroundColor: active ? c1 : theme.bgSurface, borderColor: active ? c1 : theme.border, borderWidth: 1 },
+                        { backgroundColor: active ? theme.accentBlueSoft : theme.bgSurface, borderColor: active ? theme.accentBlue : theme.border, borderWidth: 1 },
                       ]}
                     >
-                      <View style={[styles.actIcon, { backgroundColor: active ? 'rgba(255,255,255,0.25)' : theme.bgSubtle }]}>
-                        <Text style={{ fontSize: 21 }}>{a.emoji}</Text>
-                      </View>
+                      <LinearGradient colors={tones} style={styles.actIcon}>
+                        <ActIcon size={20} strokeWidth={2.1} color="#FFFFFF" />
+                      </LinearGradient>
                       <View style={{ flex: 1 }}>
-                        <Text style={[styles.actText, { color: active ? '#FFF' : theme.textPrimary }]} numberOfLines={2}>
+                        <Text style={[styles.actText, { color: theme.textPrimary }]} numberOfLines={2}>
                           {t(MUHURTHAM_RULES[a.id].nameTa, MUHURTHAM_RULES[a.id].nameEn)}
                         </Text>
-                        <Text style={[styles.actSub, { color: active ? 'rgba(255,255,255,0.85)' : theme.textMuted }]} numberOfLines={1}>
+                        <Text style={[styles.actSub, { color: theme.textMuted }]} numberOfLines={1}>
                           {t(a.subTa, a.subEn)}
                         </Text>
                       </View>
+                      {active ? <Check size={16} color={theme.accentBlue} /> : null}
                     </View>
                   </PressScale>
                   </View>
@@ -189,7 +212,10 @@ export default function MuhurthamScreen() {
           </Reveal>
 
           <Reveal delay={100} style={{ gap: 10 }}>
-            <Text style={[styles.cap, { color: theme.textMuted }]}>🗓️ {t('எவ்வளவு நாட்கள்?', 'HOW FAR AHEAD')}</Text>
+            <View style={styles.sectionHead}>
+              <CalendarRange size={18} color={theme.accentBlue} />
+              <Text accessibilityRole="header" style={[styles.cap, { color: theme.textPrimary }]}>{t('எவ்வளவு நாட்கள்?', 'Search window')}</Text>
+            </View>
             <Segmented
               options={[
                 { id: '30', label: t('30 நாள்', '30 days') },
@@ -202,9 +228,9 @@ export default function MuhurthamScreen() {
           </Reveal>
 
           <Reveal key={`rhythm-${activity}-${windowDays}`} delay={120} distance={10}>
-            <Card style={styles.rhythm}>
+            <Card style={[styles.rhythm, { borderTopWidth: 2, borderTopColor: theme.accentBlue }]}>
               <View style={styles.rhythmHead}>
-                <Text style={[styles.rhythmTitle, { color: theme.textPrimary }]}>📊 {t('நாட்களின் தாளம்', 'Rhythm of the days')}</Text>
+                <Text style={[styles.rhythmTitle, { color: theme.textPrimary }]}>{t('நாட்களின் தாளம்', 'Rhythm of the days')}</Text>
                 <View style={styles.legend}>
                   {([['excellent', t('உத்தமம்', 'Best')], ['good', t('நன்று', 'Good')], ['fair', t('மத்திமம்', 'Fair')], ['avoid', t('தவிர்', 'Avoid')]] as [MuhurthamRating, string][]).map(([r, label]) => (
                     <View key={r} style={styles.lg}>
@@ -230,7 +256,7 @@ export default function MuhurthamScreen() {
                       <Text style={{ color: focusRm.color, fontSize: 22, fontWeight: '800' }}>{focus.score}</Text>
                       <Text style={{ color: focusRm.color, fontSize: 10, fontWeight: '800' }}>{t(focusRm.ta, focusRm.en)}</Text>
                     </View>
-                    <ChevronRight size={18} color={focusRm.color} />
+                    <ArrowUpRight size={19} color={focusRm.color} />
                   </View>
                 </PressScale>
               ) : null}
@@ -238,7 +264,7 @@ export default function MuhurthamScreen() {
           </Reveal>
 
           <View style={{ gap: 10 }}>
-            <Text style={[styles.cap, { color: theme.textMuted }]}>🌸 {t('நாட்கள்', 'DAYS')}</Text>
+            <Text style={[styles.cap, { color: theme.textMuted }]}>{t('நாட்கள்', 'Dates')}</Text>
             <Segmented<'fav' | 'all'>
               value={showAll ? 'all' : 'fav'}
               onChange={(v) => setShowAll(v === 'all')}
@@ -279,10 +305,10 @@ export default function MuhurthamScreen() {
                         <Text style={[styles.dateMon, { color: rm.color }]}>{lang === 'ta' ? MONTHS_TA[mo] : MONTHS_EN[mo]}</Text>
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={[styles.dayTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                        <Text style={[styles.dayTitle, { color: theme.textPrimary }]} numberOfLines={2}>
                           {lang === 'ta' ? d.weekdayTa : d.weekdayEn} · {lang === 'ta' ? d.nakshatraTa : d.nakshatraEn}
                         </Text>
-                        <Text style={[styles.daySub, { color: theme.textMuted }]} numberOfLines={1}>
+                        <Text style={[styles.daySub, { color: theme.textMuted }]} numberOfLines={2}>
                           {lang === 'ta' ? `${d.pakshaTa} ${d.tithiTa}` : `${d.pakshaEn} ${d.tithiEn}`} · {TAMIL_MONTHS[d.tamilMonthIdx]}
                         </Text>
                         <View style={styles.pillLine}>
@@ -346,36 +372,40 @@ export default function MuhurthamScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  container: {},
   hero: { overflow: 'hidden', paddingHorizontal: 16, paddingBottom: 20, gap: 12, borderBottomLeftRadius: 30, borderBottomRightRadius: 30 },
   heroNav: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
-  heroTitle: { flex: 1, color: '#FFF', fontSize: 19, fontWeight: '800', letterSpacing: -0.2 },
-  heroIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  brandLine: { color: '#FFE7AB', fontSize: 10.5, lineHeight: 16, fontWeight: '800', letterSpacing: 0.8, flexShrink: 1 },
+  heroCopy: { gap: 4, paddingVertical: 5 },
+  heroKicker: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, borderRadius: 99, backgroundColor: 'rgba(16,18,36,0.28)', paddingHorizontal: 10, paddingVertical: 4 },
+  heroKickerText: { color: '#FFE7AB', fontSize: 12, fontWeight: '800' },
+  heroTitle: { color: '#FFF', fontSize: 24, lineHeight: 34, fontWeight: '800' },
   heroIntro: { color: 'rgba(255,255,255,0.92)', fontSize: 13.5, lineHeight: 20 },
-  heroMark: { position: 'absolute', right: -20, top: 40 },
   statRow: { flexDirection: 'row', gap: 8 },
+  statRowCompact: { flexWrap: 'wrap' },
   statHead: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  cap: { fontSize: 11.5, fontWeight: '800', letterSpacing: 0.8, paddingHorizontal: 4 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cap: { fontSize: 15, lineHeight: 22, fontWeight: '800', flexShrink: 1 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   reasonChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5, maxWidth: '100%' },
   note: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', borderRadius: 16, padding: 12 },
   noteText: { flex: 1, fontSize: 12, lineHeight: 18 },
-  stat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 18, padding: 12, gap: 2 },
+  stat: { flex: 1, minWidth: 78, backgroundColor: 'rgba(12,14,32,0.26)', borderColor: 'rgba(255,232,175,0.28)', borderWidth: 1, borderRadius: 18, padding: 10, gap: 2 },
   statNum: { color: '#FFF', fontSize: 20, fontWeight: '800' },
   statUnit: { fontSize: 12, fontWeight: '700', color: 'rgba(255,255,255,0.85)' },
   statLabel: { color: 'rgba(255,255,255,0.88)', fontSize: 11.5, fontWeight: '700' },
   body: { padding: 16, gap: 14 },
   actGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   actCell: { width: '48.5%' },
+  actCellCompact: { width: '100%' },
   actChip: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 18, padding: 12, minHeight: 68 },
   actIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  actText: { fontSize: 13, fontWeight: '800' },
-  actSub: { fontSize: 11, fontWeight: '500', marginTop: 1 },
+  actText: { fontSize: 13, lineHeight: 18, fontWeight: '800' },
+  actSub: { fontSize: 11, lineHeight: 15, fontWeight: '500', marginTop: 1 },
   rhythm: { padding: 14, gap: 12 },
   rhythmHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
   rhythmTitle: { fontSize: 15, fontWeight: '800' },
-  legend: { flexDirection: 'row', gap: 10 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   lg: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   lgDot: { width: 8, height: 8, borderRadius: 4 },
   focus: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 12 },

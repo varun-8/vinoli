@@ -1,6 +1,6 @@
 import React from 'react';
 import { CalendarDays, Clock3, Flag, Flower2, Leaf, Moon, MoonStar, Sparkles, Sun, Sunrise, TriangleAlert } from 'lucide-react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 import type { VratamType } from './meta';
 
 export type CalIconName = 'full' | 'new' | 'observance' | 'festival' | 'holiday' | 'month' | 'moon' | 'day' | 'sunrise' | 'caution' | 'time' | 'star';
@@ -32,8 +32,12 @@ export const CalIcon = React.memo(function CalIcon({ name, size = 16, color }: {
   if (name === 'full' || name === 'new') {
     return (
       <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-        <Circle cx={12} cy={12} r={8} stroke={color} strokeWidth={1.8} fill={name === 'full' ? color : 'none'} />
-        {name === 'new' ? <Path d="M8.5 15.5l7-7" stroke={color} strokeWidth={1.8} strokeLinecap="round" /> : null}
+        <Circle cx={12} cy={12} r={8.8} stroke={color} strokeWidth={1.7} fill={name === 'full' ? color : 'none'} />
+        {name === 'full' ? (
+          <Circle cx={9} cy={9.4} r={1.5} fill="#18152B" opacity={0.32} />
+        ) : (
+          <Circle cx={12} cy={12} r={5} fill={color} opacity={0.25} />
+        )}
       </Svg>
     );
   }
