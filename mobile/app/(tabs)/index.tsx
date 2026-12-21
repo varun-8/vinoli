@@ -44,21 +44,23 @@ interface Tile {
   icon: IconType;
   route: string;
   tone: TileKey;
+  subTa: string;
+  subEn: string;
 }
 
 const FEATURED: Tile[] = [
-  { ta: 'ஜாதகம்', en: 'Jathagam', icon: Sparkles, route: '/jathagam-detail', tone: 'blue' },
-  { ta: 'பொருத்தம்', en: 'Porutham', icon: HeartHandshake, route: '/(tabs)/porutham', tone: 'pink' },
+  { ta: 'ஜாதகம்', en: 'Jathagam', subTa: 'கட்டம், தசை, பலம்', subEn: 'Chart, dasha, strengths', icon: Sparkles, route: '/jathagam-detail', tone: 'blue' },
+  { ta: 'பொருத்தம்', en: 'Porutham', subTa: 'திருமணப் பொருத்தம்', subEn: 'Marriage matching', icon: HeartHandshake, route: '/(tabs)/porutham', tone: 'pink' },
 ];
 
 const QUICK: Tile[] = [
-  { ta: 'நாட்காட்டி', en: 'Calendar', icon: CalendarDays, route: '/(tabs)/calendar', tone: 'orange' },
-  { ta: 'முகூர்த்தம்', en: 'Muhurtham', icon: CalendarCheck, route: '/muhurtham', tone: 'purple' },
-  { ta: 'பலகை', en: 'Chart board', icon: Compass, route: '/canvas', tone: 'sky' },
-  { ta: 'குறிப்புகள்', en: 'Notes', icon: NotebookText, route: '/notes', tone: 'red' },
-  { ta: 'திசைகாட்டி', en: 'Compass', icon: Navigation, route: '/compass', tone: 'violet' },
+  { ta: 'நாட்காட்டி', en: 'Calendar', icon: CalendarDays, route: '/(tabs)/calendar', tone: 'orange', subTa: 'தமிழ் நாட்கள்', subEn: 'Tamil days' },
+  { ta: 'முகூர்த்தம்', en: 'Muhurtham', icon: CalendarCheck, route: '/muhurtham', tone: 'purple', subTa: 'நல்ல நேரம்', subEn: 'Auspicious' },
+  { ta: 'பலகை', en: 'Chart board', icon: Compass, route: '/canvas', tone: 'sky', subTa: 'வரைபலகை', subEn: 'Chart board' },
+  { ta: 'குறிப்புகள்', en: 'Notes', icon: NotebookText, route: '/notes', tone: 'red', subTa: 'தசை குறிப்பு', subEn: 'Dasha notes' },
+  { ta: 'திசைகாட்டி', en: 'Compass', icon: Navigation, route: '/compass', tone: 'violet', subTa: 'திசை · வாஸ்து', subEn: 'Direction · Vastu' },
   // Opens the in-app AI astrologer when a key is set, otherwise the copy-prompt builder (see the route override below).
-  { ta: 'AI ஜோதிடர்', en: 'AI reading', icon: WandSparkles, route: '/ai-prompt', tone: 'cyan' },
+  { ta: 'AI ஜோதிடர்', en: 'AI reading', icon: WandSparkles, route: '/ai-prompt', tone: 'cyan', subTa: 'கேள்வி கேளுங்கள்', subEn: 'Ask your chart' },
 ];
 
 export default function HomeScreen() {
@@ -118,6 +120,9 @@ export default function HomeScreen() {
   const nowSt = today ? nowStatus(today.p, nowH, today.prev) : null;
   const now = nowSt ? describeNow(nowSt, lang) : null;
   const nowTone = nowSt?.tone ?? 'neutral';
+  const greeting = nowH < 12
+    ? t('காலை வணக்கம்', 'Good morning')
+    : nowH < 17 ? t('மதிய வணக்கம்', 'Good afternoon') : t('மாலை வணக்கம்', 'Good evening');
 
   // Moon / Lagna for the recent charts (computed once per list)
   // Computed after the first paint so Home appears instantly; skeleton cards fill the gap.
@@ -157,6 +162,7 @@ export default function HomeScreen() {
               </LinearGradient>
             </PressScale>
             <View style={{ flex: 1 }}>
+              <Text style={[styles.greet, { color: theme.textMuted }]}>{greeting}</Text>
               <Text accessibilityRole="header" style={[styles.name, { color: theme.textPrimary }]} numberOfLines={2}>
                 {activeInput.name.split(' ')[0]}
               </Text>
@@ -251,29 +257,34 @@ export default function HomeScreen() {
 
         <DailyShieldCard />
 
-        {/* Featured shortcuts */}
-        <View style={styles.featRow}>
-          {FEATURED.map((f, i) => (
-            <Reveal key={f.en} delay={80 + i * 50} distance={12} duration={320} style={{ flex: 1 }}>
-              <PressScale onPress={f.en === 'Jathagam' ? resumeChart : () => router.push(f.route as Href)} scaleTo={0.97}
-                accessibilityRole="button" accessibilityLabel={t(f.ta, f.en)}
-                accessibilityHint={f.en === 'Jathagam' && lastOpened ? resumeProfile.name : undefined}>
-                <View style={[styles.feat, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-                  <LinearGradient colors={theme.tiles[f.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.featIcon}>
-                    <f.icon size={21} color="#FFF" strokeWidth={2.2} />
-                  </LinearGradient>
-                  <View style={{ gap: 2 }}>
-                    <Text style={[styles.featTitle, { color: theme.textPrimary }]} numberOfLines={2}>
-                      {t(f.ta, f.en)}
-                    </Text>
-                    {f.en === 'Jathagam' && lastOpened ? (
-                      <Text style={[styles.featSub, { color: theme.textMuted }]} numberOfLines={1}>{resumeProfile.name}</Text>
-                    ) : null}
+        {/* Your chart */}
+        <View style={{ gap: 12 }}>
+          <Reveal delay={60}>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.textMuted }]}>{t('உங்கள் ஜாதகம்', 'Your chart')}</Text>
+          </Reveal>
+          <View style={styles.featRow}>
+            {FEATURED.map((f, i) => (
+              <Reveal key={f.en} delay={80 + i * 50} distance={12} duration={320} style={{ flex: 1 }}>
+                <PressScale onPress={f.en === 'Jathagam' ? resumeChart : () => router.push(f.route as Href)} scaleTo={0.97}
+                  accessibilityRole="button" accessibilityLabel={t(f.ta, f.en)}
+                  accessibilityHint={f.en === 'Jathagam' && lastOpened ? resumeProfile.name : undefined}>
+                  <View style={[styles.feat, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+                    <LinearGradient colors={theme.tiles[f.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.featIcon}>
+                      <f.icon size={21} color="#FFF" strokeWidth={2.2} />
+                    </LinearGradient>
+                    <View style={{ gap: 2 }}>
+                      <Text style={[styles.featTitle, { color: theme.textPrimary }]} numberOfLines={2}>
+                        {t(f.ta, f.en)}
+                      </Text>
+                      <Text style={[styles.featSub, { color: theme.textMuted }]} numberOfLines={2}>
+                        {f.en === 'Jathagam' && lastOpened ? resumeProfile.name : t(f.subTa, f.subEn)}
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              </PressScale>
-            </Reveal>
-          ))}
+                </PressScale>
+              </Reveal>
+            ))}
+          </View>
         </View>
 
         {/* Tools */}
@@ -289,9 +300,14 @@ export default function HomeScreen() {
                     <LinearGradient colors={theme.tiles[tile.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.quickIcon}>
                       <tile.icon size={21} color="#FFF" strokeWidth={2.2} />
                     </LinearGradient>
-                    <Text style={[styles.quickLabel, { color: theme.textPrimary }]} numberOfLines={2}>
-                      {t(tile.ta, tile.en)}
-                    </Text>
+                    <View style={styles.quickCopy}>
+                      <Text style={[styles.quickLabel, { color: theme.textPrimary }]} numberOfLines={2}>
+                        {t(tile.ta, tile.en)}
+                      </Text>
+                      <Text style={[styles.quickSub, { color: theme.textMuted }]} numberOfLines={2}>
+                        {t(tile.subTa, tile.subEn)}
+                      </Text>
+                    </View>
                   </View>
                 </PressScale>
               </Reveal>
@@ -385,9 +401,6 @@ function ProfileCard({
               </Text>
             </View>
           </View>
-          <View style={[styles.pGo, { backgroundColor: theme.accentBlueSoft }]} pointerEvents="none">
-            <ChevronRight size={14} color={theme.accentBlue} strokeWidth={2.6} />
-          </View>
         </View>
 
         <View style={styles.pTiles}>
@@ -405,6 +418,15 @@ function ProfileCard({
           </View>
         </View>
 
+        <View style={styles.pFoot}>
+          <MapPin size={13} color={theme.textMuted} />
+          <Text style={[styles.pPlaceText, { color: theme.textMuted }]} numberOfLines={1}>
+            {p.place.split(',')[0]}
+          </Text>
+          <View style={[styles.pGo, { backgroundColor: theme.accentBlueSoft }]}>
+            <ChevronRight size={14} color={theme.accentBlue} strokeWidth={2.6} />
+          </View>
+        </View>
       </View>
     </PressScale>
   );
@@ -417,6 +439,7 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   meAvatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   meInitial: { color: '#FFF', fontSize: 20, fontWeight: '800' },
+  greet: { fontSize: 12.5, fontWeight: '600' },
   name: { fontSize: 26, lineHeight: 34, fontWeight: '800', letterSpacing: -0.5 },
   locChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 12, minHeight: 36, marginTop: 12, maxWidth: '100%' },
   locLine: { fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
@@ -441,20 +464,22 @@ const styles = StyleSheet.create({
   todayKey: { color: 'rgba(255,255,255,0.75)', fontSize: 11, fontWeight: '700' },
   todayVal: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
   featRow: { flexDirection: 'row', gap: 12 },
-  feat: { borderRadius: 24, padding: 16, minHeight: 124, gap: 10, borderWidth: StyleSheet.hairlineWidth },
+  feat: { borderRadius: 24, padding: 16, minHeight: 124, gap: 10, justifyContent: 'space-between', borderWidth: StyleSheet.hairlineWidth },
   featIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   featTitle: { fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
   featSub: { fontSize: 12, fontWeight: '600' },
   quick: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 6, gap: 10 },
   quickIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  quickCopy: { alignSelf: 'stretch', alignItems: 'center', gap: 1 },
+  quickSub: { fontSize: 11, fontWeight: '600', textAlign: 'center' },
   quickLabel: { fontSize: 13, fontWeight: '800', textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
   sectionTitle: { fontSize: 13, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' },
-  pNew: { width: 132, minHeight: 128, borderRadius: 24, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  pNew: { width: 132, minHeight: 148, borderRadius: 24, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 10 },
   pNewIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   pNewTxt: { fontSize: 13, fontWeight: '800' },
-  pSkeleton: { width: 232, height: 128, borderRadius: 24 },
+  pSkeleton: { width: 232, height: 148, borderRadius: 24 },
   pCard: { width: 232, borderRadius: 24, padding: 14, gap: 14 },
   pTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   pAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
@@ -467,6 +492,8 @@ const styles = StyleSheet.create({
   pTile: { flex: 1, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 11, gap: 2 },
   pKey: { fontSize: 10, fontWeight: '800', letterSpacing: 0.7 },
   pVal: { fontSize: 14.5, fontWeight: '800' },
+  pFoot: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pPlaceText: { fontSize: 12, fontWeight: '600', flex: 1 },
   pGo: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   viewAll: { fontSize: 13, fontWeight: '700' },
 });
