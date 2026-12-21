@@ -11,6 +11,7 @@ import { Card, Reveal, TabStrip } from '../src/components/ui';
 import { PlanetsTab } from '../src/components/chart/PlanetsTab';
 import { DashaTab } from '../src/components/chart/DashaTab';
 import { StrengthsTab } from '../src/components/chart/StrengthsTab';
+import { BirthReadingSummary } from '../src/components/jathagam/BirthReadingSummary';
 import { MobileVedicChart } from '../src/components/MobileVedicChart';
 import { GlowPulse } from '../src/components/chart/GlowPulse';
 import { SwipeDeck, SwipeDeckHandle } from '../src/components/SwipeDeck';
@@ -25,8 +26,11 @@ export default function JathagamDetail() {
   const router = useRouter();
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
   const params = useLocalSearchParams<{ tab?: string }>();
-  const [tab, setTab] = useState<Tab>((['overview', 'planets', 'dasha', 'strengths', 'charts'] as string[]).includes(params.tab ?? '') ? (params.tab as Tab) : 'charts');
+  const [tab, setTab] = useState<Tab>((['overview', 'planets', 'dasha', 'strengths', 'charts'] as string[]).includes(params.tab ?? '') ? (params.tab as Tab) : 'overview');
   const [varga, setVarga] = useState('D1');
+  const [readingDetailsFor, setReadingDetailsFor] = useState<string | null>(null);
+  const readingKey = `${activeInput.id}:${chart.utcIso}:${chart.input.ayanamsa}`;
+  const showReadingDetails = readingDetailsFor === readingKey;
   const [nowMs] = useState(() => Date.now());
 
   const rel = RELATION_LABELS[activeInput.relation] || RELATION_LABELS.other;
@@ -69,7 +73,7 @@ export default function JathagamDetail() {
   ];
   const birthRows: { icon: IconType; color: string; label: string; value: string; sub?: string }[] = [
     { icon: CalendarDays, color: theme.accentBlue, label: t('பிறந்த தேதி', 'Date of birth'), value: activeInput.date },
-    { icon: Clock, color: theme.gold, label: t('பிறந்த நேரம்', 'Time of birth'), value: activeInput.time },
+    { icon: Clock, color: theme.gold, label: t('பிறந்த நேரம்', 'Time of birth'), value: activeInput.unknownTime ? t('தெரியவில்லை', 'Unknown') : activeInput.time },
     {
       icon: MapPin,
       color: theme.rose,
@@ -114,8 +118,8 @@ export default function JathagamDetail() {
           value={tab}
           onChange={setTab}
           tabs={[
-            { id: 'charts', label: t('கட்டங்கள்', 'Kattangal'), icon: Grid },
             { id: 'overview', label: t('கண்ணோட்டம்', 'Overview'), icon: LayoutDashboard },
+            { id: 'charts', label: t('கட்டங்கள்', 'Kattangal'), icon: Grid },
             { id: 'planets', label: t('கிரகங்கள்', 'Planets'), icon: Orbit },
             { id: 'dasha', label: t('தசை', 'Dasha'), icon: Hourglass },
             { id: 'strengths', label: t('பலங்கள்', 'Strengths'), icon: TrendingUp },
@@ -189,116 +193,125 @@ export default function JathagamDetail() {
 
         {tab === 'overview' ? (
           <Reveal key="overview" distance={10} style={{ gap: 18 }}>
-            <Card style={styles.heroCard}>
-              <Text style={[styles.heroName, { color: theme.textPrimary }]} numberOfLines={1}>
-                {activeInput.name}
-              </Text>
-              <Text style={[styles.heroRel, { color: theme.textMuted }]} numberOfLines={1}>
-                {L(rel.ta, rel.en)} · {activeInput.date} · {activeInput.time}
-              </Text>
-              <View style={[styles.big3, { borderTopColor: theme.border }]}>
-                {big3.map((b3, i) => (
-                  <View key={b3.label} style={[styles.big3Cell, i > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.border }]}>
-                    <Text style={[styles.big3Label, { color: theme.textMuted }]}>{b3.label}</Text>
-                    <Text style={[styles.big3Value, { color: theme.accentBlue }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                      {b3.value}
-                    </Text>
+            <BirthReadingSummary
+              chart={chart}
+              expanded={showReadingDetails}
+              onToggle={() => setReadingDetailsFor(showReadingDetails ? null : readingKey)}
+            />
+            {showReadingDetails ? (
+              <View style={{ gap: 18 }}>
+                <Card style={styles.heroCard}>
+                  <Text style={[styles.heroName, { color: theme.textPrimary }]} numberOfLines={1}>
+                    {activeInput.name}
+                  </Text>
+                  <Text style={[styles.heroRel, { color: theme.textMuted }]} numberOfLines={1}>
+                    {L(rel.ta, rel.en)} · {activeInput.date} · {activeInput.unknownTime ? t('நேரம் தெரியாது', 'Time unknown') : activeInput.time}
+                  </Text>
+                  <View style={[styles.big3, { borderTopColor: theme.border }]}>
+                    {big3.map((b3, i) => (
+                      <View key={b3.label} style={[styles.big3Cell, i > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.border }]}>
+                        <Text style={[styles.big3Label, { color: theme.textMuted }]}>{b3.label}</Text>
+                        <Text style={[styles.big3Value, { color: theme.accentBlue }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                          {b3.value}
+                        </Text>
+                      </View>
+                    ))}
                   </View>
-                ))}
-              </View>
-            </Card>
+                </Card>
 
-            <View style={{ gap: 8 }}>
-              <Text style={[styles.label, { color: theme.textMuted }]}>{t('சுருக்கம்', 'AT A GLANCE')}</Text>
-              <Card style={{ overflow: 'hidden' }}>
-                {highlights.map((h, i) => (
-                  <View key={h.label} style={[styles.kvRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{h.label}</Text>
-                      <Text style={[styles.hlSub, { color: theme.textMuted }]}>{h.sub}</Text>
+                <View style={{ gap: 8 }}>
+                  <Text style={[styles.label, { color: theme.textMuted }]}>{t('சுருக்கம்', 'AT A GLANCE')}</Text>
+                  <Card style={{ overflow: 'hidden' }}>
+                    {highlights.map((h, i) => (
+                      <View key={h.label} style={[styles.kvRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{h.label}</Text>
+                          <Text style={[styles.hlSub, { color: theme.textMuted }]}>{h.sub}</Text>
+                        </View>
+                        <Text style={[styles.hlValue, { color: h.color }]} numberOfLines={1}>
+                          {h.value}
+                        </Text>
+                      </View>
+                    ))}
+                  </Card>
+                </View>
+
+                <View style={{ gap: 8 }}>
+                  <Text style={[styles.label, { color: theme.textMuted }]}>{t('நடப்பு தசை', 'CURRENT DASHA')}</Text>
+                  <Card style={styles.dashaCard}>
+                    <View style={styles.dashaTop}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{t('மகா தசை', 'Mahadasha')}</Text>
+                        <Text style={[styles.dashaLord, { color: theme.textPrimary }]}>{L(dm.lordTa, dm.lordEn)}</Text>
+                      </View>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{t('புக்தி', 'Bhukti')}</Text>
+                        <Text style={[styles.dashaLord, { color: theme.accentBlue, fontSize: 17 }]}>{L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn)}</Text>
+                      </View>
                     </View>
-                    <Text style={[styles.hlValue, { color: h.color }]} numberOfLines={1}>
-                      {h.value}
+                    <View style={[styles.track, { backgroundColor: theme.bgSubtle }]}>
+                      <View style={[styles.fill, { width: `${Math.round(dashaProgress * 100)}%`, backgroundColor: theme.green }]} />
+                    </View>
+                    <View style={styles.dashaDates}>
+                      <Text style={[styles.coords, { color: theme.textMuted }]}>{monthYear(dm.startIso)}</Text>
+                      <Text style={[styles.coords, { color: theme.textPrimary, fontWeight: '800' }]}>{Math.round(dashaProgress * 100)}%</Text>
+                      <Text style={[styles.coords, { color: theme.textMuted }]}>{monthYear(dm.endIso)}</Text>
+                    </View>
+                    <Text style={[styles.coords, { color: theme.textMuted }]}>
+                      {t('புக்தி', 'Bhukti')} {L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn)} {t('வரை', 'until')} {monthYear(chart.dasha.currentBhukti.endIso)}
+                      {'  ·  '}
+                      {t('அந்தரம்', 'Antaram')} {L(chart.dasha.currentAntaram.lordTa, chart.dasha.currentAntaram.lordEn)} {t('வரை', 'until')} {monthYear(chart.dasha.currentAntaram.endIso)}
                     </Text>
-                  </View>
-                ))}
-              </Card>
-            </View>
+                  </Card>
+                </View>
 
-            <View style={{ gap: 8 }}>
-              <Text style={[styles.label, { color: theme.textMuted }]}>{t('நடப்பு தசை', 'CURRENT DASHA')}</Text>
-              <Card style={styles.dashaCard}>
-                <View style={styles.dashaTop}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{t('மகா தசை', 'Mahadasha')}</Text>
-                    <Text style={[styles.dashaLord, { color: theme.textPrimary }]}>{L(dm.lordTa, dm.lordEn)}</Text>
-                  </View>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={[styles.detailLabel, { color: theme.textMuted }]}>{t('புக்தி', 'Bhukti')}</Text>
-                    <Text style={[styles.dashaLord, { color: theme.accentBlue, fontSize: 17 }]}>{L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn)}</Text>
-                  </View>
-                </View>
-                <View style={[styles.track, { backgroundColor: theme.bgSubtle }]}>
-                  <View style={[styles.fill, { width: `${Math.round(dashaProgress * 100)}%`, backgroundColor: theme.green }]} />
-                </View>
-                <View style={styles.dashaDates}>
-                  <Text style={[styles.coords, { color: theme.textMuted }]}>{monthYear(dm.startIso)}</Text>
-                  <Text style={[styles.coords, { color: theme.textPrimary, fontWeight: '800' }]}>{Math.round(dashaProgress * 100)}%</Text>
-                  <Text style={[styles.coords, { color: theme.textMuted }]}>{monthYear(dm.endIso)}</Text>
-                </View>
-                <Text style={[styles.coords, { color: theme.textMuted }]}>
-                  {t('புக்தி', 'Bhukti')} {L(chart.dasha.currentBhukti.lordTa, chart.dasha.currentBhukti.lordEn)} {t('வரை', 'until')} {monthYear(chart.dasha.currentBhukti.endIso)}
-                  {'  ·  '}
-                  {t('அந்தரம்', 'Antaram')} {L(chart.dasha.currentAntaram.lordTa, chart.dasha.currentAntaram.lordEn)} {t('வரை', 'until')} {monthYear(chart.dasha.currentAntaram.endIso)}
-                </Text>
-              </Card>
-            </View>
-
-            {presentYogas.length ? (
-              <View style={{ gap: 8 }}>
-                <Text style={[styles.label, { color: theme.textMuted }]}>
-                  {t('யோகங்கள் & தோஷங்கள்', 'YOGAS & DOSHAS')}
-                  {cautionCount ? `  ·  ${t(`${cautionCount} கவனம்`, `${cautionCount} to watch`)}` : ''}
-                </Text>
-                <Card style={{ overflow: 'hidden' }}>
-                  {presentYogas.map((y, i) => {
-                    const bad = isBad(y);
-                    const tone = bad ? theme.rose : theme.green;
-                    return (
-                      <View key={y.id} style={[styles.yogaRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
-                        <View style={[styles.yogaBar, { backgroundColor: tone }]} />
-                        <View style={{ flex: 1, gap: 3 }}>
-                          <View style={styles.yogaHead}>
-                            <Text style={[styles.yogaName, { color: theme.textPrimary }]} numberOfLines={1}>
-                              {L(y.nameTa, y.nameEn)}
-                            </Text>
-                            <Text style={{ color: tone, fontSize: 12, fontWeight: '800' }}>{bad ? t('கவனம்', 'Watch') : t('நன்மை', 'Boon')}</Text>
+                {presentYogas.length ? (
+                  <View style={{ gap: 8 }}>
+                    <Text style={[styles.label, { color: theme.textMuted }]}>
+                      {t('யோகங்கள் & தோஷங்கள்', 'YOGAS & DOSHAS')}
+                      {cautionCount ? `  ·  ${t(`${cautionCount} கவனம்`, `${cautionCount} to watch`)}` : ''}
+                    </Text>
+                    <Card style={{ overflow: 'hidden' }}>
+                      {presentYogas.map((y, i) => {
+                        const bad = isBad(y);
+                        const tone = bad ? theme.rose : theme.green;
+                        return (
+                          <View key={y.id} style={[styles.yogaRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
+                            <View style={[styles.yogaBar, { backgroundColor: tone }]} />
+                            <View style={{ flex: 1, gap: 3 }}>
+                              <View style={styles.yogaHead}>
+                                <Text style={[styles.yogaName, { color: theme.textPrimary }]} numberOfLines={1}>
+                                  {L(y.nameTa, y.nameEn)}
+                                </Text>
+                                <Text style={{ color: tone, fontSize: 12, fontWeight: '800' }}>{bad ? t('கவனம்', 'Watch') : t('நன்மை', 'Boon')}</Text>
+                              </View>
+                              <Text style={[styles.yogaDesc, { color: theme.textMuted }]}>{L(y.descriptionTa, y.descriptionEn)}</Text>
+                            </View>
                           </View>
-                          <Text style={[styles.yogaDesc, { color: theme.textMuted }]}>{L(y.descriptionTa, y.descriptionEn)}</Text>
+                        );
+                      })}
+                    </Card>
+                  </View>
+                ) : null}
+
+                <View style={{ gap: 8 }}>
+                  <Text style={[styles.label, { color: theme.textMuted }]}>{t('பிறப்பு விவரங்கள்', 'BIRTH DETAILS')}</Text>
+                  <Card style={{ overflow: 'hidden' }}>
+                    {birthRows.map((r, i) => (
+                      <View key={r.label} style={[styles.kvRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
+                        <Text style={[styles.detailLabel, { color: theme.textMuted, width: 92 }]}>{r.label}</Text>
+                        <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                          <Text style={[styles.detailValue, { color: theme.textPrimary, marginTop: 0, textAlign: 'right' }]} numberOfLines={2}>
+                            {r.value}
+                          </Text>
+                          {r.sub ? <Text style={[styles.coords, { color: theme.textMuted, textAlign: 'right' }]}>{r.sub}</Text> : null}
                         </View>
                       </View>
-                    );
-                  })}
-                </Card>
+                    ))}
+                  </Card>
+                </View>
               </View>
             ) : null}
-
-            <View style={{ gap: 8 }}>
-              <Text style={[styles.label, { color: theme.textMuted }]}>{t('பிறப்பு விவரங்கள்', 'BIRTH DETAILS')}</Text>
-              <Card style={{ overflow: 'hidden' }}>
-                {birthRows.map((r, i) => (
-                  <View key={r.label} style={[styles.kvRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
-                    <Text style={[styles.detailLabel, { color: theme.textMuted, width: 92 }]}>{r.label}</Text>
-                    <View style={{ flex: 1, alignItems: 'flex-end' }}>
-                      <Text style={[styles.detailValue, { color: theme.textPrimary, marginTop: 0, textAlign: 'right' }]} numberOfLines={2}>
-                        {r.value}
-                      </Text>
-                      {r.sub ? <Text style={[styles.coords, { color: theme.textMuted, textAlign: 'right' }]}>{r.sub}</Text> : null}
-                    </View>
-                  </View>
-                ))}
-              </Card>
-            </View>
           </Reveal>
         ) : null}
         {tab === 'planets' ? (

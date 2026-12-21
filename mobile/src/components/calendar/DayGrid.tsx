@@ -4,7 +4,8 @@ import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
 import type { Holiday } from '../../services/holidays';
 import { MonthCell, VRATAM_META, VratamType, WEEKDAYS_EN, WEEKDAYS_TA } from './meta';
-import { CalIcon, CalIconName, VRATAM_ICON } from './CalIcon';
+import { CalIcon, CalIconName } from './CalIcon';
+import { chooseDayMarker } from './dayMarkerSelection';
 
 interface Props {
   cells: (MonthCell | null)[];
@@ -20,6 +21,7 @@ export const DayGrid = React.memo(function DayGrid({ cells, todayStr, selectedDa
   const legend: [CalIconName, string, string, string][] = [
     ['festival', theme.gold, 'விழா', 'Festival'],
     ['holiday', theme.accentBlue, 'விடுமுறை', 'Holiday'],
+    ['caution', theme.rose, 'சந்திராஷ்டமம்', 'Chandrashtamam'],
     ['observance', theme.textMuted, 'விரதம்', 'Observance'],
   ];
   return (
@@ -37,8 +39,12 @@ export const DayGrid = React.memo(function DayGrid({ cells, todayStr, selectedDa
           const hol = holidayMap[cell.dateStr] ?? [];
           const isPublic = hol.some((h) => h.kind === 'public');
           const vratam = cell.vratamType as VratamType | undefined;
-          const icon: CalIconName | null = isPublic ? 'holiday' : cell.festival || hol.length ? 'festival' : vratam ? VRATAM_ICON[vratam] : null;
-          const tone = isToday ? '#FFF' : isPublic ? theme.accentBlue : cell.festival || hol.length ? theme.gold : theme.textMuted;
+          // One visible marker; the day sheet and accessibility label still describe every event.
+          const markerKind = chooseDayMarker({
+            holiday: isPublic, festival: Boolean(cell.festival || hol.length),
+            personalAlert: Boolean(cell.chandraAlert), observance: Boolean(vratam),
+          });
+          const marker = legend.find(([kind]) => kind === markerKind);
           const note = [
             isToday ? t('இன்று', 'Today') : '',
             (cell.festivalNames ?? []).map((f) => t(f.ta, f.en)).join(', '),
@@ -54,6 +60,7 @@ export const DayGrid = React.memo(function DayGrid({ cells, todayStr, selectedDa
               accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}
               accessibilityLabel={cell.dateStr + (note ? ', ' + note : '')}
+              accessibilityHint={t('நாள் விவரங்களைத் திறக்கும்', 'Opens day details')}
             >
               {({ pressed }) => (
                 <View style={[styles.tile, {
@@ -63,9 +70,8 @@ export const DayGrid = React.memo(function DayGrid({ cells, todayStr, selectedDa
                   <Text style={[styles.num, { color: isToday ? '#FFF' : idx % 7 === 0 || isPublic ? theme.rose : theme.textPrimary }]}>{cell.day}</Text>
                   <View style={styles.secondary}>
                     {cell.tamilDay > 0 ? <Text style={[styles.tamil, { color: isToday ? '#FFF' : cell.tamilDay === 1 ? theme.accentBlue : theme.textMuted }]}>{cell.tamilDay}</Text> : null}
-                    {icon && <CalIcon name={icon} size={11} color={tone} />}
+                    {marker && <CalIcon name={marker[0]} size={11} color={isToday ? '#FFF' : marker[1]} />}
                   </View>
-                  {cell.chandraAlert && <View style={[styles.dot, { backgroundColor: isToday ? '#FFF' : theme.rose }]} />}
                 </View>
               )}
             </Pressable>
@@ -79,10 +85,6 @@ export const DayGrid = React.memo(function DayGrid({ cells, todayStr, selectedDa
             <Text style={[styles.legendText, { color: theme.textMuted }]}>{t(ta, en)}</Text>
           </View>
         ))}
-        <View style={styles.legendItem}>
-          <View style={[styles.keyDot, { backgroundColor: theme.rose }]} />
-          <Text style={[styles.legendText, { color: theme.textMuted }]}>{t('சந்திராஷ்டமம்', 'Chandrashtamam')}</Text>
-        </View>
       </View>
     </View>
   );
@@ -98,8 +100,6 @@ const styles = StyleSheet.create({
   num: { fontSize: 16, fontWeight: '800', lineHeight: 19 },
   secondary: { minHeight: 13, flexDirection: 'row', alignItems: 'center', gap: 2 },
   tamil: { fontSize: 10, fontWeight: '700', lineHeight: 13 },
-  dot: { position: 'absolute', top: 5, right: 5, width: 4, height: 4, borderRadius: 2 },
-  keyDot: { width: 5, height: 5, borderRadius: 3 },
   legend: { marginTop: 6, paddingTop: 8, paddingBottom: 3, paddingHorizontal: 3, flexDirection: 'row', flexWrap: 'wrap', columnGap: 11, rowGap: 5, borderTopWidth: StyleSheet.hairlineWidth },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendText: { fontSize: 10.5, fontWeight: '600', lineHeight: 15 },

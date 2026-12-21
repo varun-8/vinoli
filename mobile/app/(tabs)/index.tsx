@@ -1,3 +1,4 @@
+import { recentChart } from '../../src/services/recentChartNavigation';
 import { addDaysStr } from '../../src/vedic/ephemeris';
 import { PAGE_MAX_WIDTH, pageStyles } from '../../src/components/pageStyles';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -45,11 +46,6 @@ interface Tile {
   subEn?: string;
 }
 
-const FEATURED: (Tile & { subTa: string; subEn: string })[] = [
-  { ta: 'ஜாதகம்', en: 'Jathagam', subTa: 'கட்டம், தசை, பலம்', subEn: 'Chart, dasha, strengths', icon: ChartNoAxesCombined, route: '/jathagam-detail' },
-  { ta: 'பொருத்தம்', en: 'Porutham', subTa: 'திருமணப் பொருத்தம்', subEn: 'Marriage matching', icon: HeartHandshake, route: '/(tabs)/porutham' },
-];
-
 const QUICK: Tile[] = [
   { ta: 'நாட்காட்டி', en: 'Calendar', icon: CalendarDays, route: '/(tabs)/calendar', subTa: 'தமிழ் நாட்கள்', subEn: 'Tamil days' },
   { ta: 'முகூர்த்தம்', en: 'Muhurtham', icon: CalendarCheck, route: '/muhurtham', subTa: 'நல்ல நேரம்', subEn: 'Auspicious' },
@@ -61,9 +57,16 @@ const QUICK: Tile[] = [
 ];
 
 export default function HomeScreen() {
-  const { lang, theme, t, location, openLocationPicker, activeInput, savedProfiles, selectProfile, ayanamsa } = useVinnoli();
+  const { lang, theme, t, location, openLocationPicker, activeInput, savedProfiles, lastOpenedChartId, selectProfile, ayanamsa } = useVinnoli();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const lastOpened = recentChart(savedProfiles, lastOpenedChartId);
+  const resumeProfile = lastOpened ?? activeInput;
+  const resumeChart = () => {
+    if (resumeProfile.id !== activeInput.id) selectProfile(resumeProfile);
+    router.push('/jathagam-detail' as Href);
+  };
+
   const { width, fontScale } = useWindowDimensions();
 
   const pad = width < 380 ? 14 : 18;
@@ -245,35 +248,34 @@ export default function HomeScreen() {
           </Reveal>
         ) : null}
 
-        <DailyShieldCard />
-
-        {/* Your chart */}
-        <View style={{ gap: 12 }}>
-          <Reveal delay={60}>
-            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.textMuted }]}>{t('உங்கள் ஜாதகம்', 'Your chart')}</Text>
-          </Reveal>
-          <View style={styles.featRow}>
-            {FEATURED.map((f) => (
-              <View key={f.en} style={{ flex: 1, minWidth: 0 }}>
-                <PressScale onPress={() => router.push(f.route as Href)} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={t(f.ta, f.en)}>
-                  <View style={[styles.feat, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-                    <View style={[styles.featIcon, { backgroundColor: theme.accentBlueSoft }]}>
-                      <f.icon size={21} color={theme.accentBlue} strokeWidth={1.9} />
-                    </View>
-                    <View style={{ gap: 2 }}>
-                      <Text style={[styles.featTitle, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-                        {t(f.ta, f.en)}
-                      </Text>
-                      <Text style={[styles.featSub, { color: theme.textMuted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-                        {t(f.subTa, f.subEn)}
-                      </Text>
-                    </View>
-                  </View>
-                </PressScale>
+        <View style={{ gap: 10 }}>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.textMuted }]}>
+            {t('உங்கள் ஜாதகம்', 'Your chart')}
+          </Text>
+          <PressScale onPress={resumeChart} scaleTo={0.985} accessibilityRole="button"
+            accessibilityLabel={t(`${resumeProfile.name} ஜாதகத்தைத் திற`, `Open ${resumeProfile.name}'s chart`)}>
+            <View style={[styles.resumeCard, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+              <View style={[styles.resumeIcon, { backgroundColor: theme.accentBlueSoft }]}>
+                <ChartNoAxesCombined size={21} strokeWidth={1.9} color={theme.accentBlue} />
               </View>
-            ))}
-          </View>
+              <View style={styles.resumeText}>
+                <Text style={[styles.resumeCaption, { color: theme.textMuted }]}>
+                  {lastOpened ? t('கடைசியா பார்த்த ஜாதகம்', 'Last opened chart') : t('ஜாதகத்தைத் திற', 'Open chart')}
+                </Text>
+                <Text style={[styles.resumeName, { color: theme.textPrimary }]} numberOfLines={2}>{resumeProfile.name}</Text>
+              </View>
+              <ChevronRight size={20} color={theme.accentBlue} />
+            </View>
+          </PressScale>
+          <Pressable onPress={() => router.push('/(tabs)/porutham' as Href)} accessibilityRole="button"
+            style={[styles.matchLink, { borderColor: theme.border }]}>
+            <HeartHandshake size={18} strokeWidth={1.8} color={theme.accentBlue} />
+            <Text style={[styles.matchLabel, { color: theme.textPrimary }]}>{t('திருமணப் பொருத்தம்', 'Marriage matching')}</Text>
+            <ChevronRight size={17} color={theme.textMuted} />
+          </Pressable>
         </View>
+
+        <DailyShieldCard />
 
         {/* Tools */}
         <View style={{ gap: 12 }}>
@@ -445,11 +447,13 @@ const styles = StyleSheet.create({
   todayKey: { fontSize: 11, fontWeight: '700' },
   todayVal: { fontSize: 13, lineHeight: 17, fontWeight: '800' },
   todayLink: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, minHeight: 44, marginVertical: -5 },
-  featRow: { flexDirection: 'row', gap: 12 },
-  feat: { borderRadius: 24, padding: 16, minHeight: 124, justifyContent: 'space-between', borderWidth: StyleSheet.hairlineWidth },
-  featIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  featTitle: { fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
-  featSub: { fontSize: 12, fontWeight: '600' },
+  resumeCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 72, borderRadius: 19, borderWidth: 1 },
+  resumeIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 13 },
+  resumeText: { flex: 1, minWidth: 0, gap: 3 },
+  resumeCaption: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  resumeName: { fontSize: 18, lineHeight: 23, fontWeight: '800' },
+  matchLink: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  matchLabel: { flex: 1, minWidth: 0, fontSize: 14, fontWeight: '700' },
   quick: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 6, gap: 10 },
   quickIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   quickLabel: { fontSize: 13, fontWeight: '800', textAlign: 'center' },

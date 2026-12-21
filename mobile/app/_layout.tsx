@@ -8,13 +8,14 @@ import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { LocationConfirm } from '../src/components/LocationConfirm';
 import { AppProvider, useVinnoli } from '../src/context/AppContext';
 import { ensureResourcesInstalled, subscribeFontsReady } from '../src/services/resources';
+import { isChartScreen } from '../src/services/recentChartNavigation';
 import { useWebTypefaces } from '../src/services/useWebTypefaces';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
   useWebTypefaces();
-  const { ready, onboarded, theme, initError, retryInit } = useVinnoli();
+  const { ready, onboarded, theme, initError, retryInit, activeInput, markChartOpened } = useVinnoli();
   const router = useRouter();
   const segments = useSegments();
 
@@ -30,6 +31,11 @@ function RootNavigator() {
       router.replace('/onboarding');
     }
   }, [ready, initError, onboarded, segments, router]);
+
+  const chartScreen = isChartScreen(segments);
+  useEffect(() => {
+    if (ready && onboarded && !initError && chartScreen) markChartOpened(activeInput.id);
+  }, [ready, onboarded, initError, chartScreen, activeInput.id, markChartOpened]);
 
   if (!ready || initError) {
     return <AppLoadingScreen error={initError} onRetry={retryInit} />;

@@ -1,5 +1,5 @@
 import { setSkyDark } from '../components/jathagam/SkyCardBackground';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BirthInput, castBirthChart, FullChartResult } from '../vedic/chart';
@@ -174,6 +174,8 @@ interface AppContextValue {
   updateProfile: (id: string, input: BirthInput, relation: FamilyRelation) => void;
   skipOnboarding: () => void;
   savedProfiles: SavedProfile[];
+  lastOpenedChartId: string | null;
+  markChartOpened: (id: string) => void;
   /** Current location used for panchangam / calendar / muhurtham (not the birth place). */
   location: AppLocation;
   setLocation: (l: AppLocation) => void;
@@ -213,12 +215,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [savedProfiles, setSavedProfiles] = useState<SavedProfile[]>([DEFAULT_BIRTH_INPUT]);
+  const [lastOpenedChartId, setLastOpenedChartId] = useState<string | null>(null);
+  const lastOpenedRef = useRef<string | null>(null);
+  const markChartOpened = useCallback((id: string) => {
+    if (id === 'sample-aditya' || lastOpenedRef.current === id) return;
+    lastOpenedRef.current = id;
+    setLastOpenedChartId(id);
+    void AsyncStorage.setItem('vinnoli_last_opened_chart', id).catch(() => {});
+  }, []);
+
   const [initError, setInitError] = useState<string | null>(null);
 
   const hydrate = useCallback(async () => {
     setInitError(null);
     try {
-      // One native round-trip instead of eight sequential reads: faster cold start.
+      // One native round-trip instead of sequential reads: faster cold start.
       const rows = await AsyncStorage.multiGet([
         'vinnoli_onboarded',
         'vinnoli_view_mode',
@@ -228,8 +239,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         'vinnoli_active_profile',
         'vinnoli_location',
         'vinnoli_profiles',
+        'vinnoli_last_opened_chart',
       ]);
       const v = Object.fromEntries(rows) as Record<string, string | null>;
+      lastOpenedRef.current = v.vinnoli_last_opened_chart ?? null;
+      setLastOpenedChartId(lastOpenedRef.current);
       if (v.vinnoli_onboarded === '1') setOnboarded(true);
       const vm = v.vinnoli_view_mode;
       if (vm === 'user' || vm === 'astrologer') setViewModeState(vm);
@@ -423,6 +437,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateProfile,
         skipOnboarding,
         savedProfiles,
+        lastOpenedChartId,
+        markChartOpened,
         location,
         setLocation,
         locationConfirmed,
@@ -436,7 +452,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ready, onboarded, viewMode, lang, dark, ayanamsa, theme, t, activeInput, getChart, savedProfiles, location, locationConfirmed, locationPickerOpen, initError, hydrate]
+    [ready, onboarded, viewMode, lang, dark, ayanamsa, theme, t, activeInput, getChart, savedProfiles, lastOpenedChartId, markChartOpened, location, locationConfirmed, locationPickerOpen, initError, hydrate]
   );
 
   const appearance = useMemo(() => ({ theme, dark, t, reduceMotion }), [theme, dark, t, reduceMotion]);
