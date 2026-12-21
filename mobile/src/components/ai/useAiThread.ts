@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { formatProviderReading, READING_RESPONSE_RULES, topicResponseRules, type ReadingTopic } from './readingResponse';
+import { parseReadingResponse, READING_RESPONSE_RULES, renderReadingResponse } from './readingResponse';
 import { askAi, AiConfig, ChatTurn, isAiReady } from '../../services/aiConfig';
 
 export interface ThreadMsg extends ChatTurn {
@@ -24,7 +24,6 @@ export function useAiThread(config: AiConfig, sample: (title: string) => string,
   const system = useRef('');
   const title = useRef('');
   const allowTiming = useRef(true);
-  const readingTopics = useRef<readonly ReadingTopic[]>([]);
   const abort = useRef<AbortController | null>(null);
   const sampleRef = useRef(sample);
   sampleRef.current = sample;
@@ -46,25 +45,20 @@ export function useAiThread(config: AiConfig, sample: (title: string) => string,
       let answer: string;
       if (!isAiReady(cfg.current) && cfg.current.testMode) {
         await new Promise((r) => setTimeout(r, 1100));
-        answer = readingTopics.current.length > 1
-          ? [language.current === 'ta' ? 'வடிவத்தைக் காட்டும் மாதிரி மட்டும். எந்த AI சேவைக்கும் தகவல் அனுப்பப்படவில்லை.' : 'Layout sample only. Nothing was sent to an AI service.',
-            ...readingTopics.current.map((topic) => '## ' + topic.label)].join('\n\n')
-          : sampleRef.current(title.current);
+        answer = sampleRef.current(title.current);
       } else {
         const turns = history.map(({ role, content }) => ({ role, content }));
         const context = system.current;
         const includeTiming = allowTiming.current;
-        const selectedTopics = readingTopics.current;
-        const maxOutput = selectedTopics.length ? Math.min(8192, 2048 + (selectedTopics.length - 1) * 1000) : undefined;
-        const raw = await askAi(cfg.current, context, turns, ctl.signal, maxOutput);
+        const raw = await askAi(cfg.current, context, turns, ctl.signal);
         try {
-          answer = formatProviderReading(raw, language.current, includeTiming, selectedTopics);
+          answer = renderReadingResponse(parseReadingResponse(raw), language.current, includeTiming);
         } catch {
           // Do not display or send back malformed output; request a clean regeneration once.
           if (ctl.signal.aborted) return;
-          const retry = await askAi(cfg.current, context + '\nReturn only valid JSON in the exact requested shape and topic order. Keep all chart facts private.', turns, ctl.signal, maxOutput);
+          const retry = await askAi(cfg.current, context + '\nReturn only valid result JSON and keep all chart facts private.', turns, ctl.signal);
           try {
-            answer = formatProviderReading(retry, language.current, includeTiming, selectedTopics);
+            answer = renderReadingResponse(parseReadingResponse(retry), language.current, includeTiming);
           } catch {
             throw new Error(language.current === 'ta'
               ? 'பலனை எளிமையான வடிவில் பெற முடியவில்லை. மீண்டும் முயலுங்கள்.'
@@ -82,20 +76,16 @@ export function useAiThread(config: AiConfig, sample: (title: string) => string,
     }
   }, []);
 
-  const setContext = useCallback((context: string, topics: readonly ReadingTopic[] = []) => {
+  const setContext = useCallback((context: string) => {
+    system.current = THREAD_RULES + '\n\nCHART DATA\n' + context;
     allowTiming.current = !context.startsWith('# VEDIC READING — BIRTH TIME UNKNOWN')
       && !context.startsWith('One or both verified birth times are missing.');
-    readingTopics.current = topics;
-    const rules = topics.length
-      ? 'Use only supplied chart evidence. Give a full reading for an opening reading request and a direct answer for follow-ups. Do not reveal private technical chart data or invent life facts. The JSON format here takes precedence over any Markdown directions in the chart prompt.' + '\n' + topicResponseRules(topics, allowTiming.current)
-      : THREAD_RULES;
-    system.current = rules + '\n\nCHART DATA\n' + context;
   }, []);
 
   /** Begin a thread: `context` (instructions + chart data) is stored once; `first` is the opening request. */
   const start = useCallback(
-    (context: string, first: ThreadMsg, sampleTitle: string, topics?: readonly ReadingTopic[]) => {
-      setContext(context, topics);
+    (context: string, first: ThreadMsg, sampleTitle: string) => {
+      setContext(context);
       title.current = sampleTitle;
       void run([first]);
     },
@@ -103,10 +93,10 @@ export function useAiThread(config: AiConfig, sample: (title: string) => string,
   );
 
   const ask = useCallback(
-    (q: string, context?: string, topics?: readonly ReadingTopic[]) => {
+    (q: string, context?: string) => {
       const text = q.trim();
       if (!text || busy) return;
-      if (context) setContext(context, topics);
+      if (context) setContext(context);
       void run([...turns, { role: 'user', content: text }]);
     },
     [busy, run, setContext, turns]

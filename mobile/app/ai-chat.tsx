@@ -4,15 +4,14 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View
 import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Href, useLocalSearchParams, useRouter } from 'expo-router';
+import { Href, useRouter } from 'expo-router';
 import { ArrowUp, Bot, ChevronLeft, Plus, RotateCcw, Settings2, Square } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
 import { isAiEnabled, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/services/aiConfig';
 import { useAiThread } from '../src/components/ai/useAiThread';
-import { takePromptDraft, type PromptDraft } from '../src/components/ai/promptDraft';
 import { AnswerCard } from '../src/components/ai/AnswerCard';
 import { Thinking } from '../src/components/ai/Thinking';
-import { AiFocus, buildCombinedReadingPrompt, classifyReadingTopics, inferReadingTopics, readingEvidenceYears } from '../src/vedic/exportText';
+import { AiFocus, buildTopicReadingPackets, classifyReadingTopics, inferReadingTopics } from '../src/vedic/exportText';
 import { FullChartResult } from '../src/vedic/chart';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { TOPICS } from '../src/components/ai/topics';
@@ -25,18 +24,15 @@ const FOLLOW_UPS: [string, string][] = [
 ];
 
 /** The same data the copy-paste prompt carries: the topic's houses, lords, charts, dasha and every section it needs. */
-function promptFor(chart: FullChartResult, focus: AiFocus | AiFocus[], reply: 'ta' | 'en', here: { lat: number; lng: number; timezone: string; label: string }) {
-  return buildCombinedReadingPrompt(chart, { focus, reply, here });
+function promptFor(chart: FullChartResult, focus: AiFocus | AiFocus[], reply: 'ta' | 'en', here: { lat: number; lng: number; timezone: string; label: string }, question = '') {
+  const packets = buildTopicReadingPackets(chart, { focus, reply, question, here });
+  if (packets.length === 1 || chart.input.unknownTime) {
+    if (packets.length === 1) return packets[0].text;
+    return '# VEDIC READING — BIRTH TIME UNKNOWN\n' + packets.map((packet) => packet.text).join('\n\n');
+  }
+  return 'Multiple topics: keep each topic linked only to its own evidence. Answer them in the given order.\n\n'
+    + packets.map((packet) => packet.text.replace(/^- ONLY ONE TOPIC WAS CHOSEN:.*\n/m, '')).join('\n\n');
 }
-
-function responseTopics(chart: FullChartResult, ids: AiFocus[], reply: 'ta' | 'en') {
-  return [...new Set(ids)].map((id) => {
-    const topic = TOPICS.find((item) => item.id === id);
-    const years = readingEvidenceYears(chart, id);
-    return { id, label: (reply === 'ta' ? topic?.ta : topic?.en) ?? id, allowTiming: years.length > 0, years };
-  });
-}
-
 
 /** A clearly labelled UI example; never pretend to interpret a real chart in test mode. */
 function sampleReply(topicTitle: string, lang: 'ta' | 'en') {
@@ -60,32 +56,16 @@ function sampleReply(topicTitle: string, lang: 'ta' | 'en') {
 
 /** In-app AI astrologer: pick a life area for a full reading, then keep asking, all inside the app. */
 export default function AiChatScreen() {
-  const { theme, t, lang, chart, location, activeInput } = useVinnoli();
+  const { theme, t, lang, chart, location } = useVinnoli();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { config, loaded } = useAiConfig();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
-  const { fromPrompt } = useLocalSearchParams<{ fromPrompt?: string }>();
-  const [prepared, setPrepared] = useState<PromptDraft | undefined>(undefined);
-  const [preparedLanguage, setPreparedLanguage] = useState<'ta' | 'en' | undefined>(undefined);
-  const currentPrepared = prepared?.profileId === activeInput.id ? prepared : undefined;
-  useEffect(() => {
-    if (fromPrompt !== '1') return;
-    const timer = setTimeout(() => {
-      const next = takePromptDraft(activeInput.id);
-      if (next) {
-        setPrepared(next);
-        setPreparedLanguage(next.language);
-      }
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [fromPrompt, activeInput.id]);
-
   const live = isAiReady(config);
   const enabled = isAiEnabled(config);
   const testing = !live && config.testMode;
-  const replyLang: 'ta' | 'en' = preparedLanguage ?? (lang === 'ta' ? 'ta' : 'en');
+  const replyLang: 'ta' | 'en' = lang === 'ta' ? 'ta' : 'en';
   const here = { lat: location.lat, lng: location.lng, timezone: location.timezone, label: location.label };
   const title = (tp: (typeof TOPICS)[number]) => (lang === 'ta' ? tp.ta : tp.en);
 
@@ -105,17 +85,8 @@ export default function AiChatScreen() {
     thread.start(
       promptFor(chart, tp.id, replyLang, here),
       { role: 'user', content: replyLang === 'ta' ? `என் ${tp.ta} பலனைத் தெளிவாகச் சொல்லுங்கள்.` : `Give me my ${tp.en} reading.`, label: `${tp.emoji} ${title(tp)}` },
-      title(tp), responseTopics(chart, [tp.id], replyLang)
+      title(tp)
     );
-  };
-
-  const runPrepared = () => {
-    if (!currentPrepared || !enabled || busy) return;
-    const label = currentPrepared.topics.map((tp) => tp.label).join(' · ');
-    const request = replyLang === 'ta' ? 'தேர்ந்தெடுத்த தலைப்புகளைப் பலனாக வழங்கவும். குறிப்பிட்ட கேள்வி இருந்தால் அதற்குப் பதிலளிக்கவும்.' : 'Read the selected topics and answer any specific question in the prepared prompt.';
-    setPrepared(undefined);
-    setTopic(null);
-    thread.start(currentPrepared.prompt, { role: 'user', content: request, label }, label, currentPrepared.topics);
   };
 
   const send = (text: string) => {
@@ -124,20 +95,16 @@ export default function AiChatScreen() {
     setDraft('');
     if (turns.length === 0) {
       setTopic(null);
-      const selected = inferReadingTopics(q);
-      thread.start(promptFor(chart, selected, replyLang, here), { role: 'user', content: q, label: q }, q, responseTopics(chart, selected, replyLang));
+      thread.start(promptFor(chart, inferReadingTopics(q), replyLang, here, q), { role: 'user', content: q, label: q }, q);
     } else {
       const explicitTopics = classifyReadingTopics(q);
-      thread.ask(q, explicitTopics.length ? promptFor(chart, explicitTopics, replyLang, here) : undefined,
-        explicitTopics.length ? responseTopics(chart, explicitTopics, replyLang) : undefined);
+      thread.ask(q, explicitTopics.length ? promptFor(chart, explicitTopics, replyLang, here, q) : undefined);
     }
   };
 
   const reset = () => {
     thread.reset();
     setTopic(null);
-    setPrepared(undefined);
-    setPreparedLanguage(undefined);
   };
 
   const phrases = [
@@ -207,26 +174,11 @@ export default function AiChatScreen() {
                   {chart.input.name}
                 </Text>
                 <Text style={styles.heroMeta} numberOfLines={1}>
-                  {chart.input.unknownTime ? t('பிறந்த நேரம் தெரியவில்லை', 'Birth time unknown') : lang === 'ta' ? `${chart.ascendant.ta} லக்னம் · ${chart.moonSign.ta} ராசி · ${chart.nakshatra.ta}` : `${chart.ascendant.en} lagna · ${chart.moonSign.en} moon · ${chart.nakshatra.en}`}
+                  {lang === 'ta' ? `${chart.ascendant.ta} லக்னம் · ${chart.moonSign.ta} ராசி · ${chart.nakshatra.ta}` : `${chart.ascendant.en} lagna · ${chart.moonSign.en} moon · ${chart.nakshatra.en}`}
                 </Text>
               </View>
               <Text style={{ fontSize: 28 }}>🔮</Text>
             </LinearGradient>
-            {currentPrepared ? (
-              <View style={[styles.empty, { borderColor: theme.border }]}>
-                <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>{t('தேர்ந்தெடுத்த தலைப்புகள்', 'Prepared topics')}</Text>
-                <Text style={[styles.emptyText, { color: theme.textMuted }]}>{currentPrepared.topics.map((tp) => tp.label).join(' · ')}</Text>
-                <Text style={[styles.emptyText, { color: theme.textMuted }]}>{testing ? t('இது மாதிரி மட்டும்.', 'This will show a sample only.') : t('பலன் கேட்கும்போது மட்டும் தேர்ந்த தரவு உங்கள் AI சேவைக்கு அனுப்பப்படும்.', 'Selected chart evidence is sent to your configured AI only when you request the reading.')}</Text>
-                <PressScale onPress={runPrepared} accessibilityRole="button" scaleTo={0.97}>
-                  <View style={[styles.cta, { backgroundColor: theme.textPrimary }]}><Text style={[styles.ctaText, { color: theme.bgCanvas }]}>{t('பலனைப் பெறு', 'Get this reading')}</Text></View>
-                </PressScale>
-              </View>
-            ) : (
-              <Pressable accessibilityRole="button" onPress={() => router.push('/ai-prompt' as Href)}
-                style={[styles.follow, { borderColor: theme.border }]}>
-                <Text style={{ color: theme.accentBlue, fontWeight: '800' }}>{t('பல தலைப்புகளைத் தேர்ந்தெடு', 'Select multiple topics and evidence')}</Text>
-              </Pressable>
-            )}
             <View style={{ gap: 3 }}>
               <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>{t('எதைப் பற்றிய பலன்?', 'Choose a reading')}</Text>
               <Text style={[styles.sectionHint, { color: theme.textMuted }]}>{t('உங்கள் ஜாதகத் தரவுடன் முழு பலன் கிடைக்கும்; பிறகு தொடர்ந்து கேட்கலாம்.', 'You get a full reading from your chart data, then can keep asking.')}</Text>
