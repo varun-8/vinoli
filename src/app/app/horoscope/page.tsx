@@ -129,7 +129,7 @@ export default function HoroscopeWorkspacePage() {
           {/* TAB 1: OVERVIEW */}
           {tab === 'overview' && d1 && d9 && (
             <>
-              <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 sm:p-6">
+              <div className="vinoli-chart-summary rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 sm:p-6">
                 <p className="font-mono-tabular text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
                   {t('ஜாதகர் · பிறப்பு விபரம்', 'NATIVE · BIRTH CHART')}
                 </p>

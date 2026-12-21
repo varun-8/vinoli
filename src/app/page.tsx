@@ -45,12 +45,7 @@ export default function HomePage() {
       <Navbar />
 
       {/* HERO SECTION */}
-      <section className="relative mx-auto max-w-6xl px-4 pt-12 pb-16 sm:pt-20">
-        {/* Decorative floating orbs */}
-        <div className="pointer-events-none absolute left-4 top-28 hidden h-20 w-20 rounded-full bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 opacity-85 shadow-xl blur-[0.5px] lg:block" />
-        <div className="pointer-events-none absolute right-8 top-32 hidden h-16 w-16 rounded-full bg-gradient-to-br from-blue-400 via-blue-600 to-indigo-800 opacity-85 shadow-xl lg:block" />
-        <div className="pointer-events-none absolute left-16 top-64 hidden h-8 w-8 rounded-full bg-gradient-to-br from-rose-300 to-rose-500 opacity-80 shadow-md lg:block" />
-
+      <section className="vinoli-landing-hero relative mx-auto max-w-6xl px-4 pt-12 pb-16 sm:pt-20">
         <div className="mx-auto max-w-3xl text-center">
           <p className="font-mono-tabular text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--text-muted)]">
             {t('திருக்கணித வேத ஜோதிட பணிமனை', 'THE VEDIC ASTROLOGY WORKSPACE · THIRUKANITHAM')}
@@ -264,7 +259,7 @@ export default function HomePage() {
           </h2>
         </div>
 
-        <div className="mt-8 flex justify-center gap-2 border-b border-[var(--border-warm)]">
+        <div className="mt-8 grid grid-cols-2 gap-1 border-b border-[var(--border-warm)] sm:flex sm:justify-center sm:gap-2">
           {(
             [
               { id: 'charts', ta: 'கட்டங்கள்', en: 'Charts' },
@@ -276,8 +271,9 @@ export default function HomePage() {
             <button
               key={tab.id}
               type="button"
+              aria-pressed={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+              className={`min-h-11 rounded-t-lg border-b-2 px-2 py-2.5 text-sm font-semibold transition-colors sm:px-4 ${
                 activeTab === tab.id
                   ? 'border-[var(--accent-blue)] text-[var(--accent-blue)]'
                   : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'

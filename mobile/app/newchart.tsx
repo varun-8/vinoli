@@ -1,3 +1,4 @@
+import { pageStyles } from '../src/components/pageStyles';
 import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../src/components/AppText';
@@ -101,7 +102,7 @@ export default function NewChartScreen() {
 
   return (
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: theme.bgCanvas }]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: 130 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} contentContainerStyle={[pageStyles.column, { paddingBottom: 130 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {/* Compact header */}
         <LinearGradient colors={skyColors('Mo')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 8 }]}>
           <SkyCardBackground planet="Mo" />
@@ -211,7 +212,7 @@ export default function NewChartScreen() {
         </View>
       </ScrollView>
 
-      <View style={[styles.saveBar, { backgroundColor: theme.bgCanvas, borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, 12) }]}>
+      <View style={[pageStyles.column, styles.saveBar, { backgroundColor: theme.bgCanvas, borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, 12) }]}>
         {editing ? (
           <Pressable onPress={goBack} style={[styles.cancelBtn, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]} accessibilityRole="button">
             <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800' }}>{t('ரத்து', 'Cancel')}</Text>
@@ -270,7 +271,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderRadius: 99, paddingHorizontal: 15, minHeight: 38, justifyContent: 'center' },
   row2: { flexDirection: 'row', gap: 10 },
-  saveBar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  saveBar: { position: 'absolute', bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
   cancelBtn: { minHeight: 54, borderRadius: 18, borderWidth: 1, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   saveBtn: { minHeight: 54, borderRadius: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
   saveText: { color: '#FFF', fontSize: 16, fontWeight: '800' },

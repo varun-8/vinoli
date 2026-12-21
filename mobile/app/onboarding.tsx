@@ -1,3 +1,4 @@
+import { pageStyles } from '../src/components/pageStyles';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../src/components/AppText';
@@ -68,7 +69,7 @@ export default function OnboardingScreen() {
       style={[styles.root, { backgroundColor: theme.bgCanvas }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} contentContainerStyle={[pageStyles.column, styles.container]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <LinearGradient colors={skyColors('Ju')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.heroCard, { paddingTop: insets.top + 14 }]}>
         <SkyCardBackground planet="Ju" />
         <View style={styles.topRow}>

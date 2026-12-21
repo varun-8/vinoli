@@ -38,3 +38,43 @@ body {
   font-family: ui-monospace, 'Cascadia Mono', 'JetBrains Mono', monospace;
   font-variant-numeric: tabular-nums;
 }
+
+/* Reading-first design: soft surfaces, a single indigo accent, and visible focus. */
+:root { color-scheme: light; }
+:root.dark { color-scheme: dark; }
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 3px;
+}
+
+main :where(input:not([type="checkbox"]):not([type="radio"]), select) {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.vinoli-page-heading {
+  padding-block: 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--border-warm);
+}
+
+.vinoli-landing-hero {
+  background: radial-gradient(ellipse 60% 42% at 50% 19%, var(--accent-blue-soft), transparent);
+}
+
+.vinoli-chart-summary {
+  box-shadow: inset 0 3px 0 var(--accent-blue);
+}
+
+.vinoli-mobile-nav [aria-current="page"] {
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue);
+}
+
+:lang(ta) :where(h1, h2, h3) { line-height: 1.33; }
+:lang(ta) :where(p, h1, h2, h3, label, a, button) { letter-spacing: normal; }
+
+@media (prefers-reduced-motion: reduce) {
+  body { transition: none; }
+}

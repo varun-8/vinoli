@@ -85,14 +85,14 @@ export type TileKey = 'blue' | 'orange' | 'purple' | 'green' | 'pink' | 'sky' | 
 
 // Light: clean cool-white canvas with a vivid indigo-violet primary and saffron-gold accent
 export const LIGHT_THEME: ThemePalette = {
-  bgCanvas: '#F6F8FC',
+  bgCanvas: '#F7F8FC',
   bgSurface: '#FFFFFF',
   bgSubtle: '#EDF1F8',
   border: '#E1E6F0',
   textPrimary: '#14172B',
-  textMuted: '#6A7090',
-  accentBlue: '#2F7FD6', // primary brand accent (deeper blue)
-  accentBlueSoft: '#E3EEFB',
+  textMuted: '#585F78',
+  accentBlue: '#245DAF', // readable on both porcelain and pale blue surfaces
+  accentBlueSoft: '#E8EFFC',
   gold: '#D98E0B', // saffron-gold secondary accent
   goldSoft: '#FDF1D6',
   green: '#16A36B',
@@ -124,7 +124,7 @@ export const DARK_THEME: ThemePalette = {
   bgSubtle: '#212734',
   border: '#2D3344',
   textPrimary: '#F3F4FB',
-  textMuted: '#9A9FBD',
+  textMuted: '#A9B1C7',
   accentBlue: '#5AA5F4',
   accentBlueSoft: '#1D2F46',
   gold: '#FFC35E',

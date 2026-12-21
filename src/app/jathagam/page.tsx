@@ -68,8 +68,8 @@ export default function JathagamPage() {
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <Navbar />
 
-      <main className="mx-auto max-w-5xl px-4 py-10">
-        <div className="mb-8 text-center">
+      <main className="mx-auto w-full max-w-3xl px-4 py-10">
+        <div className="vinoli-page-heading mb-8 text-center">
           <p className="font-mono-tabular text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
             {t('திருக்கணிதம் · இலவச ஜாதக கணிப்பு', 'THIRUKANITHAM · FREE JATHAGAM CALCULATOR')}
           </p>

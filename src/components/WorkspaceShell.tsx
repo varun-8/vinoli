@@ -39,7 +39,7 @@ export function WorkspaceShell({
   return (
     <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Left Sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-[var(--border-warm)] bg-[var(--bg-subtle)]/50 p-4 md:flex">
+      <aside className="hidden sticky top-0 h-dvh w-56 shrink-0 flex-col self-start lg:w-60 justify-between border-r border-[var(--border-warm)] bg-[var(--bg-subtle)]/50 p-4 md:flex">
         <div>
           <Link href="/" className="mb-6 flex items-center gap-2.5 px-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#141728] text-sm font-bold text-white">
@@ -59,7 +59,7 @@ export function WorkspaceShell({
           <p className="mb-2 px-2 font-mono-tabular text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
             {t('பணிமனை', 'Workspace')}
           </p>
-          <nav className="space-y-1">
+          <nav aria-label={t('பணிமனை', 'Workspace')} className="space-y-1">
             {navItems.map((item) => {
               const active = pathname === item.href;
               const Icon = item.icon;
@@ -67,7 +67,8 @@ export function WorkspaceShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center min-h-11 gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                     active
                       ? 'bg-[var(--accent-blue-soft)] text-[var(--accent-blue)] font-semibold'
                       : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
@@ -95,20 +96,21 @@ export function WorkspaceShell({
       <div className="flex flex-1 flex-col min-w-0">
         {/* Top Bar */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border-warm)] bg-[var(--bg-canvas)]/90 px-4 py-3 backdrop-blur-md sm:px-6">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
             <Link
-              href="/jathagam"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-blue-soft)] text-sm font-bold text-[var(--accent-blue)] md:hidden"
+              href="/"
+              aria-label={t('முகப்பு', 'Home')}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-blue-soft)] text-sm font-bold text-[var(--accent-blue)] md:hidden"
             >
               வி
             </Link>
-            <div>
-              <p className="text-sm font-bold leading-tight">{profileName}</p>
-              <p className="text-[11px] text-[var(--text-muted)]">{profileSub}</p>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold leading-tight">{profileName}</p>
+              <p className="truncate text-[11px] text-[var(--text-muted)]">{profileSub}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="ml-2 flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setLang(lang === 'ta' ? 'en' : 'ta')}
@@ -119,18 +121,34 @@ export function WorkspaceShell({
             <button
               type="button"
               onClick={toggleDark}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-warm)] bg-[var(--bg-surface)] text-[var(--text-muted)]"
+              aria-label={t('கருப்பு தோற்றம்', 'Dark appearance')}
+              aria-pressed={dark}
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] text-[var(--text-muted)]"
             >
               {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
             <Link
               href="/jathagam"
-              className="rounded-lg bg-[var(--accent-blue)] px-3 py-1.5 text-xs font-semibold text-white"
+              className="hidden min-h-10 items-center rounded-xl bg-[var(--accent-blue)] px-3 text-xs font-semibold text-white sm:inline-flex"
             >
               {t('புதிய ஜாதகம்', 'New Chart')}
             </Link>
           </div>
         </header>
+
+        <nav aria-label={t('பணிமனை', 'Workspace')} className="vinoli-mobile-nav flex gap-1.5 overflow-x-auto border-b border-[var(--border-warm)] bg-[var(--bg-surface)] px-3 py-2 md:hidden">
+          {navItems.map(({ href, icon: Icon, ta, en }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={pathname === href ? 'page' : undefined}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]"
+            >
+              <Icon aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />
+              {t(ta, en)}
+            </Link>
+          ))}
+        </nav>
 
         <main className="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto">{children}</main>
       </div>

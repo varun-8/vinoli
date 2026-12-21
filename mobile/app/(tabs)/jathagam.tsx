@@ -1,3 +1,4 @@
+import { pageStyles } from '../../src/components/pageStyles';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../src/components/AppText';
@@ -12,6 +13,9 @@ import {
   Grid,
   Hourglass,
   NotebookText,
+  Moon,
+  Sparkles,
+  Star,
   MapPin,
   Pencil,
   Plus,
@@ -34,7 +38,6 @@ export default function JathagamScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isCompact = width < 370;
-  const isTablet = width >= 680;
   const router = useRouter();
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
   const [nowMs] = useState(() => Date.now());
@@ -94,10 +97,10 @@ export default function JathagamScreen() {
   const editChart = (id: string) => router.push({ pathname: '/newchart', params: { id } } as Href);
 
   const rel = RELATION_LABELS[activeInput.relation] || RELATION_LABELS.other;
-  const facts: { emoji: string; label: string; value: string; sub: string }[] = [
-    { emoji: '🌙', label: t('ராசி', 'Rasi'), value: L(chart.moonSign.ta, chart.moonSign.en), sub: chart.placements.find((p) => p.id === 'Mo')?.degFormatted ?? t('சந்திரன்', 'Moon') },
-    { emoji: '✨', label: t('லக்னம்', 'Lagna'), value: L(chart.ascendant.ta, chart.ascendant.en), sub: chart.lagna.degFormatted },
-    { emoji: '⭐', label: t('நட்சத்திரம்', 'Star'), value: L(chart.nakshatra.ta, chart.nakshatra.en), sub: t(`பாதம் ${chart.nakshatra.pada}`, `Pada ${chart.nakshatra.pada}`) },
+  const facts: { icon: typeof Moon; label: string; value: string; sub: string }[] = [
+    { icon: Moon, label: t('ராசி', 'Rasi'), value: L(chart.moonSign.ta, chart.moonSign.en), sub: chart.placements.find((p) => p.id === 'Mo')?.degFormatted ?? t('சந்திரன்', 'Moon') },
+    { icon: Sparkles, label: t('லக்னம்', 'Lagna'), value: L(chart.ascendant.ta, chart.ascendant.en), sub: chart.lagna.degFormatted },
+    { icon: Star, label: t('நட்சத்திரம்', 'Star'), value: L(chart.nakshatra.ta, chart.nakshatra.en), sub: t(`பாதம் ${chart.nakshatra.pada}`, `Pada ${chart.nakshatra.pada}`) },
   ];
   const actions: { icon: IconType; ta: string; en: string; subTa: string; subEn: string; route: string; tone: 'blue' | 'orange' | 'red' }[] = [
     { icon: Grid, ta: 'கட்டம்', en: 'Kattam', subTa: 'ராசி & நவாம்சம்', subEn: 'Rasi & Navamsa', route: '/charts', tone: 'blue' },
@@ -115,7 +118,7 @@ export default function JathagamScreen() {
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
       <ScrollView
-        contentContainerStyle={[styles.container, isTablet && styles.containerWide, { paddingBottom: 64 + Math.max(insets.bottom, 12) + 28 }]}
+        contentContainerStyle={[pageStyles.column, styles.container, { paddingBottom: 64 + Math.max(insets.bottom, 12) + 28 }]}
         showsVerticalScrollIndicator={false}
       >
         <ScreenTitle
@@ -218,7 +221,7 @@ export default function JathagamScreen() {
                   <React.Fragment key={f.label}>
                     {i > 0 ? <View style={styles.factSep} /> : null}
                     <View style={styles.fact}>
-                      <Text style={styles.factEmoji}>{f.emoji}</Text>
+                      <f.icon size={18} color={theme.accentBlue} strokeWidth={1.8} />
                       <Text style={styles.factLabel}>{f.label}</Text>
                       <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                         {f.value}
@@ -418,7 +421,6 @@ const styles = StyleSheet.create({
   factRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRadius: 20, paddingVertical: 14 },
   fact: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 6 },
   factSep: { width: StyleSheet.hairlineWidth, height: 38, backgroundColor: 'rgba(255,255,255,0.3)' },
-  factEmoji: { fontSize: 17, marginBottom: 1 },
   openRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, alignSelf: 'center', backgroundColor: 'rgba(255,233,168,0.14)', borderWidth: 1, borderColor: 'rgba(255,233,168,0.28)', borderRadius: 99, paddingHorizontal: 14, paddingVertical: 6 },
   openTxt: { color: '#FFE9A8', fontSize: 12, fontWeight: '800' },
   nextRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
@@ -444,7 +446,6 @@ const styles = StyleSheet.create({
   yearPct: { fontSize: 12, fontWeight: '800' },
   root: { flex: 1 },
   container: { padding: 16, gap: 16 },
-  containerWide: { maxWidth: 680, width: '100%', alignSelf: 'center' },
   addFab: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   switcher: { paddingHorizontal: 16, gap: 14 },
   switchItem: { alignItems: 'center', gap: 6, width: 62 },

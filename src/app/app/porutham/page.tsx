@@ -37,7 +37,7 @@ export default function PoruthamPage() {
       profileSub={t('தசப் பொருத்த ஆய்வு · ரஜ்ஜு & வேதை', 'Classical Tamil Dasa Porutham')}
     >
       <div className="space-y-6">
-        <div>
+        <div className="vinoli-page-heading">
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <HeartHandshake className="h-6 w-6 text-[var(--accent-blue)]" />
             <span>{t('திருமண தசப் பொருத்தம் (10 Porutham)', 'Marriage Matching (10 Porutham)')}</span>
@@ -58,10 +58,11 @@ export default function PoruthamPage() {
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs text-[var(--text-muted)]">
+                <label htmlFor="brideNak" className="mb-1 block text-xs text-[var(--text-muted)]">
                   {t('நட்சத்திரம்', 'Nakshatra')}
                 </label>
                 <select
+                  id="brideNak"
                   value={brideNak}
                   onChange={(e) => setBrideNak(Number(e.target.value))}
                   className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] px-3 py-2 text-sm"
@@ -74,10 +75,11 @@ export default function PoruthamPage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-[var(--text-muted)]">
+                <label htmlFor="brideRasi" className="mb-1 block text-xs text-[var(--text-muted)]">
                   {t('ராசி', 'Rasi')}
                 </label>
                 <select
+                  id="brideRasi"
                   value={brideRasi}
                   onChange={(e) => setBrideRasi(Number(e.target.value))}
                   className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] px-3 py-2 text-sm"
@@ -98,10 +100,11 @@ export default function PoruthamPage() {
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs text-[var(--text-muted)]">
+                <label htmlFor="groomNak" className="mb-1 block text-xs text-[var(--text-muted)]">
                   {t('நட்சத்திரம்', 'Nakshatra')}
                 </label>
                 <select
+                  id="groomNak"
                   value={groomNak}
                   onChange={(e) => setGroomNak(Number(e.target.value))}
                   className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] px-3 py-2 text-sm"
@@ -114,10 +117,11 @@ export default function PoruthamPage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-[var(--text-muted)]">
+                <label htmlFor="groomRasi" className="mb-1 block text-xs text-[var(--text-muted)]">
                   {t('ராசி', 'Rasi')}
                 </label>
                 <select
+                  id="groomRasi"
                   value={groomRasi}
                   onChange={(e) => setGroomRasi(Number(e.target.value))}
                   className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] px-3 py-2 text-sm"

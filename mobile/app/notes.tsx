@@ -1,3 +1,4 @@
+import { pageStyles } from '../src/components/pageStyles';
 import React, { useState } from 'react';
 import { LayoutAnimation, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/components/AppText';
@@ -42,17 +43,17 @@ export default function NotesScreen() {
   return (
     <View style={[styles.root, { backgroundColor: night ? '#080618' : theme.bgCanvas, paddingTop: insets.top }]}>
       {night ? <PlanetBackdrop id={tab === 'saturn' ? 'Sa' : dm.lord} /> : null}
-      <NavHeader title={`📓 ${t('குறிப்புகள்', 'Notes')}`} backLabel={t('முகப்பு', 'Home')} accent={night ? '#FFE9A8' : theme.accentBlue} titleColor={night ? '#F4F1FF' : theme.textPrimary} borderColor={night ? 'rgba(255,255,255,0.12)' : theme.border} />
+      <NavHeader title={t('குறிப்புகள்', 'Notes')} backLabel={t('முகப்பு', 'Home')} accent={night ? '#FFE9A8' : theme.accentBlue} titleColor={night ? '#F4F1FF' : theme.textPrimary} borderColor={night ? 'rgba(255,255,255,0.12)' : theme.border} />
 
-      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[pageStyles.column, styles.container, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
         <Segmented<Tab>
           value={tab}
           onChange={setTab}
           options={[
-            { id: 'me', label: `🔮 ${t('எனக்காக', 'For you')}` },
-            { id: 'saturn', label: `🪐 ${t('சனி', 'Saturn')}` },
-            { id: 'planets', label: `🌟 ${t('கிரகங்கள்', 'Planets')}` },
-            { id: 'learn', label: `📚 ${t('அறிக', 'Learn')}` },
+            { id: 'me', label: t('எனக்காக', 'For you') },
+            { id: 'saturn', label: t('சனி', 'Saturn') },
+            { id: 'planets', label: t('கிரகங்கள்', 'Planets') },
+            { id: 'learn', label: t('அறிக', 'Learn') },
           ]}
         />
 

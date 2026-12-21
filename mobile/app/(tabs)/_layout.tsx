@@ -87,7 +87,8 @@ export default function TabLayout() {
       <Tabs.Screen name="index" />
       <Tabs.Screen name="jathagam" />
       <Tabs.Screen name="calendar" />
-      <Tabs.Screen name="panchangam" options={{ href: null }} />
+      {/* Keep it routable; the custom tab bar omits it and highlights Calendar. */}
+      <Tabs.Screen name="panchangam" />
       <Tabs.Screen name="porutham" />
     </Tabs>
   );

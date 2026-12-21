@@ -1,3 +1,4 @@
+import { pageStyles } from '../../src/components/pageStyles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ArrowUpRight } from 'lucide-react-native';
@@ -9,6 +10,7 @@ import { computeDayDetails } from '../../src/vedic/dayDetails';
 import { addDaysStr } from '../../src/vedic/ephemeris';
 import { computeTarabala } from '../../src/vedic/findings';
 import { Holiday, holidaysByDate } from '../../src/services/holidays';
+import { CalendarSwitch } from '../../src/components/calendar/CalendarSwitch';
 import { CalendarHeader } from '../../src/components/calendar/CalendarHeader';
 import { SwipeDeck, SwipeDeckHandle } from '../../src/components/SwipeDeck';
 import { MonthPicker } from '../../src/components/calendar/MonthPicker';
@@ -120,7 +122,8 @@ export default function TamilCalendarScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: 92 + Math.max(insets.bottom, 12) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[pageStyles.column, styles.container, { paddingBottom: 92 + Math.max(insets.bottom, 12) }]} showsVerticalScrollIndicator={false}>
+        <CalendarSwitch current="calendar" />
         <CalendarHeader
           tamilMonthSpan={monthA === monthB ? monthA : monthA + ' – ' + monthB}
           monthTitle={monthNames[month] + ' ' + year}

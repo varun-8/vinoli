@@ -1,3 +1,4 @@
+import { pageStyles } from '../src/components/pageStyles';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/components/AppText';
@@ -93,7 +94,7 @@ export default function MuhurthamScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas }]}>
-      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Math.max(insets.bottom, 16) + 32 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[pageStyles.column, styles.container, { paddingBottom: Math.max(insets.bottom, 16) + 32 }]} showsVerticalScrollIndicator={false}>
         <LinearGradient colors={skyColors('Ju')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 8 }]}>
           <SkyCardBackground planet="Ju" />
           <View pointerEvents="none" style={styles.heroMark}>

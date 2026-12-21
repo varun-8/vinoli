@@ -1,10 +1,11 @@
+import { pageStyles } from '../../src/components/pageStyles';
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
-import { ChevronDown, ChevronRight, X } from 'lucide-react-native';
+import { CalendarDays, ChevronDown, ChevronRight, CircleCheck, Clock, MapPin, Moon, Sparkles, Star, Sun, TriangleAlert, X } from 'lucide-react-native';
 import { useVinnoli } from '../../src/context/AppContext';
 import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
 import { computeLiveTransits } from '../../src/vedic/chart';
@@ -13,8 +14,8 @@ import { describeNow } from '../../src/vedic/nowStatus';
 import { CalendarSwitch } from '../../src/components/calendar/CalendarSwitch';
 import { Card, PressScale, Reveal, ScreenTitle, SectionLabel, Segmented, SheetGrabber } from '../../src/components/ui';
 
-/** Round tinted badge that holds an emoji — used everywhere on this page for consistent alignment. */
-function IconBadge({ emoji, color, size = 36 }: { emoji: string; color: string; size?: number }) {
+/** Decorative line icon; the adjacent text gives the meaning. */
+function IconBadge({ icon: Icon, color, size = 36 }: { icon: typeof Moon; color: string; size?: number }) {
   return (
     <View
       style={{
@@ -26,7 +27,7 @@ function IconBadge({ emoji, color, size = 36 }: { emoji: string; color: string; 
         justifyContent: 'center',
       }}
     >
-      <Text style={{ fontSize: size * 0.5 }}>{emoji}</Text>
+      <Icon size={Math.round(size * 0.52)} strokeWidth={1.8} color={color} />
     </View>
   );
 }
@@ -74,35 +75,35 @@ export default function PanchangamScreen() {
   const bottomPad = 64 + Math.max(insets.bottom, 12) + 28;
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
 
-  const limbs: { emoji: string; color: string; label: string; val: string; sub?: string }[] = [
+  const limbs: { icon: typeof Moon; color: string; label: string; val: string; sub?: string }[] = [
     {
-      emoji: '🌙',
+      icon: Moon,
       color: theme.accentBlue,
       label: t('திதி', 'Thithi'),
       val: L(panchangam.tithi.ta, panchangam.tithi.en),
       sub: L(panchangam.tithi.pakshaTa, panchangam.tithi.pakshaEn),
     },
     {
-      emoji: '⭐',
+      icon: Star,
       color: theme.indigo,
       label: t('நட்சத்திரம்', 'Natchathiram'),
       val: L(panchangam.nakshatra.ta, panchangam.nakshatra.en),
     },
-    { emoji: '🔮', color: theme.gold, label: t('யோகம்', 'Yogam'), val: L(panchangam.yoga.ta, panchangam.yoga.en) },
-    { emoji: '🌗', color: theme.green, label: t('கரணம்', 'Karanam'), val: L(panchangam.karana.ta, panchangam.karana.en) },
+    { icon: Sparkles, color: theme.gold, label: t('யோகம்', 'Yogam'), val: L(panchangam.yoga.ta, panchangam.yoga.en) },
+    { icon: Moon, color: theme.green, label: t('கரணம்', 'Karanam'), val: L(panchangam.karana.ta, panchangam.karana.en) },
   ];
 
-  const timeRows: { emoji: string; color: string; label: string; start: string; end: string; strong?: boolean }[] = [
-    { emoji: '✨', color: theme.accentBlue, label: t('அபிஜித் முகூர்த்தம்', 'Abhijit Muhurta'), start: panchangam.abhijit.start, end: panchangam.abhijit.end },
-    { emoji: '🔴', color: theme.rose, label: t('ராகு காலம்', 'Rahu Kalam'), start: panchangam.rahuKalam.start, end: panchangam.rahuKalam.end, strong: true },
-    { emoji: '🟠', color: theme.amber, label: t('எமகண்டம்', 'Yamagandam'), start: panchangam.yamagandam.start, end: panchangam.yamagandam.end },
-    { emoji: '🟣', color: theme.indigo, label: t('குளிகை', 'Kuligai'), start: panchangam.kuligai.start, end: panchangam.kuligai.end },
+  const timeRows: { icon: typeof Moon; color: string; label: string; start: string; end: string; strong?: boolean }[] = [
+    { icon: Sparkles, color: theme.accentBlue, label: t('அபிஜித் முகூர்த்தம்', 'Abhijit Muhurta'), start: panchangam.abhijit.start, end: panchangam.abhijit.end },
+    { icon: Clock, color: theme.rose, label: t('ராகு காலம்', 'Rahu Kalam'), start: panchangam.rahuKalam.start, end: panchangam.rahuKalam.end, strong: true },
+    { icon: Clock, color: theme.amber, label: t('எமகண்டம்', 'Yamagandam'), start: panchangam.yamagandam.start, end: panchangam.yamagandam.end },
+    { icon: Clock, color: theme.indigo, label: t('குளிகை', 'Kuligai'), start: panchangam.kuligai.start, end: panchangam.kuligai.end },
   ];
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
       <ScrollView
-        contentContainerStyle={[styles.container, { paddingBottom: bottomPad }]}
+        contentContainerStyle={[pageStyles.column, styles.container, { paddingBottom: bottomPad }]}
         showsVerticalScrollIndicator={false}
       >
         <CalendarSwitch current="almanac" />
@@ -116,7 +117,7 @@ export default function PanchangamScreen() {
             onPress={openLocationPicker}
             style={[styles.locPill, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}
           >
-            <IconBadge emoji="📍" color={theme.accentBlue} size={28} />
+            <IconBadge icon={MapPin} color={theme.accentBlue} size={28} />
             <Text style={[styles.locText, { color: theme.textPrimary }]} numberOfLines={1}>
               {location.label}
             </Text>
@@ -239,7 +240,7 @@ export default function PanchangamScreen() {
                 {limbs.map((l) => (
                   <View key={l.label} style={styles.gridCell}>
                     <Card style={[styles.limbCard, { backgroundColor: l.color + '12', borderColor: l.color + '33' }]}>
-                      <IconBadge emoji={l.emoji} color={l.color} />
+                      <IconBadge icon={l.icon} color={l.color} />
                       <Text style={[styles.limbLabel, { color: theme.textMuted }]}>{l.label}</Text>
                       <Text style={[styles.limbVal, { color: theme.textPrimary }]}>{l.val}</Text>
                       {l.sub ? <Text style={[styles.limbSub, { color: l.color }]}>{l.sub}</Text> : null}
@@ -257,7 +258,7 @@ export default function PanchangamScreen() {
                     { borderBottomColor: theme.border, backgroundColor: pressed ? theme.bgSubtle : 'transparent' },
                   ]}
                 >
-                  <IconBadge emoji="✅" color={theme.green} />
+                  <IconBadge icon={CircleCheck} color={theme.green} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.rowLabel, { color: theme.green }]}>{t('கௌரி நல்ல நேரம்', 'Gowri Good Time')}</Text>
                     <Text style={[styles.rowTime, { color: theme.textPrimary }]}>
@@ -274,7 +275,7 @@ export default function PanchangamScreen() {
                       { borderBottomColor: theme.border, borderBottomWidth: i === timeRows.length - 1 ? 0 : StyleSheet.hairlineWidth },
                     ]}
                   >
-                    <IconBadge emoji={r.emoji} color={r.color} />
+                    <IconBadge icon={r.icon} color={r.color} />
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.rowLabel, { color: r.strong ? r.color : theme.textMuted }]}>{r.label}</Text>
                       <Text style={[styles.rowTime, { color: theme.textPrimary }]}>
@@ -287,7 +288,7 @@ export default function PanchangamScreen() {
 
               <SectionLabel>{t('📅 தமிழ் தேதி', '📅 TAMIL DATE')}</SectionLabel>
               <Card style={styles.row2}>
-                <IconBadge emoji="🗓️" color={theme.gold} />
+                <IconBadge icon={CalendarDays} color={theme.gold} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.rowLabel, { color: theme.textMuted }]}>{t('மாதம் · தேதி', 'Month · Date')}</Text>
                   <Text style={[styles.rowTime, { color: theme.textPrimary }]}>
@@ -316,7 +317,7 @@ export default function PanchangamScreen() {
                       },
                     ]}
                   >
-                    <IconBadge emoji={h.isDay ? '☀️' : '🌙'} color={h.isCurrent ? theme.accentBlue : tone} />
+                    <IconBadge icon={h.isDay ? Sun : Moon} color={h.isCurrent ? theme.accentBlue : tone} />
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>
                         {lang === 'ta' ? `${h.lordTa} ஹோரை` : `${h.lordEn} Horai`}
@@ -412,7 +413,7 @@ export default function PanchangamScreen() {
                   const good = slot.quality === 'good';
                   return (
                     <View key={slot.index} style={[styles.row, { borderBottomColor: theme.border }]}>
-                      <IconBadge emoji={good ? '✅' : '⚠️'} color={good ? theme.green : theme.rose} size={32} />
+                      <IconBadge icon={good ? CircleCheck : TriangleAlert} color={good ? theme.green : theme.rose} size={32} />
                       <View style={{ flex: 1 }}>
                         <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>
                           {lang === 'ta' ? slot.nameTa : slot.nameEn}

@@ -1,3 +1,4 @@
+import { pageStyles } from '../src/components/pageStyles';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
 import { Text, TextInput } from '../src/components/AppText';
@@ -144,7 +145,7 @@ function AiPromptScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas }]}>
-      <LinearGradient colors={skyColors('Ju')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 10 }]}>
+      <LinearGradient colors={skyColors('Ju')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[pageStyles.column, styles.hero, { paddingTop: insets.top + 10 }]}>
         <SkyCardBackground planet="Ju" />
         <View style={styles.heroTop}>
           <Pressable onPress={() => router.back()} style={styles.circle} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
@@ -186,7 +187,7 @@ function AiPromptScreen() {
 
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={[styles.body, { paddingBottom: 120 + insets.bottom }]}
+        contentContainerStyle={[pageStyles.column, styles.body, { paddingBottom: 120 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -434,7 +435,7 @@ function AiPromptScreen() {
       </ScrollView>
 
       {/* Sticky action bar */}
-      <View style={[styles.bar, { backgroundColor: theme.bgSurface, borderTopColor: theme.border, paddingBottom: insets.bottom + 12 }]}>
+      <View style={[pageStyles.column, styles.bar, { backgroundColor: theme.bgSurface, borderTopColor: theme.border, paddingBottom: insets.bottom + 12 }]}>
         {tab > 0 ? (
           <Pressable onPress={() => goTab(tab - 1)} style={[styles.sideBtn, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
             <ChevronLeft size={20} color={accent} />
@@ -511,7 +512,7 @@ const styles = StyleSheet.create({
   nextText: { flex: 1, fontSize: 13.5, fontWeight: '600', lineHeight: 19 },
   preview: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, padding: 12 },
   mono: { fontSize: 11, lineHeight: 16, fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }) },
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  bar: { position: 'absolute', bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   mainBtn: { minHeight: 52, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   mainText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
   sideBtn: { width: 52, height: 52, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

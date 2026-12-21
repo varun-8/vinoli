@@ -1,3 +1,4 @@
+import { pageStyles } from '../src/components/pageStyles';
 import React, { useEffect, useState } from 'react';
 import { Alert, Image, LayoutAnimation, Pressable, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -21,8 +22,8 @@ type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth
 function Section({ icon: Icon, tint, title, summary, open, onToggle, children }: { icon: IconType; tint: string; title: string; summary?: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
   const { theme } = useVinnoli();
   return (
-    <View style={[styles.section, { borderColor: theme.border }]}>
-      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.head}>
+    <View style={[styles.section, { borderColor: open ? theme.accentBlue : theme.border, backgroundColor: theme.bgSurface }]}>
+      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }} style={({ pressed }) => [styles.head, pressed && { backgroundColor: theme.bgSubtle }]}>
         <View style={[styles.badge, { backgroundColor: tint + '1F' }]}>
           <Icon size={19} color={tint} strokeWidth={2} />
         </View>
@@ -391,9 +392,9 @@ export default function SettingsScreen() {
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
       <NavHeader title={t('அமைப்புகள்', 'Settings')} />
 
-      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: Math.max(insets.bottom, 12) + 32 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[pageStyles.column, styles.container, { paddingBottom: Math.max(insets.bottom, 12) + 32 }]} showsVerticalScrollIndicator={false}>
         <Reveal>
-          <Pressable onPress={() => router.push('/jathagam-detail' as Href)} accessibilityRole="button" style={[styles.profile, { borderColor: theme.border }]}>
+          <Pressable onPress={() => router.push('/jathagam-detail' as Href)} accessibilityRole="button" style={[styles.profile, { borderColor: theme.border, backgroundColor: theme.bgSurface }]}>
             <View style={[styles.avatar, { backgroundColor: theme.textPrimary }]}>
               <Text style={[styles.initial, { color: theme.bgCanvas }]}>{(activeInput.name || '?').trim().charAt(0).toUpperCase()}</Text>
             </View>

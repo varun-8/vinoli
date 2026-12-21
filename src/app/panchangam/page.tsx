@@ -32,7 +32,7 @@ export default function PanchangamPage() {
       <Navbar />
 
       <main className="mx-auto max-w-5xl px-4 py-10 space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="vinoli-page-heading flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="font-mono-tabular text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
               {t('திருக்கணிதம் · தினசரி தமிழ் பஞ்சாங்கம்', 'THIRUKANITHAM · DAILY TAMIL PANCHANGAM')}

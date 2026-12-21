@@ -1,9 +1,11 @@
+import { pageStyles } from '../src/components/pageStyles';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
+import { Hand, Moon, Sunrise } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
 import { MobileVedicChart } from '../src/components/MobileVedicChart';
 import { Card, NavHeader, Reveal, Segmented } from '../src/components/ui';
@@ -41,19 +43,21 @@ export default function InteractiveCanvasScreen() {
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
       <NavHeader title={t('ஜாதக பலகை', 'Interactive Canvas')} backLabel={t('முகப்பு', 'Home')} />
 
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[pageStyles.column, styles.container]} showsVerticalScrollIndicator={false}>
         <Reveal>
           <LinearGradient colors={skyColors('Mo')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.hero}>
             <SkyCardBackground planet="Mo" />
             <Text style={styles.name} numberOfLines={1}>{chart.input.name}</Text>
             <View style={styles.heroChips}>
               <View style={styles.heroChip}>
+                <Sunrise size={15} strokeWidth={1.8} color='#FFFFFF' />
                 <Text style={styles.heroChipText}>
-                  🌅 {lang === 'ta' ? chart.ascendant.ta : chart.ascendant.en} {t('லக்னம்', 'Lagna')}
+                  {lang === 'ta' ? chart.ascendant.ta : chart.ascendant.en} {t('லக்னம்', 'Lagna')}
                 </Text>
               </View>
               <View style={styles.heroChip}>
-                <Text style={styles.heroChipText}>🌙 {lang === 'ta' ? chart.moonSign.ta : chart.moonSign.en}</Text>
+                <Moon size={15} strokeWidth={1.8} color='#FFFFFF' />
+                <Text style={styles.heroChipText}>{lang === 'ta' ? chart.moonSign.ta : chart.moonSign.en}</Text>
               </View>
             </View>
           </LinearGradient>
@@ -62,8 +66,8 @@ export default function InteractiveCanvasScreen() {
         <Reveal delay={60}>
           <Segmented
             options={[
-              { id: 'south', label: `🧭 ${t('தென்னிந்திய', 'South Indian')}` },
-              { id: 'north', label: `💠 ${t('வடஇந்திய', 'North Indian')}` },
+              { id: 'south', label: t('தென்னிந்திய', 'South Indian') },
+              { id: 'north', label: t('வடஇந்திய', 'North Indian') },
             ]}
             value={styleMode}
             onChange={setStyleMode}
@@ -71,8 +75,8 @@ export default function InteractiveCanvasScreen() {
         </Reveal>
 
         <Reveal delay={100}>
-          <View style={styles.hintRow}>
-            <Text style={{ fontSize: 13 }}>👆</Text>
+          <View style={[styles.hintRow, { backgroundColor: theme.accentBlueSoft }]}>
+            <Hand size={16} strokeWidth={1.8} color={theme.accentBlue} />
             <Text style={[styles.hint, { color: theme.textMuted }]}>
               {t(
                 'கிரகத்தைத் தட்டினால் அதன் பார்வை வீடுகள் ஒளிரும்.',
@@ -224,10 +228,10 @@ const styles = StyleSheet.create({
   hero: { borderRadius: 28, padding: 18, gap: 10, overflow: 'hidden' },
   name: { color: '#FFF', fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
   heroChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  heroChip: { backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6 },
+  heroChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6 },
   heroChipText: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
-  hintRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  hint: { fontSize: 12, flex: 1 },
+  hintRow: { flexDirection: 'row', alignItems: 'center', gap: 9, padding: 12, borderRadius: 14 },
+  hint: { flexShrink: 1, fontSize: 12, flex: 1 },
   strip: { gap: 8, paddingVertical: 2 },
   pChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7 },
   pDot: { width: 8, height: 8, borderRadius: 4 },

@@ -2,6 +2,7 @@ import React from 'react';
 import {
   StyleSheet,
   PixelRatio,
+  Platform,
   Text as RNText,
   TextInput as RNTextInput,
   TextInputProps,
@@ -31,7 +32,8 @@ const FAMILY = {
 export function themedTextStyle(style: TextProps['style']): TextStyle {
   const flat = (StyleSheet.flatten(style) || {}) as TextStyle;
   const w = String(flat.fontWeight ?? '400');
-  const customReady = areCustomFontsReady();
+  const web = Platform.OS === 'web';
+  const customReady = web || areCustomFontsReady();
   const fontFamily =
     flat.fontFamily ??
     (customReady
@@ -45,7 +47,10 @@ export function themedTextStyle(style: TextProps['style']): TextStyle {
       : undefined);
   const out: { -readonly [K in keyof TextStyle]: TextStyle[K] } = {
     ...flat,
-    ...(fontFamily ? { fontFamily, fontWeight: 'normal' as const } : {}),
+    ...(fontFamily ? {
+      fontFamily: web && !flat.fontFamily ? `${fontFamily}, 'Noto Sans Tamil', 'Nirmala UI', sans-serif` : fontFamily,
+      fontWeight: 'normal' as const,
+    } : {}),
   };
   if (typeof flat.fontSize === 'number') out.fontSize = Math.max(MIN_SIZE, Math.round(flat.fontSize * SCALE * 2) / 2);
   if (typeof flat.lineHeight === 'number') out.lineHeight = Math.round(flat.lineHeight * SCALE * 2) / 2;

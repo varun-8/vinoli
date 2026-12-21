@@ -1,3 +1,4 @@
+import { PAGE_MAX_WIDTH, pageStyles } from '../../src/components/pageStyles';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../src/components/AppText';
@@ -68,7 +69,7 @@ export default function HomeScreen() {
   const gap = width < 380 ? 10 : 14;
   // measure the real grid width so the 3 columns always fit exactly, whatever the screen
   const [gridW, setGridW] = useState(0);
-  const tileW = Math.floor(((gridW || width - pad * 2) - gap * 2) / 3);
+  const tileW = Math.floor(((gridW || Math.min(width, PAGE_MAX_WIDTH) - pad * 2) - gap * 2) / 3);
 
   // Today's almanac highlights for the current location; recomputed when the date rolls over.
   const todayStr = useToday();
@@ -136,6 +137,7 @@ export default function HomeScreen() {
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
       <ScrollView
         contentContainerStyle={[
+          pageStyles.column,
           styles.container,
           { paddingHorizontal: pad, paddingBottom: 64 + Math.max(insets.bottom, 12) + 28 },
         ]}
@@ -230,7 +232,7 @@ export default function HomeScreen() {
                 </View>
               ) : null}
               <Pressable
-                onPress={() => router.push('/(tabs)/calendar' as Href)}
+                onPress={() => router.navigate('/(tabs)/panchangam' as Href)}
                 accessibilityRole="button"
                 accessibilityLabel={t('இன்றைய பஞ்சாங்கம்', "Today's almanac")}
                 style={styles.todayLink}

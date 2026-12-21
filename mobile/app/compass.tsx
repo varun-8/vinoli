@@ -1,3 +1,4 @@
+import { pageStyles } from '../src/components/pageStyles';
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../src/components/AppText';
@@ -183,7 +184,7 @@ export default function CompassScreen() {
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
       <NavHeader title={t('திசைகாட்டி', 'Compass')} backLabel={t('முகப்பு', 'Home')} />
 
-      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[pageStyles.column, styles.container, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
         <Segmented
           options={[
             { id: 'compass', label: t('திசைகாட்டி', 'Compass') },
@@ -423,7 +424,7 @@ const styles = StyleSheet.create({
   disclaimer: { fontSize: 11, lineHeight: 16, textAlign: 'center', paddingHorizontal: 8 },
   emo: { fontSize: 16 },
   bodyChips: { alignSelf: 'stretch', flexDirection: 'row', gap: 8, marginTop: 4 },
-  bodyChip: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  bodyChip: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   bodyIcon: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   bodyName: { color: 'rgba(255,255,255,0.65)', fontSize: 9.5, fontWeight: '800' },
   bodyWhere: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
@@ -435,7 +436,7 @@ const styles = StyleSheet.create({
   unlockBtn: { width: 60, height: 56, borderRadius: 18, backgroundColor: 'rgba(79,209,197,0.12)', borderWidth: 1, borderColor: 'rgba(79,209,197,0.5)', alignItems: 'center', justifyContent: 'center', gap: 2 },
   unlockTxt: { color: '#4FD1C5', fontSize: 10.5, fontWeight: '800' },
   toggle: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 99, padding: 3 },
-  toggleBtn: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 99 },
+  toggleBtn: { minHeight: 44, paddingHorizontal: 10, justifyContent: 'center', borderRadius: 99 },
   toggleOn: { backgroundColor: '#FFE9A8' },
   toggleTxt: { color: 'rgba(255,255,255,0.8)', fontSize: 11.5, fontWeight: '800' },
   lockWrap: { alignSelf: 'stretch', marginTop: 10 },

@@ -3,6 +3,7 @@ import { ActivityIndicator, Animated, Easing, LayoutChangeEvent, Pressable, Pres
 import { useRouter } from 'expo-router';
 import { AlertCircle, ChevronLeft, Inbox } from 'lucide-react-native';
 import { Text } from './AppText';
+import { pageStyles } from './pageStyles';
 import { useVinnoliAppearance } from '../context/AppContext';
 
 /** The drag handle at the top of every bottom sheet: one size and colour everywhere (pass `onDark` over a gradient header). */
@@ -36,15 +37,15 @@ export function useCardShadow(): ViewStyle {
     ? {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.2,
+        shadowOpacity: 0.15,
         shadowRadius: 10,
         elevation: 2,
       }
     : {
         shadowColor: '#1B1F3B',
         shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
+        shadowOpacity: 0.045,
+        shadowRadius: 8,
         elevation: 1,
       };
 }
@@ -203,7 +204,7 @@ const segStyles = StyleSheet.create({
     shadowRadius: 3,
     elevation: 2,
   },
-  btn: { flex: 1, paddingVertical: 9, alignItems: 'center', justifyContent: 'center' },
+  btn: { flex: 1, minHeight: 44, paddingVertical: 7, alignItems: 'center', justifyContent: 'center' },
   text: { fontSize: 12, fontWeight: '700' },
 });
 
@@ -220,7 +221,7 @@ export function ScreenTitle({
   const { theme } = useVinnoliAppearance();
   return (
     <Reveal distance={8}>
-      <View style={titleStyles.row}>
+      <View style={[titleStyles.row, { borderBottomColor: theme.border }]}>
         <View style={{ flex: 1 }}>
           <Text accessibilityRole="header" style={[titleStyles.title, { color: theme.textPrimary }]}>{title}</Text>
           {subtitle ? <Text style={[titleStyles.sub, { color: theme.textMuted }]}>{subtitle}</Text> : null}
@@ -232,9 +233,9 @@ export function ScreenTitle({
 }
 
 const titleStyles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { fontSize: 28, lineHeight: 36, fontWeight: '800' },
-  sub: { fontSize: 13, lineHeight: 18, marginTop: 3 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  title: { fontSize: 29, lineHeight: 38, fontWeight: '800' },
+  sub: { fontSize: 14, lineHeight: 21, marginTop: 3 },
 });
 
 /** Small uppercase section label. */
@@ -272,7 +273,7 @@ export function Card({
         {
           backgroundColor: theme.bgSurface,
           borderColor: theme.border,
-          borderWidth: StyleSheet.hairlineWidth,
+          borderWidth: 1,
           borderRadius: 20,
           overflow: 'visible',
         },
@@ -434,9 +435,11 @@ export function NavHeader({
   const router = useRouter();
   const a = accent ?? theme.accentBlue;
   return (
-    <View style={[navStyles.bar, { borderBottomColor: borderColor ?? theme.border }]}>
+    <View style={[pageStyles.column, navStyles.bar, { borderBottomColor: borderColor ?? theme.border }]}>
       <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel={backLabel ?? t('பின்', 'Back')} style={navStyles.side}>
-        <ChevronLeft size={22} color={a} />
+        <View style={[navStyles.backIcon, { borderColor: borderColor ?? theme.border }]}>
+          <ChevronLeft size={19} color={a} strokeWidth={1.9} />
+        </View>
         <Text style={[navStyles.backText, { color: a }]} numberOfLines={1}>
           {backLabel ?? t('பின்', 'Back')}
         </Text>
@@ -451,7 +454,8 @@ export function NavHeader({
 
 const navStyles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
-  side: { flexDirection: 'row', alignItems: 'center', width: 84, minHeight: 44 },
-  backText: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
+  side: { flexDirection: 'row', alignItems: 'center', width: 80, minHeight: 44, gap: 5 },
+  backIcon: { width: 32, height: 32, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  backText: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
   title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '800', paddingHorizontal: 4 },
 });

@@ -1,3 +1,4 @@
+import { pageStyles } from '../../src/components/pageStyles';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '../../src/components/AppText';
@@ -466,7 +467,7 @@ export default function PoruthamScreen() {
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: theme.bgCanvas }]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={{ paddingBottom: 64 + Math.max(insets.bottom, 12) + 40 }}
+        contentContainerStyle={[pageStyles.column, { paddingBottom: 64 + Math.max(insets.bottom, 12) + 40 }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

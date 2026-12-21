@@ -1,3 +1,4 @@
+import { pageStyles } from '../src/components/pageStyles';
 import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../src/components/AppText';
@@ -123,7 +124,7 @@ export default function AiChatScreen() {
 
   return (
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={[styles.bar, { borderBottomColor: theme.border }]}>
+      <View style={[pageStyles.column, styles.bar, { borderBottomColor: theme.border }]}>
         <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')} style={styles.barBtn}>
           <ChevronLeft size={26} color={theme.textPrimary} />
         </Pressable>
@@ -146,7 +147,7 @@ export default function AiChatScreen() {
         </Pressable>
       </View>
 
-      <ScrollView ref={scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scroll} contentContainerStyle={[pageStyles.column, styles.body]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {!loaded ? null : !enabled ? (
           <View style={[styles.empty, { borderColor: theme.border }]}>
             <View style={[styles.emptyBadge, { backgroundColor: theme.accentBlueSoft }]}>
@@ -246,7 +247,7 @@ export default function AiChatScreen() {
       </ScrollView>
 
       {enabled ? (
-        <View style={[styles.composer, { borderTopColor: theme.border, backgroundColor: theme.bgCanvas, paddingBottom: Math.max(insets.bottom, 10) }]}>
+        <View style={[pageStyles.column, styles.composer, { borderTopColor: theme.border, backgroundColor: theme.bgCanvas, paddingBottom: Math.max(insets.bottom, 10) }]}>
           <TextInput
             value={draft}
             onChangeText={setDraft}
@@ -279,7 +280,7 @@ export default function AiChatScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
-  barBtn: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
+  barBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 17, fontWeight: '800' },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 },
   dot: { width: 7, height: 7, borderRadius: 4 },

@@ -8,11 +8,13 @@ import { LocationConfirm } from '../src/components/LocationConfirm';
 import { AppProvider, useVinnoli } from '../src/context/AppContext';
 import { ensureResourcesInstalled, subscribeFontsReady } from '../src/services/resources';
 import { loadAiConfig } from '../src/services/aiConfig';
+import { useWebTypefaces } from '../src/services/useWebTypefaces';
 import { loadIndiaHolidays } from '../src/services/holidays';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
+  useWebTypefaces();
   const { ready, onboarded, theme, initError, retryInit } = useVinnoli();
   const router = useRouter();
   const segments = useSegments();
