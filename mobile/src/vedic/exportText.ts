@@ -2,15 +2,16 @@ import { computeLiveTransits, FullChartResult } from './chart';
 import { NAKSHATRAS, PlanetId, RASIS } from './constants';
 import { addDaysStr, getSiderealPlanetPosition, localDateOf, localDateTimeToUtc } from './ephemeris';
 import { computePanchangam, getTamilCalendarExtras } from './panchangam';
-import { evaluateGocharaVedha } from './findings';
-import { evaluateSevvaiDosha } from './porutham';
+import { vimshottariAt } from './dasha';
+import { computeShaniTransitPhase, evaluateGocharaVedha } from './findings';
+import { computeTenPorutham, evaluateSevvaiDosha } from './porutham';
 import { getRecommendedTemples } from './remedies';
 import { ageAt, ageGuidance, doubleTransit, lifeStage, slowTransits, timelineLines, topicFacts, topicTimeline, transitLines, vargaLagnaMargins, vargaLines, vargottamaPlanets } from './promptFacts';
 
 /** Houses whose lords drive the topic's timing, its natural karakas, and the houses checked for Jupiter+Saturn double transit. */
 const TOPIC_KEYS: Record<AiFocus, { houses: number[]; karakas: PlanetId[]; dt: number[] }> = {
   general: { houses: [1, 9, 10], karakas: [], dt: [1, 10] },
-  career: { houses: [10, 6, 11, 2], karakas: ['Sa', 'Su', 'Me'], dt: [10] },
+  career: { houses: [10, 6, 11, 2, 7], karakas: ['Sa', 'Su', 'Me'], dt: [10] },
   business: { houses: [7, 10, 11, 3], karakas: ['Me'], dt: [10, 7] },
   finance: { houses: [2, 11, 5, 9], karakas: ['Ju'], dt: [2, 11] },
   marriage: { houses: [7, 2, 5, 11], karakas: ['Ve'], dt: [7] },
@@ -46,7 +47,7 @@ export type AiFocus =
 export function classifyReadingTopics(question: string): AiFocus[] {
   const signals: [AiFocus, RegExp][] = [
     ['career', /\b(?:job|career|promotion|interview|work)\b|வேலை|தொழில் வளர்ச்சி|பதவி உயர்வு/iu],
-    ['business', /\b(?:business|startup|freelanc\w*|entrepreneur\w*)\b|சொந்த தொழில்|வியாபாரம்/iu],
+    ['business', /\b(?:business|startup|freelanc\w*|entrepreneur\w*)\b|சொந்த(?:த்)?\s*தொழில்|வியாபாரம்/iu],
     ['finance', /\b(?:money|finance|income|salary|savings|debt)\b|பணம்|வருமானம்|சம்பளம்|கடன்/iu],
     ['marriage', /\b(?:marriage|married|spouse|relationship|wedding)\b|திருமணம்|திருமண|கல்யாணம்|துணை/iu],
     ['children', /\b(?:child|children|parenthood)\b|குழந்தை|பிள்ளை/iu],
@@ -58,12 +59,14 @@ export function classifyReadingTopics(question: string): AiFocus[] {
     ['legal', /\b(?:court|lawsuit|legal)\b|வழக்கு|நீதிமன்றம்/iu],
     ['spiritual', /\b(?:spiritual|temple|remedy|remedies)\b|ஆன்மீகம்|பரிகாரம்/iu],
   ];
-  const result = signals.filter(([, pattern]) => pattern.test(question)).map(([topic]) => topic).slice(0, 3);
+  const pureCareer = /(?:^|[^\p{L}\p{M}])தொழில்(?:$|[^\p{L}\p{M}])/u.test(question.replace(/சொந்த(?:த்)?\s*தொழில்/gu, ''));
+  const result = signals.filter(([topic, pattern]) => pattern.test(question) || (topic === 'career' && pureCareer)).map(([topic]) => topic).slice(0, 3);
+  if (result.length === 0 && /\b(?:timing|muhurtham|auspicious date)\b|முகூர்த்தம்|சுப தினம்/iu.test(question)) return ['timing'];
   return result;
 }
 export function inferReadingTopics(question: string): AiFocus[] {
   const result = classifyReadingTopics(question);
-  return result.length ? result : ['general'];
+  return result.length ? result : /\bwhen\b|எப்போ|எப்போது/iu.test(question) ? ['timing'] : ['general'];
 }
 
 export interface TopicSpec {
@@ -99,7 +102,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
   },
   career: {
     title: 'Career and profession',
-    houses: [10, 6, 2, 11],
+    houses: [10, 6, 2, 11, 7],
     planets: ['10th lord', 'Sun', 'Saturn', 'Amatyakaraka'],
     vargas: ['D1', 'D10', 'D9'],
     ask: [
@@ -184,7 +187,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     ask: [
       'Children: easy, delayed, difficult, or a tendency to denial. Say plainly.',
       'The best window to have a child and the second window; years to be careful.',
-      'Likely number of children; boy or girl only if clearly shown, else say not clear.',
+      'Offer a non-deterministic reflection about family or parenting; do not predict fertility, number of children, or sex.',
       'Nature and future of the children and how they will be with me.',
       'How serious any obstacle is and what helps; advise a doctor for medical concerns.',
     ],
@@ -221,7 +224,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
       'Diet, routine and check-ups to follow; add a short medical disclaimer.',
     ],
     rules: [
-      'Lagna and its lord = vitality; 6th disease; 8th chronic trouble; 12th hospital. Mo mind; Su heart, bones; Ma blood, accidents, surgery; Sa chronic, joints, nerves; Me nerves, skin; Ju liver, fat; Ve kidney, reproductive; Ra hard-to-diagnose. Judge strength and affliction.',
+      'Use these houses only as traditional wellness symbolism. Never infer a condition, body-system risk, surgery, or hospitalisation from a chart.',
     ],
     verdict: 'Robust / Average / Delicate / High-risk periods',
   },
@@ -533,8 +536,8 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   const inp = chart.input;
   // Fine charts (D60) are only meaningful with an exact, stable birth time.
   const margins = vargaLagnaMargins(chart);
-  if (!inp.unknownTime && (margins.D60 ?? 0) >= 2 && level < 3) needs.add('D60');
-  else needs.delete('D60');
+  const reliableD60 = !inp.unknownTime && (margins.D60 ?? 0) >= 2;
+  if (!reliableD60) needs.delete('D60');
   const age = ageAt(chart.utcIso, today);
   const baseHorizon = focuses.includes('timing') ? 6 : single ? 12 : 10;
   const horizon = level >= 5 ? Math.min(baseHorizon, 5) : level >= 4 ? Math.min(baseHorizon, 6) : level >= 2 ? Math.min(baseHorizon, single ? 10 : 8) : baseHorizon;
@@ -569,7 +572,12 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
     );
     TOPIC_KEYS[f].karakas.forEach((id) => rel.add(id));
   });
-  const dashaLords = [chart.dasha.currentMahadasha.lordEn, chart.dasha.currentBhukti.lordEn, chart.dasha.currentAntaram.lordEn];
+  const d = { ...chart.dasha, ...vimshottariAt(chart.dasha.mahadashas, today) };
+  const shani = sec.doshas || focuses.includes('timing')
+    ? computeShaniTransitPhase(chart.moonSign.index, Math.floor(getSiderealPlanetPosition('Sa', today, inp.ayanamsa ?? 'lahiri').longitude / 30))
+    : chart.shaniPhase;
+  const snapshotChart = { ...chart, dasha: d, shaniPhase: shani };
+  const dashaLords = [d.currentMahadasha.lordEn, d.currentBhukti.lordEn, d.currentAntaram.lordEn];
   planets.forEach((p) => dashaLords.includes(p.en) && rel.add(p.id));
 
   // ---------- Instructions ----------
@@ -654,7 +662,6 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
 
   // ---------- Dasha ----------
   h('VIMSHOTTARI DASHA');
-  const d = chart.dasha;
   L.push(`- Now: ${d.currentMahadasha.lordEn} MD ${fmtDate(d.currentMahadasha.startIso).slice(0, 7)}→${fmtDate(d.currentMahadasha.endIso).slice(0, 7)} · ${d.currentBhukti.lordEn} bhukti →${fmtDate(d.currentBhukti.endIso).slice(0, 7)} · ${d.currentAntaram.lordEn} antaram →${fmtDate(d.currentAntaram.endIso)}`);
   if (sec.dashaTimeline) {
     const lifeEnd = Date.parse(chart.utcIso) + 85 * 365.25 * 86400000;
@@ -664,7 +671,7 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   // ---------- Computed facts ----------
   const factTopics = level >= 5 && !single ? [] : level >= 4 ? focuses.slice(0, 1) : level >= 3 ? focuses.slice(0, 2) : focuses;
   factTopics.forEach((f) => {
-    const facts = topicFacts(chart, f);
+    const facts = topicFacts(snapshotChart, f);
     if (facts.length) {
       h(`COMPUTED FACTS — ${TOPIC_SPECS[f].title.toUpperCase()} (exact; do not recount)`);
       L.push(...facts);
@@ -715,7 +722,7 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
     } catch {
       /* ignore */
     }
-    L.push(`- Saturn phase now: ${chart.shaniPhase.active ? `${chart.shaniPhase.titleEn} (h${chart.shaniPhase.houseFromMoon} from Moon)` : 'none'}`);
+    L.push(`- Saturn phase now: ${shani.active ? `${shani.titleEn} (h${shani.houseFromMoon} from Moon)` : 'none'}`);
     const flagged = chart.yogas.filter((y) => y.category === 'Dosha' || y.category === 'Combustion');
     const on = flagged.filter((y) => y.present);
     on.forEach((y) => L.push(`- ${y.nameEn}: PRESENT${y.severity && y.severity !== 'none' ? ` (${y.severity})` : ''}${level < 2 ? ` — ${y.descriptionEn}` : ''}`));
@@ -778,22 +785,32 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
     }
   }
 
-  if (opts.partner?.input.unknownTime) {
+  if (focuses.includes('marriage') && opts.partner?.input.unknownTime) {
     h('MARRIAGE PARTNER');
     L.push('- Partner birth time is unknown. Do not infer compatibility or timing; no partner chart facts are supplied.');
-  } else if (opts.partner) {
+  } else if (focuses.includes('marriage') && opts.partner) {
     const pc = opts.partner;
     h('MARRIAGE PARTNER');
-    L.push(
-      `- ${pc.input.name}, born ${pc.input.date} ${pc.input.time}; Lagna ${pc.ascendant.en}, Moon ${pc.moonSign.en}, star ${pc.nakshatra.en} pada ${pc.nakshatra.pada}; dasha ${pc.dasha.currentMahadasha.lordEn}/${pc.dasha.currentBhukti.lordEn}`,
-      '- Also give: 10 porutham view (Rajju and Vedhai mandatory), Sevvai dosham balance, 7th house and Navamsa synergy, dasha compatibility.'
-    );
+    const bride = chart.input.gender === 'female' ? chart : pc.input.gender === 'female' ? pc : undefined;
+    const groom = chart.input.gender === 'male' ? chart : pc.input.gender === 'male' ? pc : undefined;
+    if (bride && groom) {
+      const result = computeTenPorutham(bride.nakshatra.index, bride.moonSign.index, groom.nakshatra.index, groom.moonSign.index);
+      L.push('- Computed directional Tamil matching (private): ' + result.items.map((i) => i.nameEn + ': ' + i.status).join('; '));
+    } else {
+      L.push('- Directional Tamil matching was not computed: matching roles were not available. Do not infer them.');
+    }
+    const sevvai = (c: FullChartResult) => {
+      const check = evaluateSevvaiDosha(c);
+      return check.hasDosha ? 'present' : check.cancelled ? 'cancelled' : 'none';
+    };
+    L.push(`- Computed Sevvai checks (private): native ${sevvai(chart)}; partner ${sevvai(pc)}.`);
+    L.push('- Summarise supplied matching facts only. No partnership timing, dasha compatibility, or Navamsa comparison was computed.');
   }
 
   // ---------- Divisional charts (D1 is the planet line above) ----------
-  const codes = (sec.vargas ? chart.shodasavarga.map((v) => v.meta.code) : chart.shodasavarga.filter((v) => needs.has(v.meta.code)).map((v) => v.meta.code)).filter((c) => c !== 'D1');
+  const codes = (sec.vargas ? chart.shodasavarga.map((v) => v.meta.code) : chart.shodasavarga.filter((v) => needs.has(v.meta.code)).map((v) => v.meta.code)).filter((c) => c !== 'D1' && (c !== 'D60' || reliableD60));
   if (codes.length) {
-    h(sec.vargas ? 'DIVISIONAL CHARTS (all; h = house from that chart\'s lagna)' : 'DIVISIONAL CHARTS (h = house from that chart\'s lagna)');
+    h(sec.vargas ? 'DIVISIONAL CHARTS (available; h = house from that chart\'s lagna)' : 'DIVISIONAL CHARTS (h = house from that chart\'s lagna)');
     L.push(...vargaLines(chart, codes));
   }
 

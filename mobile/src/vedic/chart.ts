@@ -1,3 +1,4 @@
+import { nakshatraAtLongitude } from './zodiacSegments';
 import { AshtakavargaResult, computeAshtakavarga } from './ashtakavarga';
 import { AyanamsaType, GRAHAS, NAKSHATRAS, PlanetId, RASIS } from './constants';
 import { computeVimshottariDasha, VimshottariResult } from './dasha';
@@ -91,8 +92,7 @@ function castBirthChartRaw(input: BirthInput): FullChartResult {
 
   const lagnaLon = getSiderealAscendant(utcDate, input.lat, input.lng, ayanamsaType);
   const lagnaSignIdx = Math.floor(lagnaLon / 30) % 12;
-  const lagnaNakIdx = Math.floor(lagnaLon / (360 / 27)) % 27;
-  const lagnaPada = (Math.floor((lagnaLon % (360 / 27)) / (360 / 108)) % 4) + 1;
+  const { index: lagnaNakIdx, pada: lagnaPada } = nakshatraAtLongitude(lagnaLon);
 
   const lagnaPlacement: GrahaPlacement = {
     id: 'La',
@@ -133,8 +133,7 @@ function castBirthChartRaw(input: BirthInput): FullChartResult {
     longitudes[pid] = pos.longitude;
     const signIndex = Math.floor(pos.longitude / 30) % 12;
     const house = ((signIndex - lagnaSignIdx + 12) % 12) + 1;
-    const nakIdx = Math.floor(pos.longitude / (360 / 27)) % 27;
-    const pada = (Math.floor((pos.longitude % (360 / 27)) / (360 / 108)) % 4) + 1;
+    const { index: nakIdx, pada } = nakshatraAtLongitude(pos.longitude);
     const dignity = getDignity(pid, signIndex, pos.longitude % 30);
     const combust = pid === 'Su' ? false : isCombust(pid, pos.longitude, sunPos.longitude);
     const drishtiHouses = GRAHAS[pid].drishtiOffsets.map((off) => ((house + off - 2) % 12) + 1);
@@ -183,7 +182,7 @@ function castBirthChartRaw(input: BirthInput): FullChartResult {
 
   const now = new Date();
   const todayMoonLon = getSiderealPlanetPosition('Mo', now, ayanamsaType).longitude;
-  const todayMoonNakIdx = Math.floor(todayMoonLon / (360 / 27)) % 27;
+  const todayMoonNakIdx = nakshatraAtLongitude(todayMoonLon).index;
   const tarabalaToday = computeTarabala(moonPlacement.nakshatraIndex, todayMoonNakIdx);
 
   const todaySaturnLon = getSiderealPlanetPosition('Sa', now, ayanamsaType).longitude;
@@ -275,7 +274,7 @@ export function computeLiveTransits(
     const pos = getSiderealPlanetPosition(pid, date, ayanamsa);
     const signIndex = Math.floor(pos.longitude / 30) % 12;
     const degInSign = pos.longitude % 30;
-    const nakIdx = Math.floor(pos.longitude / (360 / 27)) % 27;
+    const nakIdx = nakshatraAtLongitude(pos.longitude).index;
     const houseFromMoon = ((signIndex - natalMoonSign + 12) % 12) + 1;
     const houseFromLagna = ((signIndex - natalLagnaSign + 12) % 12) + 1;
     const isFav = GOCHARA_FAVOURABLE_FROM_MOON[pid].includes(houseFromMoon);

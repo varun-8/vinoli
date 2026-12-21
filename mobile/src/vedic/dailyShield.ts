@@ -1,3 +1,4 @@
+import { nakshatraAtLongitude } from './zodiacSegments';
 import { computeTarabala } from './findings';
 import { getAyanamsa, getJulianDay, getTropicalPlanetLongitude, localDateTimeToUtc, normalizeDeg } from './ephemeris';
 import type { FullChartResult } from './chart';
@@ -63,7 +64,7 @@ function moonLon(ms: number): number {
 function stateAt(ms: number, natalSign: number, natalNak: number) {
   const lon = moonLon(ms);
   const sign = Math.floor(lon / 30);
-  const nak = Math.floor(lon / (360 / 27)) % 27;
+  const nak = nakshatraAtLongitude(lon).index;
   const tara = computeTarabala(natalNak, nak);
   return { chandra: (sign - natalSign + 12) % 12 === 7, tara: tara.taraNumber };
 }

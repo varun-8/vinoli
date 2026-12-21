@@ -1,4 +1,5 @@
 import { GRAHAS, NAKSHATRAS, PlanetId, VIMSHOTTARI_ORDER, VIMSHOTTARI_YEARS } from './constants';
+import { nakshatraAtLongitude } from './zodiacSegments';
 
 export interface DashaPeriod {
   lord: PlanetId;
@@ -92,10 +93,7 @@ export function computeVimshottariDasha(
   birthDateUtc: Date,
   targetDate: Date = new Date()
 ): VimshottariResult {
-  const nakSpan = 360 / 27; // 13.333333°
-  const nakIndex = Math.floor(moonLongitude / nakSpan) % 27;
-  const degInNak = moonLongitude % nakSpan;
-  const remainingFraction = (nakSpan - degInNak) / nakSpan;
+  const { index: nakIndex, remaining: remainingFraction } = nakshatraAtLongitude(moonLongitude);
 
   const startLord = NAKSHATRAS[nakIndex].lord;
   const startLordIdx = VIMSHOTTARI_ORDER.indexOf(startLord);
@@ -106,6 +104,7 @@ export function computeVimshottariDasha(
   const elapsedYears = firstFullYears - balanceYears;
   let mahaCursor = addYears(birthDateUtc, -elapsedYears);
 
+  const latest = addYears(birthDateUtc, 120);
   const mahadashas: DashaPeriod[] = [];
   for (let cycle = 0; cycle < 2; cycle++) {
     for (let i = 0; i < 9; i++) {
@@ -113,19 +112,20 @@ export function computeVimshottariDasha(
       const yrs = VIMSHOTTARI_YEARS[lord];
       const end = addYears(mahaCursor, yrs);
       // Only keep periods that end after birth and start within 120 years of birth
-      if (end.getTime() > birthDateUtc.getTime() && mahaCursor.getTime() < addYears(birthDateUtc, 115).getTime()) {
+      if (end.getTime() > birthDateUtc.getTime() && mahaCursor < latest) {
         const clampedStart = mahaCursor.getTime() < birthDateUtc.getTime() ? birthDateUtc : mahaCursor;
-        // Sub-periods that began before birth are clamped to the birth moment, like their Mahadasha.
-        const bhuktis = clipPeriods(buildSubPeriods(lord, mahaCursor, yrs, 2), clampedStart, end);
+        const clampedEnd = end > latest ? latest : end;
+        // Clip both ends at every level, retaining the actual sub-period order.
+        const bhuktis = clipPeriods(buildSubPeriods(lord, mahaCursor, yrs, 2), clampedStart, clampedEnd);
         mahadashas.push({
           lord,
           lordEn: GRAHAS[lord].en,
           lordTa: GRAHAS[lord].ta,
           startIso: clampedStart.toISOString(),
-          endIso: end.toISOString(),
+          endIso: clampedEnd.toISOString(),
           startYear: clampedStart.getUTCFullYear() + clampedStart.getUTCMonth() / 12,
-          endYear: end.getUTCFullYear() + end.getUTCMonth() / 12,
-          durationYears: Number(((end.getTime() - clampedStart.getTime()) / MS_PER_YEAR).toFixed(2)),
+          endYear: clampedEnd.getUTCFullYear() + clampedEnd.getUTCMonth() / 12,
+          durationYears: Number(((clampedEnd.getTime() - clampedStart.getTime()) / MS_PER_YEAR).toFixed(2)),
           subPeriods: bhuktis,
         });
       }
@@ -133,16 +133,18 @@ export function computeVimshottariDasha(
     }
   }
 
-  const currentMahadasha = periodAt(mahadashas, targetDate);
-  const currentBhukti = periodAt(currentMahadasha.subPeriods!, targetDate);
-  const currentAntaram = periodAt(currentBhukti.subPeriods!, targetDate);
-
   return {
     birthNakshatraIndex: nakIndex,
     balanceYears: Number(balanceYears.toFixed(2)),
     mahadashas,
-    currentMahadasha,
-    currentBhukti,
-    currentAntaram,
+    ...vimshottariAt(mahadashas, targetDate),
   };
+}
+
+/** Reuse the computed timeline when rendering a reading for another snapshot. */
+export function vimshottariAt(mahadashas: DashaPeriod[], targetDate: Date) {
+  const currentMahadasha = periodAt(mahadashas, targetDate);
+  const currentBhukti = periodAt(currentMahadasha.subPeriods!, targetDate);
+  const currentAntaram = periodAt(currentBhukti.subPeriods!, targetDate);
+  return { currentMahadasha, currentBhukti, currentAntaram };
 }

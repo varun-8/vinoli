@@ -1,3 +1,4 @@
+import { nakshatraAtLongitude } from './zodiacSegments';
 import {
   GRAHAS,
   KARANA_NAMES,
@@ -151,7 +152,7 @@ function computePanchangamRaw(dateStr: string, lat: number, lng: number, timezon
   const tithiInfo = TITHI_NAMES[tithiIdx];
 
   // Nakshatra (13°20' = 360/27)
-  const nakIdx = Math.floor(moonLon / (360 / 27)) % 27;
+  const nakIdx = nakshatraAtLongitude(moonLon).index;
   const nakInfo = NAKSHATRAS[nakIdx];
 
   // Yoga (Sun + Moon) / (360/27)
@@ -460,7 +461,7 @@ export function getTamilCalendarExtras(
     ayanaTa: uttara ? 'உத்தராயணம்' : 'தட்சிணாயனம்',
     ayanaEn: uttara ? 'Uttarayanam' : 'Dakshinayanam',
     chandrashtamamRasiIdx: chandraRasiIdx,
-    nakshatraIdx: Math.floor(moonLonRise / (360 / 27)) % 27,
+    nakshatraIdx: nakshatraAtLongitude(moonLonRise).index,
     tamilMonthTa: tm.ta,
     tamilMonthEn: tm.en,
     tamilDay,

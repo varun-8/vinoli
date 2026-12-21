@@ -1,3 +1,4 @@
+import { nakshatraAtLongitude } from './zodiacSegments';
 import { KARANA_NAMES, NAKSHATRAS, TITHI_NAMES, VARA_NAMES, YOGA_NAMES } from './constants';
 import {
   addDaysStr,
@@ -118,7 +119,7 @@ export function findMuhurthamDays(
     const tithiRaw = Math.floor(diff / 12);
     const tithiIdx = tithiRaw === 14 ? 14 : tithiRaw === 29 ? 15 : tithiRaw % 15;
     const tithiInPaksha = tithiRaw % 15; // 0..14
-    const nak = Math.floor(moonLon / (360 / 27)) % 27;
+    const nak = nakshatraAtLongitude(moonLon).index;
     const yoga = Math.floor(normalizeDeg(sunLon + moonLon) / (360 / 27)) % 27;
     const karanaRaw = Math.floor(diff / 6);
     const isVishti = karanaRaw >= 1 && karanaRaw <= 56 && (karanaRaw - 1) % 7 === 6;

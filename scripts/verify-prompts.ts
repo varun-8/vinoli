@@ -1,5 +1,8 @@
+import { vimshottariAt } from '../mobile/src/vedic/dasha';
+import { computeTenPorutham } from '../mobile/src/vedic/porutham';
+import { vargaLines } from '../mobile/src/vedic/promptFacts';
 import { castBirthChart } from '../mobile/src/vedic/chart';
-import { buildChartText, buildTopicReadingPackets, estimateTokens, PROMPT_TOKEN_LIMIT, TOPIC_SPECS, AiFocus, AiSections } from '../mobile/src/vedic/exportText';
+import { buildChartText, buildTopicReadingPackets, classifyReadingTopics, inferReadingTopics, estimateTokens, PROMPT_TOKEN_LIMIT, TOPIC_SPECS, AiFocus, AiSections } from '../mobile/src/vedic/exportText';
 
 const charts = [
   castBirthChart({ name: 'T', date: '1996-08-22', time: '09:15', timezone: 'Asia/Kolkata', lat: 13.08, lng: 80.27, place: 'Chennai', ayanamsa: 'lahiri', gender: 'male' } as any),
@@ -71,6 +74,41 @@ const unknownPartner = buildTopicReadingPackets(charts[0], { focus: ['career', '
 if (/MARRIAGE PARTNER/.test(unknownPartner[0].text)) fail('partner data in career');
 const partnerBlock = unknownPartner[1].text.split(/^## /m).find((h) => h.startsWith('MARRIAGE PARTNER')) ?? '';
 if (!partnerBlock.includes('birth time is unknown') || /Lagna|dasha|06:00/.test(partnerBlock)) fail('assumed partner chart leaked');
+for (const [question, expected] of [
+  ['தொழில்', 'career'],
+  ['எனக்கு சொந்தத் தொழில் எப்படி?', 'business'],
+  ['முகூர்த்தம் எப்போது?', 'timing'],
+  ['எப்போது நல்ல காலம்?', 'timing'],
+  ['When will I get a job?', 'career'],
+]) if (inferReadingTopics(question).join() !== expected) fail('topic routing: ' + question);
+if (classifyReadingTopics('எப்போது நல்ல காலம்?').length) fail('generic follow-up should keep current topic');
+
+for (const chart of charts.slice(0, 2)) {
+  for (const f of topics) {
+    const packet = buildChartText(chart, { focus: f, today });
+    const required = TOPIC_SPECS[f].vargas.filter((code) => code !== 'D1' && code !== 'D60');
+    for (const line of vargaLines(chart, required)) if (!packet.includes(line)) fail(f + ': divisional payload differs from chart: ' + line);
+    if (f !== 'spiritual' && /^D60 /m.test(packet)) fail(f + ': unsolicited D60');
+  }
+}
+const unstable = { ...charts[0], lagna: { ...charts[0].lagna, degInSign: 0 } };
+const unstablePrompt = buildChartText(unstable, { focus: 'finance', sections: { vargas: true }, today });
+if (/^D60 /m.test(unstablePrompt) || !/^D2 /m.test(unstablePrompt)) fail('unstable all-vargas should omit only unreliable D60');
+const at = new Date(charts[0].dasha.mahadashas[0].startIso);
+const snap = vimshottariAt(charts[0].dasha.mahadashas, at);
+const historical = buildChartText(charts[0], { focus: 'career', today: at });
+if (!historical.includes('Now: ' + snap.currentMahadasha.lordEn + ' MD') ||
+    !historical.includes(snap.currentBhukti.lordEn + ' bhukti')) fail('reading uses stale dasha instead of snapshot');
+const historicalTiming = buildChartText(charts[0], { focus: 'timing', today: at });
+if (!historicalTiming.includes('Current Dasha: ' + snap.currentMahadasha.lordEn + ' MD')) fail('timing facts use stale dasha instead of snapshot');
+const expectedPair = computeTenPorutham(charts[1].nakshatra.index, charts[1].moonSign.index, charts[0].nakshatra.index, charts[0].moonSign.index);
+const pair = buildChartText(charts[0], { focus: 'marriage', partner: charts[1], today });
+if (!pair.includes('Computed directional Tamil matching') ||
+    expectedPair.items.some((i) => !pair.includes(i.nameEn + ': ' + i.status))) fail('missing precomputed directional porutham');
+const unspecifiedPartner = { ...charts[1], input: { ...charts[1].input, gender: undefined } };
+if (!buildChartText(charts[0], { focus: 'marriage', partner: unspecifiedPartner, today })
+    .includes('matching roles were not available')) fail('assumed directional matching roles');
+
 const c = charts[0];
 for (const f of topics) console.log(f.padEnd(10), String(estimateTokens(buildChartText(c, { focus: [f], today }))).padStart(5), 'tokens');
 for (const combo of combos) console.log(combo.join('+').slice(0, 40).padEnd(42), String(estimateTokens(buildChartText(c, { focus: combo, today }))).padStart(5), 'tokens');

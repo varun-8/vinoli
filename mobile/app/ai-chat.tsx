@@ -31,8 +31,7 @@ function promptFor(chart: FullChartResult, focus: AiFocus | AiFocus[], reply: 't
     return '# VEDIC READING — BIRTH TIME UNKNOWN\n' + packets.map((packet) => packet.text).join('\n\n');
   }
   return 'Multiple topics: keep each topic linked only to its own evidence. Answer them in the given order.\n\n'
-    + packets.map((packet) => packet.text).join('\n\n');
-
+    + packets.map((packet) => packet.text.replace(/^- ONLY ONE TOPIC WAS CHOSEN:.*\n/m, '')).join('\n\n');
 }
 
 /** A clearly labelled UI example; never pretend to interpret a real chart in test mode. */

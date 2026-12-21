@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -7,9 +8,7 @@ import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { LocationConfirm } from '../src/components/LocationConfirm';
 import { AppProvider, useVinnoli } from '../src/context/AppContext';
 import { ensureResourcesInstalled, subscribeFontsReady } from '../src/services/resources';
-import { loadAiConfig } from '../src/services/aiConfig';
 import { useWebTypefaces } from '../src/services/useWebTypefaces';
-import { loadIndiaHolidays } from '../src/services/holidays';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -31,16 +30,6 @@ function RootNavigator() {
       router.replace('/onboarding');
     }
   }, [ready, initError, onboarded, segments, router]);
-
-  // Warm the data other screens will ask for, after the first screen has had time to paint.
-  useEffect(() => {
-    if (!ready || initError) return;
-    const h = setTimeout(() => {
-      void loadAiConfig();
-      void loadIndiaHolidays();
-    }, 700);
-    return () => clearTimeout(h);
-  }, [ready, initError]);
 
   if (!ready || initError) {
     return <AppLoadingScreen error={initError} onRetry={retryInit} />;
@@ -80,6 +69,8 @@ export default function RootLayout() {
   const [, setFontsVersion] = useState(0);
 
   useEffect(() => {
+    // Web already serves local fonts through useWebTypefaces.
+    if (Platform.OS === 'web') return;
     const unsub = subscribeFontsReady(() => setFontsVersion((v) => v + 1));
     void ensureResourcesInstalled();
     return unsub;

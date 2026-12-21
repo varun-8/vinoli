@@ -1,13 +1,14 @@
 import { SHODASAVARGA, VargaMeta } from './constants';
+import { snapSegmentBoundary, zodiacLongitude } from './zodiacSegments';
 
-/**
- * Compute the 0..11 Rasi index of a sidereal longitude (0..360) in any Parashara Divisional Chart (D1..D60).
- */
+/** Calculate the sign in a supported chart; never fabricate an unsupported varga. */
 export function getDivisionalSign(longitude: number, division: number): number {
-  const sign = Math.floor(longitude / 30) % 12;
-  const degInSign = longitude % 30;
-  const partSize = 30 / division;
-  const partIndex = Math.floor(degInSign / partSize); // 0 .. division-1
+  const lon = zodiacLongitude(longitude);
+  const sign = Math.floor(lon / 30);
+  const degInSign = lon - sign * 30;
+  // At an internal boundary use the incoming segment. Clamp only the last
+  // segment: sign computation handles an actual sign boundary independently.
+  const partIndex = Math.min(division - 1, Math.floor(snapSegmentBoundary(degInSign * division / 30)));
 
   switch (division) {
     case 1: // Rasi
@@ -96,7 +97,7 @@ export function getDivisionalSign(longitude: number, division: number): number {
     case 60: // Shashtiamsa
       return (sign + partIndex) % 12;
     default:
-      return (sign + partIndex) % 12;
+      throw new RangeError(`Unsupported divisional chart D${division}`);
   }
 }
 
