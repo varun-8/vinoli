@@ -365,7 +365,16 @@ export function careerFacts(chart: FullChartResult): string[] {
     );
     out.push(`- Planets dignified in D10: ${strong.join(', ') || 'none'}`);
   }
-  out.push('- Sector choice: the planets that are BOTH strong and tied to the 10th (from Lagna, Moon or in D10) decide the field. Rank them and map each to its fields (Su govt/admin, Mo public/care, Ma engineering/defence, Me IT/trade/accounts, Ju teaching/law/finance, Ve arts/design, Sa industry/systems, Ra tech/foreign, Ke research/healing).');
+  if (d10) {
+    const l = d10.lagnaSign;
+    const comparison = [6, 7, 10, 11].map((house) => {
+      const hs = (l + house - 1) % 12;
+      const lord = RASIS[hs].lord as PlanetId;
+      const present = Object.entries(d10.positions).filter(([id, sg]) => id !== 'La' && hs === sg).map(([id]) => id).join(',') || 'none';
+      return 'H' + house + ' ' + lord + ' in H' + vHouse(l, d10.positions[lord]) + '; occupants ' + present;
+    });
+    out.push('- D10 service, enterprise, vocation and gains: ' + comparison.join(' | ') + vNote(chart, 'D10'));
+  }
   return out;
 }
 
@@ -476,24 +485,10 @@ export function familyFacts(chart: FullChartResult): string[] {
 }
 
 export function healthFacts(chart: FullChartResult): string[] {
-  const l1 = lordOf(chart, 1);
-  const l6 = lordOf(chart, 6);
-  const l8 = lordOf(chart, 8);
-  const afflicted = PLANETS.filter((id) => {
-    const p = P(chart, id);
-    return p.combust || p.dignity === 'Debilitated' || [6, 8, 12].includes(p.house);
-  }).map((id) => `${id} (${P(chart, id).dignity}${P(chart, id).combust ? ', combust' : ''}, h${P(chart, id).house})`);
-  const out = [
-    `- Lagna lord (vitality): ${pdesc(chart, l1)}; Moon (mind): ${pdesc(chart, 'Mo')}; Sun (heart/bones): ${pdesc(chart, 'Su')}`,
-    `- 6th lord (illness): ${pdesc(chart, l6)}; occupants of 6th: ${occupants(chart, 6).join(',') || 'none'}`,
-    `- 8th lord (chronic): ${pdesc(chart, l8)}; occupants of 8th: ${occupants(chart, 8).join(',') || 'none'}; occupants of 12th: ${occupants(chart, 12).join(',') || 'none'}`,
-    `- Planets in dusthana / debilitated / combust: ${afflicted.join('; ') || 'none'}`,
+  return [
+    '- D1 vitality and everyday rhythm: ' + pdesc(chart, lordOf(chart, 1)) + '; Moon ' + pdesc(chart, 'Mo') + '; Sun ' + pdesc(chart, 'Su'),
+    ...[6, 8, 12].map((house) => '- D1 H' + house + ' symbolic routine or recovery context: lord ' + pdesc(chart, lordOf(chart, house)) + '; occupants ' + (occupants(chart, house).join(',') || 'none')),
   ];
-  const d6 = varga(chart, 'D6');
-  const d30 = varga(chart, 'D30');
-  if (d6) out.push(`- Shashthamsa (D6 disease): lagna ${sign(d6.lagnaSign)}; 6th lord ${GRAHAS[l6].en} in D6 ${sign(d6.positions[l6])}${vNote(chart, 'D6')}`);
-  if (d30) out.push(`- Trimsamsa (D30): lagna ${sign(d30.lagnaSign)}; Saturn in D30 ${sign(d30.positions.Sa)}, Mars in D30 ${sign(d30.positions.Ma)}${vNote(chart, 'D30')}`);
-  return out;
 }
 
 export function propertyFacts(chart: FullChartResult): string[] {
