@@ -28,11 +28,21 @@ export default function JathagamPage() {
   });
 
   const [loading, setLoading] = useState(false);
+  const [locationConfirmed, setLocationConfirmed] = useState(true);
+  const [error, setError] = useState<'place' | 'cast' | null>(null);
   const [result, setResult] = useState<FullChartResult | null>(null);
   const [styleMode, setStyleMode] = useState<'south' | 'north'>('south');
 
   const handleCast = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
+    if (!locationConfirmed) {
+      setError('place');
+      document.getElementById('birth-place')?.focus();
+      return;
+    }
+    setResult(null);
+    setError(null);
     setLoading(true);
     try {
       const res = await fetch('/api/v1/chart', {
@@ -51,11 +61,13 @@ export default function JathagamPage() {
           ayanamsa,
         }),
       });
-      if (res.ok) {
-        const data: FullChartResult = await res.json();
-        setResult(data);
-        localStorage.setItem('vinnoli_active_profile', JSON.stringify(data.input));
-      }
+      if (!res.ok) throw new Error('Chart request failed');
+      const data = await res.json() as FullChartResult;
+      setResult(data);
+      // The current chart is still useful if storage is unavailable.
+      try { localStorage.setItem('vinnoli_active_profile', JSON.stringify(data.input)); } catch {}
+    } catch {
+      setError('cast');
     } finally {
       setLoading(false);
     }
@@ -81,14 +93,16 @@ export default function JathagamPage() {
         {/* FORM CARD */}
         <form
           onSubmit={handleCast}
+          aria-busy={loading}
           className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-6 shadow-sm"
         >
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">
+              <label htmlFor="birth-name" className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">
                 {t('பெயர்', 'Name')}
               </label>
               <input
+                id="birth-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -96,10 +110,10 @@ export default function JathagamPage() {
               />
             </div>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">
+            <fieldset className="min-w-0">
+              <legend className="mb-1.5 text-xs font-semibold text-[var(--text-muted)]">
                 {t('பாலினம்', 'Gender')}
-              </label>
+              </legend>
               <div className="grid grid-cols-3 gap-2">
                 {(
                   [
@@ -112,7 +126,8 @@ export default function JathagamPage() {
                     key={g.id}
                     type="button"
                     onClick={() => setGender(g.id)}
-                    className={`rounded-xl border py-2 text-xs font-semibold transition-colors ${
+                    aria-pressed={gender === g.id}
+                    className={`min-h-11 rounded-xl border px-1 py-2 text-xs font-semibold transition-colors ${
                       gender === g.id
                         ? 'border-[var(--accent-blue)] bg-[var(--accent-blue-soft)] text-[var(--accent-blue)]'
                         : 'border-[var(--border-warm)] text-[var(--text-muted)]'
@@ -122,13 +137,14 @@ export default function JathagamPage() {
                   </button>
                 ))}
               </div>
-            </div>
+            </fieldset>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">
+              <label htmlFor="birth-date" className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">
                 {t('பிறந்த தேதி', 'Date of birth')}
               </label>
               <input
+                id="birth-date"
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
@@ -138,8 +154,8 @@ export default function JathagamPage() {
             </div>
 
             <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label className="text-xs font-semibold text-[var(--text-muted)]">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
+                <label htmlFor="birth-time" className="text-xs font-semibold text-[var(--text-muted)]">
                   {t('பிறந்த நேரம்', 'Time of birth')}
                 </label>
                 <label className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] cursor-pointer">
@@ -149,10 +165,11 @@ export default function JathagamPage() {
                     onChange={(e) => setUnknownTime(e.target.checked)}
                     className="rounded"
                   />
-                  <span>{t('நேரம் தெரியாது (6:00 AM)', 'Unknown time')}</span>
+                  <span>{t('நேரம் தெரியாது', 'Time unknown')}</span>
                 </label>
               </div>
               <input
+                id="birth-time"
                 type="time"
                 value={time}
                 disabled={unknownTime}
@@ -163,22 +180,31 @@ export default function JathagamPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">
-                {t('பிறந்த ஊர் (Open-Meteo Live)', 'Birth place (Live Geocoding)')}
+              <label htmlFor="birth-place" className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">
+                {t('பிறந்த ஊர்', 'Birthplace')}
               </label>
-              <LocationAutocomplete value={location} onChange={setLocation} />
+              <LocationAutocomplete
+                value={location}
+                onChange={setLocation}
+                inputId="birth-place"
+                onSelectionValidityChange={(valid) => {
+                  setLocationConfirmed(valid);
+                  if (valid) setError((current) => current === 'place' ? null : current);
+                }}
+              />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">
+              <label htmlFor="birth-ayanamsa" className="mb-1.5 block text-xs font-semibold text-[var(--text-muted)]">
                 {t('அயனாம்சம்', 'Ayanamsa')}
               </label>
               <select
+                id="birth-ayanamsa"
                 value={ayanamsa}
                 onChange={(e) => setAyanamsa(e.target.value as AyanamsaType)}
                 className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent-blue)]"
               >
-                <option value="lahiri">{t('லஹிரி / திருக்கணிதம் (Lahiri)', 'Lahiri (Chitrapaksha)')}</option>
+                <option value="lahiri">{t('லஹிரி (சித்ரபட்சம்)', 'Lahiri (Chitrapaksha)')}</option>
                 <option value="kp">{t('கே.பி முறை (KP)', 'KP (Krishnamurti)')}</option>
                 <option value="raman">{t('ராமன் (Raman)', 'Raman')}</option>
               </select>
@@ -187,7 +213,7 @@ export default function JathagamPage() {
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
             <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
-              {location.lat.toFixed(2)}°N, {location.lng.toFixed(2)}°E · {location.timezone}
+              {locationConfirmed ? `${location.lat.toFixed(2)}°, ${location.lng.toFixed(2)}° · ${location.timezone}` : t('பட்டியலில் இருந்து ஊரைத் தேர்ந்தெடுக்கவும்', 'Select a place from the results')}
             </span>
             <button
               type="submit"
@@ -198,6 +224,13 @@ export default function JathagamPage() {
               <span>{loading ? t('கணிக்கிறது...', 'Casting...') : t('ஜாதகம் கணி', 'Cast Chart')}</span>
             </button>
           </div>
+          {error && (
+            <p role="alert" className="mt-4 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-subtle)] p-3 text-sm">
+              {error === 'place'
+                ? t('ஜாதகம் கணிக்க, பட்டியலில் இருந்து பிறந்த ஊரைத் தேர்ந்தெடுக்கவும்.', 'Select your birthplace from the results before casting the chart.')
+                : t('ஜாதகம் கணிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.', 'Could not cast the chart. Please try again.')}
+            </p>
+          )}
         </form>
 
         {/* RESULT SECTION */}

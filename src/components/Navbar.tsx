@@ -11,8 +11,8 @@ export function Navbar() {
   return (
     <header className="sticky top-3 z-50 mx-auto w-full max-w-6xl px-4">
       <nav className="flex items-center justify-between rounded-full border border-[var(--border-warm)] bg-[var(--bg-surface)]/90 gap-2 px-2.5 py-2 shadow-sm sm:px-4 backdrop-blur-md">
-        <Link href="/" className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
-          <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#141728] min-[380px]:flex text-sm font-bold text-white shadow-sm">
+        <Link href="/" aria-label={t('விண்ணொளி முகப்பு', 'Vinnoli home')} className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#141728] min-[350px]:hidden min-[380px]:flex text-sm font-bold text-white shadow-sm">
             வி
           </span>
           <span className="whitespace-nowrap text-sm font-bold tracking-tight sm:text-base text-[var(--text-primary)]">

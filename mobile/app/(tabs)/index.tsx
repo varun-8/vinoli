@@ -1,3 +1,4 @@
+import { addDaysStr } from '../../src/vedic/ephemeris';
 import { PAGE_MAX_WIDTH, pageStyles } from '../../src/components/pageStyles';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -63,25 +64,25 @@ export default function HomeScreen() {
   const { lang, theme, t, location, openLocationPicker, activeInput, savedProfiles, selectProfile, ayanamsa } = useVinnoli();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
 
   const pad = width < 380 ? 14 : 18;
   const gap = width < 380 ? 10 : 14;
-  // measure the real grid width so the 3 columns always fit exactly, whatever the screen
+  // Two comfortable columns on narrow phones and at larger system text sizes.
+  const columns = width < 360 || fontScale > 1.2 ? 2 : 3;
   const [gridW, setGridW] = useState(0);
-  const tileW = Math.floor(((gridW || Math.min(width, PAGE_MAX_WIDTH) - pad * 2) - gap * 2) / 3);
+  const idealGridW = Math.min(width, PAGE_MAX_WIDTH) - pad * 2;
+  const tileW = Math.max(0, Math.floor((Math.min(gridW || idealGridW, idealGridW) - gap * (columns - 1)) / columns));
 
   // Today's almanac highlights for the current location; recomputed when the date rolls over.
-  const todayStr = useToday();
+  const todayStr = useToday(location.timezone);
   const today = useMemo(() => {
     try {
       const p = computePanchangam(todayStr, location.lat, location.lng, location.timezone);
       const x = getTamilCalendarExtras(todayStr, location.lat, location.lng, location.timezone);
       const festival = computeTamilFestivals(todayStr, location.lat, location.lng, location.timezone, x)[0];
       // Yesterday's panchangam: before sunrise the night Gowri slots still follow it.
-      const y = new Date(todayStr + 'T12:00:00');
-      y.setDate(y.getDate() - 1);
-      const prev = computePanchangam(`${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`, location.lat, location.lng, location.timezone);
+      const prev = computePanchangam(addDaysStr(todayStr, -1), location.lat, location.lng, location.timezone);
       return { p, x, festival, prev };
     } catch {
       return null;
@@ -110,7 +111,7 @@ export default function HomeScreen() {
   const nowTone = nowSt?.tone ?? 'neutral';
 
   const greeting = (() => {
-    const h = new Date().getHours();
+    const h = nowH;
     return h < 12 ? t('காலை வணக்கம்', 'Good morning') : h < 17 ? t('மதிய வணக்கம்', 'Good afternoon') : t('மாலை வணக்கம்', 'Good evening');
   })();
 
@@ -286,11 +287,11 @@ export default function HomeScreen() {
                     <View style={[styles.quickIcon, { backgroundColor: theme.bgSubtle }]}>
                       <tile.icon size={21} color={theme.accentBlue} strokeWidth={1.9} />
                     </View>
-                    <View style={{ alignItems: 'center', gap: 1 }}>
-                      <Text style={[styles.quickLabel, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                    <View style={{ alignItems: 'center', gap: 1, width: '100%' }}>
+                      <Text style={[styles.quickLabel, { color: theme.textPrimary }]} numberOfLines={2}>
                         {t(tile.ta, tile.en)}
                       </Text>
-                      <Text style={[styles.quickSub, { color: theme.textMuted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                      <Text style={[styles.quickSub, { color: theme.textMuted }]} numberOfLines={2}>
                         {t(tile.subTa ?? '', tile.subEn ?? '')}
                       </Text>
                     </View>
@@ -451,8 +452,8 @@ const styles = StyleSheet.create({
   featSub: { fontSize: 12, fontWeight: '600' },
   quick: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 6, gap: 10 },
   quickIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  quickLabel: { fontSize: 13, fontWeight: '800' },
-  quickSub: { fontSize: 11, fontWeight: '600' },
+  quickLabel: { fontSize: 13, fontWeight: '800', textAlign: 'center' },
+  quickSub: { fontSize: 11, fontWeight: '600', textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { fontSize: 16, lineHeight: 22, fontWeight: '800' },

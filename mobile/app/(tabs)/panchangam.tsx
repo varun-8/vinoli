@@ -11,6 +11,8 @@ import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panch
 import { computeLiveTransits } from '../../src/vedic/chart';
 import { DayDial, DialStatus } from '../../src/components/almanac/DayDial';
 import { describeNow } from '../../src/vedic/nowStatus';
+import { useToday } from '../../src/components/calendar/useToday';
+import { addDaysStr, localDateTimeToUtc } from '../../src/vedic/ephemeris';
 import { CalendarSwitch } from '../../src/components/calendar/CalendarSwitch';
 import { Card, PressScale, Reveal, ScreenTitle, SectionLabel, Segmented, SheetGrabber } from '../../src/components/ui';
 
@@ -41,11 +43,8 @@ export default function PanchangamScreen() {
   const [gowriPart, setGowriPart] = useState<'day' | 'night'>('day');
   const [dialStatus, setDialStatus] = useState<DialStatus | null>(null);
 
-  const dateStr = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + dayOffset);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }, [dayOffset]);
+  const todayStr = useToday(location.timezone);
+  const dateStr = addDaysStr(todayStr, dayOffset);
 
   const tamilExtras = useMemo(
     () => getTamilCalendarExtras(dateStr, location.lat, location.lng, location.timezone),
@@ -58,18 +57,14 @@ export default function PanchangamScreen() {
   );
 
   // Yesterday's panchangam: before sunrise the night Gowri slots still follow it.
-  const prevDay = useMemo(() => {
-    const d = new Date(dateStr + 'T12:00:00');
-    d.setDate(d.getDate() - 1);
-    const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    return dayOffset === 0 ? computePanchangam(ds, location.lat, location.lng, location.timezone) : undefined;
-  }, [dateStr, dayOffset, location.lat, location.lng, location.timezone]);
+  const prevDay = useMemo(() => dayOffset === 0
+    ? computePanchangam(addDaysStr(dateStr, -1), location.lat, location.lng, location.timezone)
+    : undefined, [dateStr, dayOffset, location.lat, location.lng, location.timezone]);
 
   const transits = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + dayOffset);
+    const d = dayOffset === 0 ? new Date() : localDateTimeToUtc(dateStr, '12:00', location.timezone);
     return computeLiveTransits(chart.moonSign.index, chart.ascendant.index, d, chart.input.ayanamsa ?? 'lahiri');
-  }, [chart.moonSign.index, chart.ascendant.index, chart.input.ayanamsa, dayOffset]);
+  }, [chart.moonSign.index, chart.ascendant.index, chart.input.ayanamsa, dayOffset, dateStr, location.timezone]);
 
   const goodSlots = panchangam.gowriNallaNeram.filter((s) => s.quality === 'good').slice(0, 2);
   const bottomPad = 64 + Math.max(insets.bottom, 12) + 28;

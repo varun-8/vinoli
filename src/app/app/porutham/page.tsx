@@ -13,23 +13,32 @@ export default function PoruthamPage() {
   const [brideRasi, setBrideRasi] = useState(5); // Virgo
   const [groomNak, setGroomNak] = useState(16); // Anuradha
   const [groomRasi, setGroomRasi] = useState(7); // Scorpio
-  const [result, setResult] = useState<PoruthamResult | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [load, setLoad] = useState<{ key: string; data: PoruthamResult | null } | null>(null);
+  const requestKey = `${brideNak}:${brideRasi}:${groomNak}:${groomRasi}:${retry}`;
+  const result = load?.key === requestKey ? load.data : null;
+  const failed = load?.key === requestKey && !load.data;
 
   useEffect(() => {
+    const abort = new AbortController();
+
     fetch('/api/v1/porutham', {
       method: 'POST',
+      signal: abort.signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        brideNakIdx: brideNak,
-        brideRasiIdx: brideRasi,
-        groomNakIdx: groomNak,
-        groomRasiIdx: groomRasi,
+        brideNakIdx: brideNak, brideRasiIdx: brideRasi,
+        groomNakIdx: groomNak, groomRasiIdx: groomRasi,
       }),
     })
-      .then((r) => r.json())
-      .then(setResult)
-      .catch(() => {});
-  }, [brideNak, brideRasi, groomNak, groomRasi]);
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Could not calculate');
+        return await response.json() as PoruthamResult;
+      })
+      .then((data) => { if (!abort.signal.aborted) setLoad({ key: requestKey, data }); })
+      .catch(() => { if (!abort.signal.aborted) setLoad({ key: requestKey, data: null }); });
+    return () => abort.abort();
+  }, [brideNak, brideRasi, groomNak, groomRasi, requestKey]);
 
   return (
     <WorkspaceShell
@@ -39,7 +48,7 @@ export default function PoruthamPage() {
       <div className="space-y-6">
         <div className="vinoli-page-heading">
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <HeartHandshake className="h-6 w-6 text-[var(--accent-blue)]" />
+            <HeartHandshake className="h-6 w-6 shrink-0 text-[var(--accent-blue)]" />
             <span>{t('திருமண தசப் பொருத்தம் (10 Porutham)', 'Marriage Matching (10 Porutham)')}</span>
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
@@ -138,6 +147,14 @@ export default function PoruthamPage() {
         </div>
 
         {/* Score Banner */}
+        {failed ? (
+          <div role="alert" className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 text-sm">
+            <p>{t('பொருத்தம் கணிக்க முடியவில்லை.', 'Could not load matching results.')}</p>
+            <button type="button" onClick={() => setRetry((value) => value + 1)} className="mt-2 min-h-11 rounded-xl bg-[var(--accent-blue-soft)] px-4 font-semibold text-[var(--accent-blue)]">{t('மீண்டும் முயலுங்கள்', 'Try again')}</button>
+          </div>
+        ) : !result ? (
+          <p role="status" className="py-5 text-sm text-[var(--text-muted)]">{t('பொருத்தம் கணிக்கப்படுகிறது…', 'Calculating matching results…')}</p>
+        ) : null}
         {result && (
           <>
             <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 flex flex-wrap items-center justify-between gap-4">

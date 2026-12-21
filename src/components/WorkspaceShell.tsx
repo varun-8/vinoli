@@ -105,8 +105,8 @@ export function WorkspaceShell({
               வி
             </Link>
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold leading-tight">{profileName}</p>
-              <p className="truncate text-[11px] text-[var(--text-muted)]">{profileSub}</p>
+              <p className="line-clamp-2 text-sm font-bold leading-tight sm:line-clamp-1">{profileName}</p>
+              <p className="hidden truncate text-[11px] text-[var(--text-muted)] min-[380px]:block">{profileSub}</p>
             </div>
           </div>
 
@@ -136,15 +136,15 @@ export function WorkspaceShell({
           </div>
         </header>
 
-        <nav aria-label={t('பணிமனை', 'Workspace')} className="vinoli-mobile-nav flex gap-1.5 overflow-x-auto border-b border-[var(--border-warm)] bg-[var(--bg-surface)] px-3 py-2 md:hidden">
+        <nav aria-label={t('பணிமனை', 'Workspace')} className="vinoli-mobile-nav flex flex-wrap gap-1 border-b border-[var(--border-warm)] bg-[var(--bg-surface)] px-3 py-2 md:hidden">
           {navItems.map(({ href, icon: Icon, ta, en }) => (
             <Link
               key={href}
               href={href}
               aria-current={pathname === href ? 'page' : undefined}
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]"
             >
-              <Icon aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />
+              <Icon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.8} />
               {t(ta, en)}
             </Link>
           ))}

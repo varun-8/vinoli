@@ -5,27 +5,43 @@ import { Clock, Sun } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { useApp } from '@/components/I18nProvider';
 import { POPULAR_CITIES } from '@/lib/vedic/constants';
+import { addDaysStr, localDateOf } from '@/lib/vedic/ephemeris';
 import { PanchangamResult } from '@/lib/vedic/panchangam';
 
 export default function PanchangamPage() {
   const { lang, t } = useApp();
   const [cityIdx, setCityIdx] = useState(0);
   const [dayOffset, setDayOffset] = useState<0 | 1>(0);
-  const [data, setData] = useState<PanchangamResult | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [clock, setClock] = useState(() => new Date());
+  const dateStr = addDaysStr(localDateOf(clock, POPULAR_CITIES[cityIdx].timezone), dayOffset);
 
   useEffect(() => {
-    const city = POPULAR_CITIES[cityIdx];
-    const target = new Date();
-    target.setDate(target.getDate() + dayOffset);
-    const dateStr = target.toISOString().slice(0, 10);
+    const sync = () => setClock(new Date());
+    const timer = window.setInterval(sync, 30_000);
+    window.addEventListener('focus', sync);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', sync);
+    };
+  }, []);
+  const [load, setLoad] = useState<{ key: string; data: PanchangamResult | null } | null>(null);
+  const requestKey = `${cityIdx}:${dateStr}:${retry}`;
+  const data = load?.key === requestKey ? load.data : null;
+  const failed = load?.key === requestKey && !load.data;
 
-    fetch(
-      `/api/v1/panchangam?lat=${city.lat}&lng=${city.lng}&tz=${encodeURIComponent(city.timezone)}&date=${dateStr}`
-    )
-      .then((r) => r.json())
-      .then(setData)
-      .catch(() => {});
-  }, [cityIdx, dayOffset]);
+  useEffect(() => {
+    const abort = new AbortController();
+    const city = POPULAR_CITIES[cityIdx];
+    fetch(`/api/v1/panchangam?lat=${city.lat}&lng=${city.lng}&tz=${encodeURIComponent(city.timezone)}&date=${dateStr}`, { signal: abort.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Could not calculate');
+        return await response.json() as PanchangamResult;
+      })
+      .then((data) => { if (!abort.signal.aborted) setLoad({ key: requestKey, data }); })
+      .catch(() => { if (!abort.signal.aborted) setLoad({ key: requestKey, data: null }); });
+    return () => abort.abort();
+  }, [cityIdx, dateStr, requestKey]);
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
@@ -44,6 +60,7 @@ export default function PanchangamPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <select
+              aria-label={t('பஞ்சாங்க ஊர்', 'Almanac location')}
               value={cityIdx}
               onChange={(e) => setCityIdx(Number(e.target.value))}
               className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold"
@@ -59,14 +76,16 @@ export default function PanchangamPage() {
               <button
                 type="button"
                 onClick={() => setDayOffset(0)}
-                className={`rounded-lg px-3 py-1.5 ${dayOffset === 0 ? 'bg-[var(--bg-surface)] shadow-sm' : 'text-[var(--text-muted)]'}`}
+                aria-pressed={dayOffset === 0}
+                className={`min-h-10 rounded-lg px-3 py-1.5 ${dayOffset === 0 ? 'bg-[var(--bg-surface)] shadow-sm' : 'text-[var(--text-muted)]'}`}
               >
                 {t('இன்று', 'Today')}
               </button>
               <button
                 type="button"
                 onClick={() => setDayOffset(1)}
-                className={`rounded-lg px-3 py-1.5 ${dayOffset === 1 ? 'bg-[var(--bg-surface)] shadow-sm' : 'text-[var(--text-muted)]'}`}
+                aria-pressed={dayOffset === 1}
+                className={`min-h-10 rounded-lg px-3 py-1.5 ${dayOffset === 1 ? 'bg-[var(--bg-surface)] shadow-sm' : 'text-[var(--text-muted)]'}`}
               >
                 {t('நாளை', 'Tomorrow')}
               </button>
@@ -74,7 +93,12 @@ export default function PanchangamPage() {
           </div>
         </div>
 
-        {data ? (
+        {failed ? (
+          <div role="alert" className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 text-sm">
+            <p>{t('பஞ்சாங்கம் கிடைக்கவில்லை.', 'Could not load the almanac.')}</p>
+            <button type="button" onClick={() => setRetry((value) => value + 1)} className="mt-2 min-h-11 rounded-xl bg-[var(--accent-blue-soft)] px-4 font-semibold text-[var(--accent-blue)]">{t('மீண்டும் முயலுங்கள்', 'Try again')}</button>
+          </div>
+        ) : data ? (
           <>
             {/* Five Limbs + Sunrise/Sunset */}
             <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -204,7 +228,7 @@ export default function PanchangamPage() {
             </section>
           </>
         ) : (
-          <div className="py-16 text-center text-sm text-[var(--text-muted)]">
+          <div role="status" className="py-16 text-center text-sm text-[var(--text-muted)]">
             {t('பஞ்சாங்கம் கணிக்கப்படுகிறது...', 'Computing live panchangam...')}
           </div>
         )}
