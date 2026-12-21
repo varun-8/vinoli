@@ -1,4 +1,7 @@
 import { useFonts } from 'expo-font';
+// Static Metro asset requires resolve to numeric Asset IDs.
+declare const require: (assetPath: string) => number;
+
 // WOFF2 preserves the same Tamil glyphs and weights with a smaller web transfer.
 const typefaces = {
   HindMadurai_400Regular: require('../../assets/fonts-web/HindMadurai_400Regular.woff2'),
