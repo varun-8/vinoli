@@ -17,7 +17,15 @@ const check = (label: string, focus: AiFocus[], txt: string) => {
   worst = Math.max(worst, tk);
   if (tk >= PROMPT_TOKEN_LIMIT) fail(`${label}: ${tk} tokens`);
   if (/ASK FIRST|Please answer these|reply with only a short list of questions/i.test(txt) || !txt.includes('Do NOT ask the user any questions')) fail(`${label}: question rule`);
-  for (const need of ['ANSWER FORMAT', '## POINTS TO COVER', '## NATIVE', 'Age today', '## TOPIC TIMELINE', '## Timeline', 'D1 PLANETS']) if (!txt.includes(need)) fail(`${label}: missing ${need}`);
+  if (txt.includes('BIRTH TIME UNKNOWN')) {
+    for (const hidden of ['D1 PLANETS', '## TOPIC TIMELINE', 'Lagna ', 'Age today', '06:00']) {
+      if (txt.includes(hidden)) fail(label + ': estimated-time chart leaked ' + hidden);
+    }
+    if (!txt.includes('Do not give event dates') || !txt.includes('Stable Moon sign')) fail(label + ': missing uncertainty guard');
+    return;
+  }
+  if (/\*\*Basis:\*\*|state the assumption|cite BAV bindus/.test(txt)) fail(label + ': shows technical basis or invents life facts');
+  for (const need of ['ANSWER FORMAT', '## POINTS TO COVER', '## NATIVE', 'Age today', '## TOPIC TIMELINE', 'D1 PLANETS']) if (!txt.includes(need)) fail(`${label}: missing ${need}`);
   focus.forEach((f) => {
     if (!txt.includes(TOPIC_SPECS[f].ask[0].slice(0, 30))) fail(`${label}: first point of ${f}`);
     if (focus.length > 1 && !txt.includes(`. ${TOPIC_SPECS[f].title}`)) fail(`${label}: heading ${f}`);

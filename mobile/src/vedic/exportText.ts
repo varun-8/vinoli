@@ -1,6 +1,6 @@
 import { computeLiveTransits, FullChartResult } from './chart';
-import { PlanetId, RASIS } from './constants';
-import { localDateOf } from './ephemeris';
+import { NAKSHATRAS, PlanetId, RASIS } from './constants';
+import { addDaysStr, getSiderealPlanetPosition, localDateOf, localDateTimeToUtc } from './ephemeris';
 import { computePanchangam, getTamilCalendarExtras } from './panchangam';
 import { evaluateGocharaVedha } from './findings';
 import { evaluateSevvaiDosha } from './porutham';
@@ -42,6 +42,26 @@ export type AiFocus =
   | 'timing';
 
 /** What the AI must examine and answer for one life area. Everything named here exists in the exported data. */
+/** Select a small topic-specific fact pack when a user starts with a free-text question. */
+export function inferReadingTopics(question: string): AiFocus[] {
+  const signals: [AiFocus, RegExp][] = [
+    ['career', /\b(?:job|career|promotion|interview|work)\b|வேலை|தொழில் வளர்ச்சி|பதவி உயர்வு/iu],
+    ['business', /\b(?:business|startup|freelanc\w*|entrepreneur\w*)\b|சொந்த தொழில்|வியாபாரம்/iu],
+    ['finance', /\b(?:money|finance|income|salary|savings|debt)\b|பணம்|வருமானம்|சம்பளம்|கடன்/iu],
+    ['marriage', /\b(?:marriage|married|spouse|relationship|wedding)\b|திருமணம்|திருமண|கல்யாணம்|துணை/iu],
+    ['children', /\b(?:child|children|parenthood)\b|குழந்தை|பிள்ளை/iu],
+    ['family', /\b(?:family|parents|siblings)\b|குடும்பம்|பெற்றோர்/iu],
+    ['health', /\b(?:health|wellbeing|well-being)\b|உடல்நலம்|ஆரோக்கியம்/iu],
+    ['education', /\b(?:education|degree|studies|exam|college)\b|படிப்பு|கல்வி|தேர்வு/iu],
+    ['property', /\b(?:property|home ownership|buy a house)\b|சொத்து|வீடு வாங்க/iu],
+    ['foreign', /\b(?:abroad|foreign|immigration|visa|overseas)\b|வெளிநாட்|வெளிநாடு|விசா/iu],
+    ['legal', /\b(?:court|lawsuit|legal)\b|வழக்கு|நீதிமன்றம்/iu],
+    ['spiritual', /\b(?:spiritual|temple|remedy|remedies)\b|ஆன்மீகம்|பரிகாரம்/iu],
+  ];
+  const result = signals.filter(([, pattern]) => pattern.test(question)).map(([topic]) => topic).slice(0, 3);
+  return result.length ? result : ['general'];
+}
+
 export interface TopicSpec {
   title: string;
   /** Houses (from Lagna) whose sign, lord, occupants and aspects must be read. */
@@ -421,12 +441,43 @@ export function estimateTokens(text: string): number {
  * All values are computed by the app's engine (sidereal zodiac, whole-sign houses).
  */
 export function buildChartText(chart: FullChartResult, opts: ExportOptions = {}): string {
+  if (chart.input.unknownTime) return timeUnknownPrompt(chart, opts);
   let txt = '';
   for (let level = 0; level <= 6; level++) {
     txt = buildAt(chart, opts, level);
     if (estimateTokens(txt) <= PROMPT_TOKEN_TARGET) break;
   }
   return txt;
+}
+
+/** An assumed 06:00 is for chart display only, never evidence for an AI prediction. */
+function timeUnknownPrompt(chart: FullChartResult, opts: ExportOptions): string {
+  const { date, timezone, ayanamsa } = chart.input;
+  const start = localDateTimeToUtc(date, '00:00', timezone).getTime();
+  const end = localDateTimeToUtc(addDaysStr(date, 1), '00:00', timezone).getTime() - 1;
+  const samples = [start, (start + end) / 2, end].map((at) =>
+    getSiderealPlanetPosition('Mo', new Date(at), ayanamsa ?? 'lahiri').longitude
+  );
+  const stable = (size: number) => {
+    const indices = samples.map((longitude) => Math.floor(longitude / size));
+    return indices.every((index) => index === indices[0]) ? indices[0] : null;
+  };
+  const sign = stable(30);
+  const star = stable(360 / 27);
+  const requested = Array.isArray(opts.focus) ? opts.focus : [opts.focus ?? 'general'];
+  const topics = [...new Set(requested)].map((focus) => TOPIC_SPECS[focus].title).join(', ') || 'General';
+  return [
+    '# VEDIC READING — BIRTH TIME UNKNOWN',
+    'This is a limited traditional interpretation, not a reliable forecast. Use only the optional stable facts below; an assumed time is not evidence.',
+    'Do NOT ask the user any questions. Do not infer personal circumstances or mention placements, degrees, chart names, houses, stars, or calculation steps in your answer.',
+    'Do not give event dates, time windows, or definite predictions. If the facts are insufficient for a topic, say so plainly and leave unsupported sections out.',
+    'ANSWER FORMAT: Start with the short bottom line, then optional short headings for favourable tendencies and cautions. Do not print evidence, basis, or unrelated advice.',
+    'Requested topics: ' + topics,
+    'Stable Moon sign on birth date: ' + (sign === null ? 'uncertain' : RASIS[sign].en),
+    'Stable birth star on birth date: ' + (star === null ? 'uncertain' : NAKSHATRAS[star].en),
+    opts.question?.trim() ? 'Question to answer (not a source of chart facts): ' + JSON.stringify(opts.question.trim().slice(0, 400)) : '',
+    opts.reply === 'en' ? 'Reply in simple English.' : opts.reply === 'both' ? 'Give simple Tamil first, followed by a brief English translation.' : 'Reply in simple, natural Tamil with Tamil headings.',
+  ].filter(Boolean).join('\n');
 }
 
 function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): string {
@@ -502,44 +553,35 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
 
   // ---------- Instructions ----------
   const titles = focuses.map((f) => TOPIC_SPECS[f].title).join(' + ');
-  const scales = focuses.map((f) => `${single ? '' : `${TOPIC_SPECS[f].title}: `}${TOPIC_SPECS[f].verdict}`).join('; ');
-  const bullets = single ? '2–4' : '1–2';
   L.push(
     `# VEDIC CHART READING — ${titles.toUpperCase()}`,
     '',
     `You are an expert Tamil-tradition Jyotish (Parashari) astrologer. The app computed this chart (sidereal ${(inp.ayanamsa || 'lahiri').toUpperCase()}, whole-sign houses, mean nodes, Vimshottari). Trust it; never recompute or invent positions, aspects, yogas or dates. Codes: Su Sun, Mo Moon, Ma Mars, Me Mercury, Ju Jupiter, Ve Venus, Sa Saturn, Ra Rahu, Ke Ketu; hN = house N; MD = mahadasha; R = retrograde.`,
     '',
     'RULES',
-    '- Do NOT ask the user any questions. Give the complete reading now, in this one reply. If a life fact is unknown (job, marital status), assume what fits the age given and state the assumption in one line.',
-    '- Make a claim only when 2+ indications agree (house, lord, karaka, divisional chart, view from Lagna and from Moon). Net strengths against afflictions; if they conflict, say mixed. Confidence: high = 3+ agree, medium = 2, low = 1.',
-    '- Timing: an event needs a dasha–bhukti tied to the topic houses (TIMELINE) plus supporting slow transits: Guru balam with 5+ BAV bindus (no Vedha obstruction), no Ezharai/Ashtama/Ardhashtama Sani, ideally a double transit. A bhukti marked FRICTION or a transit with <4 BAV bindus brings delays/obstacles. Name Sani pressure years plainly.',
+    '- Do NOT ask the user any questions. Do not assume marital status, employment, health, or any other life fact. If the user gives relevant facts, use only those.',
+    '- State a tendency only when at least two distinct supplied factors agree. Do not count different views of the same fact twice. If they disagree or evidence is thin, say mixed or not clear.',
+    '- Only give broad timing supported by both supplied topic periods and transits; otherwise say timing is unclear. Do not turn a chart window into a certain event.',
     '- Divisional charts confirm D1: weak in the varga = gives less; vargottama (VG) or exalted = gives more. If a varga lagna is UNSTABLE, use only its planet signs.',
-    '- Be frank and balanced: hard findings stated plainly with seriousness (minor / moderate / serious); no sugar-coating, no flattery, no fear. Never predict death or certain loss; advise a doctor, lawyer or adviser where it matters.',
+    '- This is traditional interpretation, not factual forecasting. Never predict death, illness, fertility, certain loss or legal or financial outcomes. Do not replace professional advice.',
     '- Plain everyday words; give years and ages, not dasha names. Use likely / possible / unlikely; say "not clear" when the chart is silent.',
     `- Fit everything to the person's age (${Math.floor(age)}); never predict what does not fit that stage of life.`,
-    ...(inp.unknownTime ? ['- Birth time is UNKNOWN (06:00 assumed): Lagna, houses and divisional charts are unreliable; lean on the Moon and say so.'] : []),
     '',
-    'ANSWER FORMAT (Markdown — keep crisp, structured, zero filler)',
-    `- First line: **Verdict:** ${scales} | **Confidence:** High / Medium / Low.`,
-    `- For each numbered point: "## <short heading>", then strictly 4 compact blocks (${bullets} short, concrete bullets each):`,
-    '  - **✅ Positives:** ...',
-    '  - **⚠️ Challenges:** ... (state severity: minor / moderate / serious)',
-    '  - **🕒 When:** ... (exact years & ages from TIMELINE + SLOW TRANSITS)',
-    '  - **🛡️ Advice:** ...',
-    '  - **Basis:** one crisp line citing only pre-computed chart facts from the sections below.',
-    `- "## Timeline": a Markdown table for the next ${horizon} years: | Period (Mon Year – Mon Year) | Age | Rating (Good / Mixed / Hard) | Key Expectation |. Build strictly from TIMELINE and SLOW TRANSITS; include both favorable and challenging windows.`,
-    '- "## Overall balance": 3 one-line bullets — **Biggest strength**, **Biggest caution**, **Best next step**.',
+    'ANSWER FORMAT (Markdown for phone; use headings in the requested language)',
+    '- Begin with a one- or two-sentence bottom line. Then give each chosen topic a short heading and only supported favourable tendencies, cautions, and timing.',
+    '- Keep all chart evidence private: do not print a Basis section, raw planetary positions, degrees, house numbers, yoga names, technical timing labels, or scores. Say the life implication directly in ordinary language.',
+    '- Use at most two short bullets per section. Mention broad timing only when the supplied data supports it. Omit empty sections; do not add a table or repeat a summary.',
     single
-      ? '- ONLY ONE TOPIC WAS CHOSEN: go deep on it alone, with specific fields, ages and years.'
-      : `- Several topics were chosen: cover each topic in its own part, in the order given, kept tight; one combined Timeline table with a Topic column.`,
+      ? '- ONLY ONE TOPIC WAS CHOSEN: focus on that topic alone.'
+      : '- Several topics were chosen: cover them in the order given, under separate short headings.',
     '- ZERO HALLUCINATION: never recalculate or invent planetary signs, house numbers, varga placements, or dasha dates. If a section is not provided below, do not guess it.',
     reply === 'ta' ? '- Answer fully in simple, natural Tamil (தமிழ்).' : reply === 'both' ? '- Answer each point in Tamil (தமிழ்), then one short English line.' : '- Answer in simple English.'
   );
   const extra: string[] = [];
-  if (sec.doshas) extra.push('DOSHA CHECKS: say for each whether present, how serious, and whether cancelled.');
-  if (sec.transits) extra.push('GOCHARA today: cite BAV bindus (5+ strong, <=3 weak) and any VEDHA obstruction under When.');
+  if (sec.doshas) extra.push('Balance mitigating factors privately; report only the plain-language implication.');
+  if (sec.transits) extra.push('Use computed transits privately to support or limit timing.');
   if (sec.ashtakavarga) extra.push('SAV bindus: 30+ supports, 25–29 average, under 25 weakens; BAV 5+/8 supports.');
-  if (sec.today) extra.push('TODAY: end with "## Today": one good use of today, one thing to avoid (Rahu Kalam, Yamagandam).');
+  if (sec.today) extra.push('If asked about today, describe its practical meaning without naming timing rules.');
   if (sec.remedies) extra.push('REMEDIES: suggest only the temples listed, each matched to a challenge.');
   if (sec.birthPanchangam) extra.push('Birth panchangam is colour for temperament only.');
   if (opts.partner) extra.push('PARTNER given: add "## Compatibility" with strengths and cautions.');
@@ -555,7 +597,7 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
     s.ask.slice(0, askCap).forEach((q, j) => L.push(`${j + 1}. ${q}`));
     if (showRules && s.rules?.length) L.push(...s.rules.map((r) => `- How to judge: ${r}`));
   });
-  if (opts.question?.trim()) L.push('', `Also answer: ${opts.question.trim()}`);
+  if (opts.question?.trim()) L.push('', 'Question to answer (not chart evidence): ' + JSON.stringify(opts.question.trim().slice(0, 400)));
 
   // ---------- Native ----------
   h('NATIVE');

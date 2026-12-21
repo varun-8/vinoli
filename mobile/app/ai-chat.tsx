@@ -10,7 +10,7 @@ import { isAiEnabled, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/s
 import { useAiThread } from '../src/components/ai/useAiThread';
 import { AnswerCard } from '../src/components/ai/AnswerCard';
 import { Thinking } from '../src/components/ai/Thinking';
-import { AiFocus, AiSections, buildChartText, DEFAULT_AI_SECTIONS, requiredSections } from '../src/vedic/exportText';
+import { AiFocus, AiSections, buildChartText, DEFAULT_AI_SECTIONS, inferReadingTopics, requiredSections } from '../src/vedic/exportText';
 import { FullChartResult } from '../src/vedic/chart';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { TOPICS } from '../src/components/ai/topics';
@@ -23,42 +23,31 @@ const FOLLOW_UPS: [string, string][] = [
 ];
 
 /** The same data the copy-paste prompt carries: the topic's houses, lords, charts, dasha and every section it needs. */
-function promptFor(chart: FullChartResult, focus: AiFocus, reply: 'ta' | 'en', here: { lat: number; lng: number; timezone: string; label: string }, question = '') {
+function promptFor(chart: FullChartResult, focus: AiFocus | AiFocus[], reply: 'ta' | 'en', here: { lat: number; lng: number; timezone: string; label: string }, question = '') {
   const sections: AiSections = { ...DEFAULT_AI_SECTIONS };
-  requiredSections([focus]).forEach((k) => (sections[k] = true));
-  return buildChartText(chart, { focus: [focus], reply, sections, question, here });
+  const focuses = Array.isArray(focus) ? focus : [focus];
+  requiredSections(focuses).forEach((k) => (sections[k] = true));
+  return buildChartText(chart, { focus: focuses, reply, sections, question, here });
 }
 
-/** Sample reply for testing mode, built from the real chart so the layout can be judged without a key. */
-function sampleReply(chart: FullChartResult, topicTitle: string, lang: 'ta' | 'en') {
-  const d = chart.dasha;
-  const en = [
-    `## ${topicTitle}: sample reading`,
-    `This is a **built-in sample** (testing mode). Nothing was sent to any AI service.`,
-    `### What the chart shows`,
-    `- **Lagna** ${chart.ascendant.en}, **Moon** in ${chart.moonSign.en}, star **${chart.nakshatra.en}** (pada ${chart.nakshatra.pada})`,
-    `- Strongest planet: **${chart.strongest.en}**; needs care: **${chart.weakest.en}**`,
-    `- Running **${d.currentMahadasha.lordEn}** dasha / **${d.currentBhukti.lordEn}** bhukti`,
-    `### Outlook`,
-    `1. Steady progress when you act in ${d.currentMahadasha.lordEn} periods that favour the topic.`,
-    `2. Avoid rushed decisions while the weakest planet is activated.`,
-    `3. Review again when the bhukti changes (${d.currentBhukti.endIso.slice(0, 10)}).`,
-    `**Verdict:** Good / Mixed — sample only.`,
-  ];
-  const ta = [
-    `## ${topicTitle}: மாதிரி பலன்`,
-    `இது **உள்ளமைந்த மாதிரி** (சோதனை முறை). எந்த AI சேவைக்கும் எதுவும் அனுப்பப்படவில்லை.`,
-    `### ஜாதகம் காட்டுவது`,
-    `- **லக்னம்** ${chart.ascendant.ta}, **ராசி** ${chart.moonSign.ta}, **நட்சத்திரம்** ${chart.nakshatra.ta} (பாதம் ${chart.nakshatra.pada})`,
-    `- பலமான கிரகம்: **${chart.strongest.ta}**; கவனம் தேவை: **${chart.weakest.ta}**`,
-    `- நடப்பு **${d.currentMahadasha.lordTa}** தசை / **${d.currentBhukti.lordTa}** புக்தி`,
-    `### பார்வை`,
-    `1. ${d.currentMahadasha.lordTa} தசையில் தொடர்ந்த முயற்சி பலன் தரும்.`,
-    `2. பலவீனமான கிரகம் இயங்கும் காலத்தில் அவசர முடிவுகள் வேண்டாம்.`,
-    `3. புக்தி மாறும்போது (${d.currentBhukti.endIso.slice(0, 10)}) மீண்டும் பாருங்கள்.`,
-    `**முடிவு:** நன்று / கலப்பு — மாதிரி மட்டும்.`,
-  ];
-  return (lang === 'ta' ? ta : en).join('\n');
+/** A clearly labelled UI example; never pretend to interpret a real chart in test mode. */
+function sampleReply(topicTitle: string, lang: 'ta' | 'en') {
+  if (lang === 'ta') return [
+    '## ' + topicTitle + ' · மாதிரி',
+    'இது வடிவத்தைக் காட்டும் மாதிரி மட்டும். எந்த AI சேவைக்கும் தகவல் அனுப்பப்படவில்லை.',
+    '## சாதகமானவை',
+    '- தொடர்ச்சியான முயற்சி நல்ல முன்னேற்றத்தைக் கொடுக்கலாம்.',
+    '## கவனிக்க வேண்டியவை',
+    '- அவசர முடிவுகளைத் தவிர்க்கலாம்.',
+  ].join('\n');
+  return [
+    '## ' + topicTitle + ' · sample',
+    'This only shows the layout. Nothing was sent to an AI service.',
+    '## Favourable tendencies',
+    '- Steady effort could support progress.',
+    '## Cautions',
+    '- Avoid a rushed decision.',
+  ].join('\n');
 }
 
 /** In-app AI astrologer: pick a life area for a full reading, then keep asking, all inside the app. */
@@ -78,7 +67,7 @@ export default function AiChatScreen() {
 
   const [topic, setTopic] = useState<(typeof TOPICS)[number] | null>(null);
   const [draft, setDraft] = useState('');
-  const thread = useAiThread(config, (ttl) => sampleReply(chart, ttl, replyLang));
+  const thread = useAiThread(config, (ttl) => sampleReply(ttl, replyLang), replyLang);
   const { turns, busy, error } = thread;
 
   useEffect(() => {
@@ -102,7 +91,7 @@ export default function AiChatScreen() {
     setDraft('');
     if (turns.length === 0) {
       setTopic(null);
-      thread.start(promptFor(chart, 'general', replyLang, here), { role: 'user', content: q, label: q }, q);
+      thread.start(promptFor(chart, inferReadingTopics(q), replyLang, here, q), { role: 'user', content: q, label: q }, q);
     } else {
       thread.ask(q);
     }

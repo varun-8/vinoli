@@ -56,6 +56,13 @@ function personBlock(label: string, c: FullChartResult | undefined, nowYear: num
 
 /** Chart-based prompt: how this couple's future together is likely to unfold, from both birth charts. */
 export function buildMatchPrompt(r: PoruthamResult, lang: 'ta' | 'en', bride: string, groom: string, opts: MatchPromptOptions = {}): string {
+  if (!r.brideChart || !r.groomChart || r.brideChart.input.unknownTime || r.groomChart.input.unknownTime) {
+    return [
+      'One or both verified birth times are missing. No compatibility or timing prediction is supported. Do not infer compatibility from missing, estimated, or invented chart data.',
+      'Answer briefly in ordinary language; do not ask for sensitive details or include technical terms. Say that a reliable reading cannot be given with the supplied information.',
+      lang === 'ta' ? 'Reply in simple Tamil.' : 'Reply in simple English.',
+    ].join('\n');
+  }
   const year = new Date().getFullYear();
   const L: string[] = [];
   L.push('You are an experienced Tamil-tradition Jyotish (Parashari) astrologer. Read the two birth charts and the computed compatibility below and tell this couple how their future together is likely to go if they marry. Use only the data given; never recompute or invent positions, dates or yogas, and say "not clear" where the data does not decide.');
@@ -89,24 +96,9 @@ export function buildMatchPrompt(r: PoruthamResult, lang: 'ta' | 'en', bride: st
   L.push('- Treat the porutham score as one input, not the verdict: weigh the mandatory poruthams (Rajju, Vedhai), the dosham balance and the dasha timing together.');
   L.push('- Timing only from the running and next dashas of each partner and where they overlap; give year windows, never exact dates. Never state illness, separation or loss as certain.');
   L.push('');
-  L.push('BEFORE YOU ANSWER — ASK FIRST IF IT HELPS');
-  L.push('- Charts show tendencies, not the couple’s present circumstances. If accurate prediction needs facts the charts cannot give, DO NOT answer yet: reply with only a short list of questions (at most 5, numbered, one plain line each) and end with "Please answer these and I will give your full reading." No predictions in that first reply.');
-  L.push('- Ask only what would change the reading, never for names, phone numbers or addresses, and never for what is already given above. Suggested questions (ask only those that still matter):');
-  L.push('  • Are the two of them already engaged or married, and for how long? Do they already know each other well?');
-  L.push('  • Are both birth times exact, or approximate? (A wrong time changes the lagna and Navamsa.)');
-  L.push('  • Are there any known health issues, a second marriage on either side, or family objections?');
-  L.push('  • Will they live with the parents or separately, and in which country?');
-  L.push('- If the user has already answered, says to skip, or nothing essential is missing, go straight to the full reading. After they answer, let their real situation override the general tendency.');
-  L.push('');
   L.push('HOW TO ANSWER');
-  L.push(`- Reply in ${lang === 'ta' ? 'simple spoken Tamil' : 'simple English'}, in plain life terms, using Markdown. Keep technical terms out of the body.`);
-  L.push('- Begin with "**Verdict:**" and a confidence level (high / medium / low), then one line on the overall outlook for ' + bride + ' and ' + groom + ' together.');
-  L.push('- For EACH point below use this shape: "## <heading>", then "- ✅ **Positives:**" (1–3 bullets), "- ⚠️ **Challenges:**" (1–3 bullets, each with its seriousness: minor / moderate / serious), "- 🕒 **When:**" (favourable and difficult year windows), "- 🛡️ **Advice:**" (do / avoid), and one "Basis:" line naming the one or two chart facts it rests on, in everyday words.');
-  L.push(
-    '- The points: (1) how they will get along — nature, understanding, likely clashes; (2) the first 5 years of marriage; (3) money and family life; (4) children — chances, timing and care; (5) health of each partner and any period needing care; (6) the best and most testing years of the next 10; (7) the biggest risk and how to reduce it; (8) simple remedies if any.'
-  );
-  L.push('- Finish with "## Overall balance": the biggest strength, the biggest caution, and the best next step.');
-  L.push('- No sugar-coating: state the difficult parts first and plainly, in the weight the charts give them. A remedy is advice, never a reason to downplay a problem; do not exaggerate either, and never give empty reassurance. Add nothing the charts do not support; say "not clear" where they do not decide.');
-  L.push('- Keep it practical and under 550 words. Later questions in this conversation should be answered briefly from this reading and the data above, without repeating it.');
+  L.push(lang === 'ta' ? '- Write in simple spoken Tamil with Tamil headings.' : '- Write in simple English.');
+  L.push('- Give the overall compatibility in one or two sentences. Add short sections for strengths, cautions and timing only if supported. Do not print a Basis line, score, chart terminology, raw data, or calculation steps.');
+  L.push('- Never fabricate life facts or predict health, fertility, separation or loss. If the evidence is mixed or missing, say so without guessing. Do not ask for sensitive details.');
   return L.join('\n');
 }

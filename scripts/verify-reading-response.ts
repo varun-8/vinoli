@@ -1,0 +1,58 @@
+import { strict as assert } from 'node:assert';
+import { parseReadingResponse, renderReadingResponse } from '../mobile/src/components/ai/readingResponse';
+import { computeVimshottariDasha } from '../mobile/src/vedic/dasha';
+import { buildMatchPrompt } from '../mobile/src/vedic/poruthamPrompt';
+import { computeFullMarriageMatch } from '../mobile/src/vedic/porutham';
+import { inferReadingTopics } from '../mobile/src/vedic/exportText';
+import { BirthInput } from '../mobile/src/vedic/chart';
+
+const good = { summary: 'A gradual improvement looks possible.', positives: ['There may be steady progress.'], cautions: [], timing: [] };
+const tamil = { summary: 'படிப்படியான முன்னேற்றம் சாத்தியம்.', positives: ['முயற்சி பலன் தரலாம்.'], cautions: [], timing: [] };
+assert.deepEqual(parseReadingResponse(JSON.stringify(good)), good);
+assert.deepEqual(parseReadingResponse('~~~json\n'.replace(/~/g, String.fromCharCode(96)) + JSON.stringify(tamil) + '\n' + String.fromCharCode(96).repeat(3)), tamil);
+assert.deepEqual(inferReadingTopics('வெளிநாட்டில் வேலை மற்றும் சம்பளம் எப்படி?'), ['career', 'finance', 'foreign']);
+assert.deepEqual(inferReadingTopics('Will a job abroad suit me?'), ['career', 'foreign']);
+assert.deepEqual(inferReadingTopics('சொல்லுங்க'), ['general']);
+assert.doesNotMatch(renderReadingResponse({ ...tamil, timing: ['இந்த ஆண்டு வாய்ப்பு இருக்கலாம்.'] }, 'ta', false), /காலம்|இந்த ஆண்டு/);
+assert.match(renderReadingResponse(tamil, 'ta'), /## சாதகமானவை/);
+assert.doesNotMatch(renderReadingResponse(tamil, 'ta'), /காலம்|கவனிக்க வேண்டியவை/);
+for (const invalid of [
+  'plain prose instead of JSON', 'null', '[]', JSON.stringify({ ...good, basis: 'internal' }),
+  JSON.stringify({ ...good, summary: 'Lagna in D9' }), JSON.stringify({ ...good, summary: 'லக்னம் மாறும்' }),
+  JSON.stringify({ ...good, positives: ['House 10 supports this'] }), JSON.stringify({ ...good, timing: 'unclear' }),
+  JSON.stringify({ ...good, timing: ['one\nraw data'] }),
+]) assert.throws(() => parseReadingResponse(invalid));
+
+const birth = new Date('1996-08-22T03:45:00Z');
+const dasha = computeVimshottariDasha(7.7, birth, birth);
+for (const maha of dasha.mahadashas) {
+  for (const bhukti of maha.subPeriods ?? []) {
+    assert.ok(bhukti.startIso >= maha.startIso && bhukti.endIso <= maha.endIso);
+    for (const antaram of bhukti.subPeriods ?? []) {
+      assert.ok(antaram.startIso >= bhukti.startIso && antaram.endIso <= bhukti.endIso);
+    }
+  }
+}
+const first = dasha.mahadashas[0];
+const secondMaha = dasha.mahadashas[1];
+const secondBhukti = first.subPeriods![1];
+const secondAntaram = first.subPeriods![0].subPeriods![1];
+assert.ok(dasha.currentAntaram.startIso >= birth.toISOString());
+assert.equal(computeVimshottariDasha(7.7, birth, new Date(secondMaha.startIso)).currentMahadasha.lord, secondMaha.lord);
+assert.equal(computeVimshottariDasha(7.7, birth, new Date(secondBhukti.startIso)).currentBhukti.lord, secondBhukti.lord);
+assert.equal(computeVimshottariDasha(7.7, birth, new Date(secondAntaram.startIso)).currentAntaram.lord, secondAntaram.lord);
+
+const bride: BirthInput = {
+  name: 'Fixture A', gender: 'female', date: '1996-08-22', time: '09:15',
+  timezone: 'Asia/Kolkata', lat: 13.08, lng: 80.27, place: 'Chennai',
+};
+const groom: BirthInput = { ...bride, name: 'Fixture B', gender: 'male', date: '1995-03-14' };
+const match = buildMatchPrompt(computeFullMarriageMatch(bride, groom), 'ta', bride.name, groom.name);
+assert.match(match, /COMPUTED COMPATIBILITY/);
+assert.match(match, /Do not print a Basis line/);
+assert.doesNotMatch(match, /ASK FIRST|Suggested questions/);
+const unknown = buildMatchPrompt(computeFullMarriageMatch({ ...bride, unknownTime: true }, groom), 'ta', bride.name, groom.name);
+assert.match(unknown, /verified birth times are missing/);
+assert.doesNotMatch(unknown, /COMPUTED COMPATIBILITY|BIRTH CHARTS/);
+
+console.log('Reading response, compatibility uncertainty, and nested dasha boundary checks passed');

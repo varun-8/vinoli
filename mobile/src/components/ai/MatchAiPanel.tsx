@@ -18,14 +18,14 @@ const FOLLOW = [
 /** Sample reply for testing mode. */
 const sample = (title: string, lang: 'ta' | 'en') =>
   lang === 'ta'
-    ? `## ${title}\n**முடிவு:** நன்று / கலப்பு (மாதிரி)\nஇது சோதனை முறையின் மாதிரி பதில்; எதுவும் AI-க்கு அனுப்பப்படவில்லை.\n- புரிதல் படிப்படியாக வளரும்\n- பணம், குடும்பம்: நிலையான முன்னேற்றம்\nஆதாரம்: மாதிரி மட்டும்`
-    : `## ${title}\n**Verdict:** Good / Mixed (sample)\nThis is a built-in sample from testing mode; nothing was sent to any AI.\n- Understanding grows step by step\n- Money and family: steady progress\nBasis: sample only`;
+    ? `## ${title}\n**முடிவு:** நன்று / கலப்பு (மாதிரி)\nஇது சோதனை முறையின் மாதிரி பதில்; எதுவும் AI-க்கு அனுப்பப்படவில்லை.\n- புரிதல் படிப்படியாக வளரும்\n- பணம், குடும்பம்: நிலையான முன்னேற்றம்`
+    : `## ${title}\n**Verdict:** Good / Mixed (sample)\nThis is a built-in sample from testing mode; nothing was sent to any AI.\n- Understanding grows step by step\n- Money and family: steady progress`;
 
 function Panel({ build, title }: { build: (q: string) => string; title: string }) {
   const { theme, t, lang } = useVinnoli();
   const { config } = useAiConfig();
   const replyLang: 'ta' | 'en' = lang === 'ta' ? 'ta' : 'en';
-  const thread = useAiThread(config, (ttl) => sample(ttl, replyLang));
+  const thread = useAiThread(config, (ttl) => sample(ttl, replyLang), replyLang);
   const [question, setQuestion] = useState('');
   const [draft, setDraft] = useState('');
   const testing = !isAiReady(config) && config.testMode;
