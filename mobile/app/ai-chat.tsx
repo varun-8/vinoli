@@ -10,7 +10,7 @@ import { isAiEnabled, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/s
 import { useAiThread } from '../src/components/ai/useAiThread';
 import { AnswerCard } from '../src/components/ai/AnswerCard';
 import { Thinking } from '../src/components/ai/Thinking';
-import { AiFocus, AiSections, buildChartText, DEFAULT_AI_SECTIONS, inferReadingTopics, requiredSections } from '../src/vedic/exportText';
+import { AiFocus, buildTopicReadingPackets, classifyReadingTopics, inferReadingTopics } from '../src/vedic/exportText';
 import { FullChartResult } from '../src/vedic/chart';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { TOPICS } from '../src/components/ai/topics';
@@ -24,10 +24,14 @@ const FOLLOW_UPS: [string, string][] = [
 
 /** The same data the copy-paste prompt carries: the topic's houses, lords, charts, dasha and every section it needs. */
 function promptFor(chart: FullChartResult, focus: AiFocus | AiFocus[], reply: 'ta' | 'en', here: { lat: number; lng: number; timezone: string; label: string }, question = '') {
-  const sections: AiSections = { ...DEFAULT_AI_SECTIONS };
-  const focuses = Array.isArray(focus) ? focus : [focus];
-  requiredSections(focuses).forEach((k) => (sections[k] = true));
-  return buildChartText(chart, { focus: focuses, reply, sections, question, here });
+  const packets = buildTopicReadingPackets(chart, { focus, reply, question, here });
+  if (packets.length === 1 || chart.input.unknownTime) {
+    if (packets.length === 1) return packets[0].text;
+    return '# VEDIC READING — BIRTH TIME UNKNOWN\n' + packets.map((packet) => packet.text).join('\n\n');
+  }
+  return 'Multiple topics: keep each topic linked only to its own evidence. Answer them in the given order.\n\n'
+    + packets.map((packet) => packet.text).join('\n\n');
+
 }
 
 /** A clearly labelled UI example; never pretend to interpret a real chart in test mode. */
@@ -93,7 +97,8 @@ export default function AiChatScreen() {
       setTopic(null);
       thread.start(promptFor(chart, inferReadingTopics(q), replyLang, here, q), { role: 'user', content: q, label: q }, q);
     } else {
-      thread.ask(q);
+      const explicitTopics = classifyReadingTopics(q);
+      thread.ask(q, explicitTopics.length ? promptFor(chart, explicitTopics, replyLang, here, q) : undefined);
     }
   };
 

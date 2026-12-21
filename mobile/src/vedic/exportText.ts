@@ -43,7 +43,7 @@ export type AiFocus =
 
 /** What the AI must examine and answer for one life area. Everything named here exists in the exported data. */
 /** Select a small topic-specific fact pack when a user starts with a free-text question. */
-export function inferReadingTopics(question: string): AiFocus[] {
+export function classifyReadingTopics(question: string): AiFocus[] {
   const signals: [AiFocus, RegExp][] = [
     ['career', /\b(?:job|career|promotion|interview|work)\b|வேலை|தொழில் வளர்ச்சி|பதவி உயர்வு/iu],
     ['business', /\b(?:business|startup|freelanc\w*|entrepreneur\w*)\b|சொந்த தொழில்|வியாபாரம்/iu],
@@ -59,6 +59,10 @@ export function inferReadingTopics(question: string): AiFocus[] {
     ['spiritual', /\b(?:spiritual|temple|remedy|remedies)\b|ஆன்மீகம்|பரிகாரம்/iu],
   ];
   const result = signals.filter(([, pattern]) => pattern.test(question)).map(([topic]) => topic).slice(0, 3);
+  return result;
+}
+export function inferReadingTopics(question: string): AiFocus[] {
+  const result = classifyReadingTopics(question);
   return result.length ? result : ['general'];
 }
 
@@ -450,6 +454,23 @@ export function buildChartText(chart: FullChartResult, opts: ExportOptions = {})
   return txt;
 }
 
+/**
+ * Complete evidence per topic. Do not use the combined, best-effort export for user selections:
+ * its global token trimming can remove computed sections and vargas from individual topics.
+ */
+export function buildTopicReadingPackets(
+  chart: FullChartResult,
+  opts: ExportOptions = {},
+): { focus: AiFocus; text: string }[] {
+  const requested = Array.isArray(opts.focus) ? opts.focus : [opts.focus ?? 'general'];
+  const focuses = requested.length ? [...new Set(requested)] : ['general' as const];
+  const today = opts.today ?? new Date();
+  return focuses.map((focus) => ({
+    focus,
+    text: buildChartText(chart, { ...opts, today, focus, partner: focus === 'marriage' ? opts.partner : undefined }),
+  }));
+}
+
 /** An assumed 06:00 is for chart display only, never evidence for an AI prediction. */
 function timeUnknownPrompt(chart: FullChartResult, opts: ExportOptions): string {
   const { date, timezone, ayanamsa } = chart.input;
@@ -584,7 +605,7 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   if (sec.today) extra.push('If asked about today, describe its practical meaning without naming timing rules.');
   if (sec.remedies) extra.push('REMEDIES: suggest only the temples listed, each matched to a challenge.');
   if (sec.birthPanchangam) extra.push('Birth panchangam is colour for temperament only.');
-  if (opts.partner) extra.push('PARTNER given: add "## Compatibility" with strengths and cautions.');
+  if (opts.partner && !opts.partner.input.unknownTime) extra.push('PARTNER given: add "## Compatibility" with strengths and cautions.');
   if (extra.length) L.push('- Data notes: ' + extra.join(' '));
 
   // ---------- Task ----------
@@ -757,7 +778,10 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
     }
   }
 
-  if (opts.partner) {
+  if (opts.partner?.input.unknownTime) {
+    h('MARRIAGE PARTNER');
+    L.push('- Partner birth time is unknown. Do not infer compatibility or timing; no partner chart facts are supplied.');
+  } else if (opts.partner) {
     const pc = opts.partner;
     h('MARRIAGE PARTNER');
     L.push(

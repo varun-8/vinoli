@@ -7,6 +7,7 @@ import { Href, useRouter } from 'expo-router';
 import {
   CalendarCheck,
   CalendarDays,
+  ChartNoAxesCombined,
   Compass,
   HeartHandshake,
   NotebookText,
@@ -16,17 +17,15 @@ import {
   Plus,
   Settings,
   Share2,
-  Sparkles,
   WandSparkles,
 } from 'lucide-react-native';
-import { RELATION_LABELS, SavedProfile, TileKey, useVinnoli } from '../../src/context/AppContext';
+import { RELATION_LABELS, SavedProfile, useVinnoli } from '../../src/context/AppContext';
 import { castBirthChart } from '../../src/vedic/chart';
 import { PressScale, Reveal, Skeleton } from '../../src/components/ui';
 import { DailyShieldCard } from '../../src/components/DailyShieldCard';
-import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
 import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
 import { computeTamilFestivals } from '../../src/vedic/dayDetails';
-import { moonPhaseEmoji, VRATAM_EMOJI, VRATAM_META, VratamType } from '../../src/components/calendar/meta';
+import { VRATAM_META, VratamType } from '../../src/components/calendar/meta';
 import { useToday } from '../../src/components/calendar/useToday';
 import { useNowHours } from '../../src/components/almanac/useNowHours';
 import { isAiEnabled, useAiConfig } from '../../src/services/aiConfig';
@@ -40,24 +39,23 @@ interface Tile {
   en: string;
   icon: IconType;
   route: string;
-  tone: TileKey;
   subTa?: string;
   subEn?: string;
 }
 
 const FEATURED: (Tile & { subTa: string; subEn: string })[] = [
-  { ta: 'ஜாதகம்', en: 'Jathagam', subTa: 'கட்டம், தசை, பலம்', subEn: 'Chart, dasha, strengths', icon: Sparkles, route: '/jathagam-detail', tone: 'blue' },
-  { ta: 'பொருத்தம்', en: 'Porutham', subTa: 'திருமணப் பொருத்தம்', subEn: 'Marriage matching', icon: HeartHandshake, route: '/(tabs)/porutham', tone: 'pink' },
+  { ta: 'ஜாதகம்', en: 'Jathagam', subTa: 'கட்டம், தசை, பலம்', subEn: 'Chart, dasha, strengths', icon: ChartNoAxesCombined, route: '/jathagam-detail' },
+  { ta: 'பொருத்தம்', en: 'Porutham', subTa: 'திருமணப் பொருத்தம்', subEn: 'Marriage matching', icon: HeartHandshake, route: '/(tabs)/porutham' },
 ];
 
 const QUICK: Tile[] = [
-  { ta: 'நாட்காட்டி', en: 'Calendar', icon: CalendarDays, route: '/(tabs)/calendar', tone: 'orange', subTa: 'தமிழ் நாட்கள்', subEn: 'Tamil days' },
-  { ta: 'முகூர்த்தம்', en: 'Muhurtham', icon: CalendarCheck, route: '/muhurtham', tone: 'purple', subTa: 'நல்ல நேரம்', subEn: 'Auspicious' },
-  { ta: 'பலகை', en: 'Palagai', icon: Compass, route: '/canvas', tone: 'sky', subTa: 'வரைபலகை', subEn: 'Chart board' },
-  { ta: 'குறிப்புகள்', en: 'Notes', icon: NotebookText, route: '/notes', tone: 'red', subTa: 'தசை குறிப்பு', subEn: 'Dasha notes' },
-  { ta: 'திசைகாட்டி', en: 'Compass', icon: Navigation, route: '/compass', tone: 'violet', subTa: 'திசை · வாஸ்து', subEn: 'Direction · Vastu' },
+  { ta: 'நாட்காட்டி', en: 'Calendar', icon: CalendarDays, route: '/(tabs)/calendar', subTa: 'தமிழ் நாட்கள்', subEn: 'Tamil days' },
+  { ta: 'முகூர்த்தம்', en: 'Muhurtham', icon: CalendarCheck, route: '/muhurtham', subTa: 'நல்ல நேரம்', subEn: 'Auspicious' },
+  { ta: 'பலகை', en: 'Palagai', icon: Compass, route: '/canvas', subTa: 'வரைபலகை', subEn: 'Chart board' },
+  { ta: 'குறிப்புகள்', en: 'Notes', icon: NotebookText, route: '/notes', subTa: 'தசை குறிப்பு', subEn: 'Dasha notes' },
+  { ta: 'திசைகாட்டி', en: 'Compass', icon: Navigation, route: '/compass', subTa: 'திசை · வாஸ்து', subEn: 'Direction · Vastu' },
   // Opens the in-app AI astrologer when a key is set, otherwise the copy-prompt builder (see the route override below).
-  { ta: 'AI ஜோதிடர்', en: 'AI reading', icon: WandSparkles, route: '/ai-prompt', tone: 'cyan', subTa: 'கேள்வி கேளுங்கள்', subEn: 'Ask your chart' },
+  { ta: 'AI ஜோதிடர்', en: 'AI reading', icon: WandSparkles, route: '/ai-prompt', subTa: 'கேள்வி கேளுங்கள்', subEn: 'Ask your chart' },
 ];
 
 export default function HomeScreen() {
@@ -97,9 +95,9 @@ export default function HomeScreen() {
     : [];
   const special = today
     ? today.x.vratamType
-      ? `${VRATAM_EMOJI[today.x.vratamType as VratamType]} ${lang === 'ta' ? VRATAM_META[today.x.vratamType as VratamType].nameTa : VRATAM_META[today.x.vratamType as VratamType].nameEn}`
+      ? `${lang === 'ta' ? VRATAM_META[today.x.vratamType as VratamType].nameTa : VRATAM_META[today.x.vratamType as VratamType].nameEn}`
       : today.festival
-        ? `🪔 ${lang === 'ta' ? today.festival.ta : today.festival.en}`
+        ? `${lang === 'ta' ? today.festival.ta : today.festival.en}`
         : ''
     : '';
 
@@ -181,66 +179,66 @@ export default function HomeScreen() {
         {/* Today */}
         {today ? (
           <Reveal delay={30}>
-            <PressScale onPress={() => router.push('/(tabs)/calendar' as Href)} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={t('இன்றைய பஞ்சாங்கம்', "Today's almanac")}>
-              <LinearGradient colors={skyColors('Su')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.today}>
-                <SkyCardBackground planet="Su" />
-                <View style={styles.todayHead}>
-                  <Text style={styles.todayCap}>
-                    {t('இன்று', 'TODAY')} · {lang === 'ta' ? today.p.vara.ta : today.p.vara.en}
+            <View style={[styles.today, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+              <View style={styles.todayHead}>
+                <View style={[styles.todayIcon, { backgroundColor: theme.accentBlueSoft }]}>
+                  <CalendarDays size={20} color={theme.accentBlue} strokeWidth={1.9} />
+                </View>
+                <View style={styles.todayIdentity}>
+                  <Text style={[styles.todayCap, { color: theme.accentBlue }]} accessibilityRole="header">
+                    {t('இன்று', 'Today')} · {lang === 'ta' ? today.p.vara.ta : today.p.vara.en}
                   </Text>
-                  <View style={{ flex: 1 }} />
-                  <Pressable
-                    onPress={() => Share.share({ message: dayShareText(today.p, today.x, { lang, place: location.label, special: special || undefined }) }).catch(() => {})}
-                    hitSlop={10}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('இன்றைய பஞ்சாங்கத்தைப் பகிர்', "Share today's panchangam")}
-                    style={styles.shareBtn}
-                  >
-                    <Share2 size={15} color="#FFF" strokeWidth={2.2} />
-                  </Pressable>
+                  <Text style={[styles.todayDate, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                    {new Date(todayStr + 'T12:00:00').toLocaleDateString(lang === 'ta' ? 'ta-IN' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  </Text>
+                  <Text style={[styles.todayTamil, { color: theme.textMuted }]} numberOfLines={1}>
+                    {lang === 'ta' ? today.x.tamilMonthTa : today.x.tamilMonthEn} {today.x.tamilDay}
+                  </Text>
                 </View>
-                <View style={styles.todayDateRow}>
-                  <Text style={styles.todayDay}>{Number(todayStr.slice(8))}</Text>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={styles.todayMonth} numberOfLines={1}>
-                      {new Date(todayStr + 'T00:00:00').toLocaleDateString(lang === 'ta' ? 'ta-IN' : 'en-US', { month: 'long', year: 'numeric' })}
-                    </Text>
-                    <Text style={styles.todayTamil} numberOfLines={1}>
-                      {lang === 'ta' ? today.x.tamilMonthTa : today.x.tamilMonthEn} {today.x.tamilDay}
-                    </Text>
+                <Pressable
+                  onPress={() => Share.share({ message: dayShareText(today.p, today.x, { lang, place: location.label, special: special || undefined }) }).catch(() => {})}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('இன்றைய பஞ்சாங்கத்தைப் பகிர்', "Share today's panchangam")}
+                  style={[styles.shareBtn, { backgroundColor: theme.bgSubtle }]}
+                >
+                  <Share2 size={17} color={theme.accentBlue} strokeWidth={1.9} />
+                </Pressable>
+              </View>
+              <View style={[styles.todayFacts, { borderColor: theme.border }]}>
+                {panchang.map(([label, value]) => (
+                  <View style={styles.todayFact} key={label}>
+                    <Text style={[styles.todayKey, { color: theme.textMuted }]}>{label}</Text>
+                    <Text style={[styles.todayVal, { color: theme.textPrimary }]} numberOfLines={2}>{value}</Text>
                   </View>
-                  <Text style={styles.todayMoon}>{moonPhaseEmoji(today.p.tithi.index, today.p.tithi.pakshaEn.startsWith('Shukla'))}</Text>
+                ))}
+                <View style={styles.todayFact}>
+                  <Text style={[styles.todayKey, { color: theme.textMuted }]}>{t('ராகு காலம்', 'Rahu Kalam')}</Text>
+                  <Text style={[styles.todayVal, { color: theme.textPrimary }]}>{today.p.rahuKalam.start} – {today.p.rahuKalam.end}</Text>
                 </View>
-                <Text style={styles.todayLine} numberOfLines={2}>
-                  {panchang.map(([, v]) => v).join('  ·  ')}
-                </Text>
-                {special ? (
-                  <View style={styles.todayBadge}>
-                    <Text style={styles.todayBadgeTxt} numberOfLines={1}>
-                      {special}
-                    </Text>
-                  </View>
-                ) : null}
-                {now ? (
-                  <View style={styles.nowPill}>
-                    <View style={[styles.nowDot, { backgroundColor: nowTone === 'good' ? '#4ADE80' : nowTone === 'avoid' ? '#FB7185' : 'rgba(255,255,255,0.65)' }]} />
-                    <Text style={styles.nowTxt} numberOfLines={1}>
-                      {now.main}
-                    </Text>
-                  </View>
-                ) : null}
-                <View style={styles.todayRow}>
-                  <View style={styles.todayPill}>
-                    <Text style={styles.todayKey}>{t('ராகு காலம்', 'Rahu Kalam')}</Text>
-                    <Text style={styles.todayVal} numberOfLines={1}>{today.p.rahuKalam.start} – {today.p.rahuKalam.end}</Text>
-                  </View>
-                  <View style={styles.todayPill}>
-                    <Text style={styles.todayKey}>{t('எமகண்டம்', 'Yamagandam')}</Text>
-                    <Text style={styles.todayVal} numberOfLines={1}>{today.p.yamagandam.start} – {today.p.yamagandam.end}</Text>
-                  </View>
+                <View style={styles.todayFact}>
+                  <Text style={[styles.todayKey, { color: theme.textMuted }]}>{t('எமகண்டம்', 'Yamagandam')}</Text>
+                  <Text style={[styles.todayVal, { color: theme.textPrimary }]}>{today.p.yamagandam.start} – {today.p.yamagandam.end}</Text>
                 </View>
-              </LinearGradient>
-            </PressScale>
+              </View>
+              {special ? (
+                <Text style={[styles.todayBadgeTxt, { color: theme.textPrimary }]} numberOfLines={2}>{special}</Text>
+              ) : null}
+              {now ? (
+                <View style={[styles.nowPill, { backgroundColor: nowTone === 'good' ? theme.greenSoft : nowTone === 'avoid' ? theme.roseSoft : theme.bgSubtle }]}>
+                  <View style={[styles.nowDot, { backgroundColor: nowTone === 'good' ? theme.green : nowTone === 'avoid' ? theme.rose : theme.textMuted }]} />
+                  <Text style={[styles.nowTxt, { color: theme.textPrimary }]} numberOfLines={2}>{now.main}</Text>
+                </View>
+              ) : null}
+              <Pressable
+                onPress={() => router.push('/(tabs)/calendar' as Href)}
+                accessibilityRole="button"
+                accessibilityLabel={t('இன்றைய பஞ்சாங்கம்', "Today's almanac")}
+                style={styles.todayLink}
+              >
+                <Text style={[styles.viewAll, { color: theme.accentBlue }]}>{t('முழு பஞ்சாங்கம்', 'View almanac')}</Text>
+                <ChevronRight size={16} color={theme.accentBlue} strokeWidth={2} />
+              </Pressable>
+            </View>
           </Reveal>
         ) : null}
 
@@ -249,27 +247,27 @@ export default function HomeScreen() {
         {/* Your chart */}
         <View style={{ gap: 12 }}>
           <Reveal delay={60}>
-            <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>{t('உங்கள் ஜாதகம்', 'Your chart')}</Text>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.textMuted }]}>{t('உங்கள் ஜாதகம்', 'Your chart')}</Text>
           </Reveal>
           <View style={styles.featRow}>
-            {FEATURED.map((f, i) => (
-              <Reveal key={f.en} delay={80 + i * 50} distance={12} duration={320} style={{ flex: 1 }}>
+            {FEATURED.map((f) => (
+              <View key={f.en} style={{ flex: 1, minWidth: 0 }}>
                 <PressScale onPress={() => router.push(f.route as Href)} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={t(f.ta, f.en)}>
                   <View style={[styles.feat, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-                    <LinearGradient colors={theme.tiles[f.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.featIcon}>
-                      <f.icon size={21} color="#FFF" strokeWidth={2.2} />
-                    </LinearGradient>
+                    <View style={[styles.featIcon, { backgroundColor: theme.accentBlueSoft }]}>
+                      <f.icon size={21} color={theme.accentBlue} strokeWidth={1.9} />
+                    </View>
                     <View style={{ gap: 2 }}>
-                      <Text style={[styles.featTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                      <Text style={[styles.featTitle, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                         {t(f.ta, f.en)}
                       </Text>
-                      <Text style={[styles.featSub, { color: theme.textMuted }]} numberOfLines={1}>
+                      <Text style={[styles.featSub, { color: theme.textMuted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                         {t(f.subTa, f.subEn)}
                       </Text>
                     </View>
                   </View>
                 </PressScale>
-              </Reveal>
+              </View>
             ))}
           </View>
         </View>
@@ -277,27 +275,25 @@ export default function HomeScreen() {
         {/* Tools */}
         <View style={{ gap: 12 }}>
           <Reveal delay={140}>
-            <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>{t('கருவிகள்', 'Explore')}</Text>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.textMuted }]}>{t('கருவிகள்', 'Explore')}</Text>
           </Reveal>
           <View style={[styles.grid, { columnGap: gap, rowGap: gap }]} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
-            {QUICK.map((tile, i) => (
-              <Reveal key={tile.en} delay={170 + i * 35} distance={10} duration={300}>
-                <PressScale onPress={() => router.push((tile.route === '/ai-prompt' ? aiRoute : tile.route) as Href)} scaleTo={0.95} accessibilityRole="button" accessibilityLabel={t(tile.ta, tile.en)}>
+            {QUICK.map((tile) => (
+                <PressScale key={tile.en} onPress={() => router.push((tile.route === '/ai-prompt' ? aiRoute : tile.route) as Href)} scaleTo={0.95} accessibilityRole="button" accessibilityLabel={t(tile.ta, tile.en)}>
                   <View style={[styles.quick, { width: tileW, backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-                    <LinearGradient colors={theme.tiles[tile.tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.quickIcon}>
-                      <tile.icon size={21} color="#FFF" strokeWidth={2.2} />
-                    </LinearGradient>
+                    <View style={[styles.quickIcon, { backgroundColor: theme.bgSubtle }]}>
+                      <tile.icon size={21} color={theme.accentBlue} strokeWidth={1.9} />
+                    </View>
                     <View style={{ alignItems: 'center', gap: 1 }}>
-                      <Text style={[styles.quickLabel, { color: theme.textPrimary }]} numberOfLines={1}>
+                      <Text style={[styles.quickLabel, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                         {t(tile.ta, tile.en)}
                       </Text>
-                      <Text style={[styles.quickSub, { color: theme.textMuted }]} numberOfLines={1}>
+                      <Text style={[styles.quickSub, { color: theme.textMuted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                         {t(tile.subTa ?? '', tile.subEn ?? '')}
                       </Text>
                     </View>
                   </View>
                 </PressScale>
-              </Reveal>
             ))}
           </View>
         </View>
@@ -305,7 +301,7 @@ export default function HomeScreen() {
         {/* Recent charts */}
         <Reveal delay={420}>
           <View style={styles.sectionHead}>
-            <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>{t('சமீப ஜாதகங்கள்', 'Recent charts')}</Text>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.textMuted }]}>{t('சமீப ஜாதகங்கள்', 'Recent charts')}</Text>
             <Pressable onPress={() => router.push('/(tabs)/jathagam' as Href)} hitSlop={12} accessibilityRole="link">
               <Text style={[styles.viewAll, { color: theme.accentBlue }]}>{t('அனைத்தும்', 'View all')}</Text>
             </Pressable>
@@ -429,25 +425,23 @@ const styles = StyleSheet.create({
   locChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderRadius: 99, paddingHorizontal: 12, minHeight: 36, marginTop: 12, maxWidth: '100%' },
   locLine: { fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
   circleBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  today: { borderRadius: 28, padding: 18, gap: 12, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,211,110,0.28)' },
-  todayHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  todayCap: { color: 'rgba(255,255,255,0.88)', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.9 },
-  shareBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
-  todayDateRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  todayDay: { color: '#FFF', fontSize: 56, fontWeight: '800', letterSpacing: -2, lineHeight: 60 },
-  todayMonth: { color: '#FFF', fontSize: 16, fontWeight: '800' },
-  todayTamil: { color: 'rgba(255,255,255,0.85)', fontSize: 13.5, fontWeight: '600' },
-  todayMoon: { fontSize: 38 },
-  todayLine: { color: '#FFF', fontSize: 14.5, fontWeight: '700', lineHeight: 21 },
-  todayBadge: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '100%' },
-  todayBadgeTxt: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
-  nowPill: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(0,0,0,0.24)', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12 },
-  nowDot: { width: 9, height: 9, borderRadius: 5 },
-  nowTxt: { flex: 1, color: '#FFF', fontSize: 13, fontWeight: '700' },
-  todayRow: { flexDirection: 'row', gap: 8 },
-  todayPill: { flex: 1, backgroundColor: 'rgba(0,0,0,0.24)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12, gap: 2 },
-  todayKey: { color: 'rgba(255,255,255,0.75)', fontSize: 11, fontWeight: '700' },
-  todayVal: { color: '#FFF', fontSize: 12.5, fontWeight: '800' },
+  today: { borderRadius: 24, padding: 16, gap: 12, borderWidth: StyleSheet.hairlineWidth },
+  todayHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  todayIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  todayIdentity: { flex: 1, minWidth: 0 },
+  todayCap: { fontSize: 12, fontWeight: '800' },
+  shareBtn: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  todayDate: { fontSize: 22, lineHeight: 29, fontWeight: '800' },
+  todayTamil: { fontSize: 12, lineHeight: 17, fontWeight: '600' },
+  todayFacts: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12 },
+  todayFact: { width: '50%', paddingRight: 8, gap: 2 },
+  todayBadgeTxt: { fontSize: 12, fontWeight: '800' },
+  nowPill: { flexDirection: 'row', alignItems: 'center', gap: 9, borderRadius: 13, paddingVertical: 9, paddingHorizontal: 11 },
+  nowDot: { width: 7, height: 7, borderRadius: 4 },
+  nowTxt: { flex: 1, fontSize: 12, lineHeight: 17, fontWeight: '700' },
+  todayKey: { fontSize: 11, fontWeight: '700' },
+  todayVal: { fontSize: 13, lineHeight: 17, fontWeight: '800' },
+  todayLink: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, minHeight: 44, marginVertical: -5 },
   featRow: { flexDirection: 'row', gap: 12 },
   feat: { borderRadius: 24, padding: 16, minHeight: 124, justifyContent: 'space-between', borderWidth: StyleSheet.hairlineWidth },
   featIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
@@ -459,7 +453,7 @@ const styles = StyleSheet.create({
   quickSub: { fontSize: 11, fontWeight: '600' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: { fontSize: 13, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' },
+  sectionTitle: { fontSize: 16, lineHeight: 22, fontWeight: '800' },
   pNew: { width: 132, height: 148, borderRadius: 24, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 10 },
   pNewIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   pNewTxt: { fontSize: 13, fontWeight: '800' },

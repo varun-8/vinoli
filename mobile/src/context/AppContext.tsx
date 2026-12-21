@@ -1,5 +1,6 @@
 import { setSkyDark } from '../components/jathagam/SkyCardBackground';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BirthInput, castBirthChart, FullChartResult } from '../vedic/chart';
 import { AyanamsaType, Lang } from '../vedic/constants';
@@ -186,6 +187,13 @@ interface AppContextValue {
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
+const AppearanceContext = createContext<(Pick<AppContextValue, 'theme' | 'dark' | 't'> & { reduceMotion: boolean }) | null>(null);
+
+export function useVinnoliAppearance() {
+  const ctx = useContext(AppearanceContext);
+  if (!ctx) throw new Error('useVinnoliAppearance must be used inside AppProvider');
+  return ctx;
+}
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -195,7 +203,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [dark, setDark] = useState(true);
   const [activeInput, setActiveInput] = useState<SavedProfile>(DEFAULT_BIRTH_INPUT);
   const [ayanamsa, setAyanamsaState] = useState<AyanamsaType>(DEFAULT_AYANAMSA);
-  const chart = useMemo<FullChartResult>(() => castBirthChart({ ...activeInput, ayanamsa }), [activeInput, ayanamsa]);
+  // Do not compute the sample chart while preferences and the saved profile are loading.
+  // Screens with no chart dependency can mount without triggering this work.
+  const getChart = useMemo(() => {
+    let chart: FullChartResult | undefined;
+    return () => (chart ??= castBirthChart({ ...activeInput, ayanamsa }));
+  }, [activeInput, ayanamsa]);
   const [location, setLocationState] = useState<AppLocation>(DEFAULT_LOCATION);
   const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
@@ -368,6 +381,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem('vinnoli_onboarded', '1').catch(() => {});
   };
 
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => {
+    let active = true;
+    let heardChange = false;
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (next) => {
+      heardChange = true;
+      setReduceMotion(next);
+    });
+    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (active && !heardChange) setReduceMotion(enabled);
+    }).catch(() => {});
+    return () => {
+      active = false;
+      subscription?.remove();
+    };
+  }, []);
   const theme = dark ? DARK_THEME : LIGHT_THEME;
   const t = useCallback((ta: string, en: string) => (lang === 'ta' ? ta : en), [lang]);
 
@@ -387,7 +416,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         theme,
         t,
         activeInput,
-        chart,
+        get chart() { return getChart(); },
         selectProfile,
         addFamilyProfile,
         deleteProfile,
@@ -407,10 +436,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ready, onboarded, viewMode, lang, dark, ayanamsa, theme, t, activeInput, chart, savedProfiles, location, locationConfirmed, locationPickerOpen, initError, hydrate]
+    [ready, onboarded, viewMode, lang, dark, ayanamsa, theme, t, activeInput, getChart, savedProfiles, location, locationConfirmed, locationPickerOpen, initError, hydrate]
   );
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  const appearance = useMemo(() => ({ theme, dark, t, reduceMotion }), [theme, dark, t, reduceMotion]);
+  return (
+    <AppearanceContext.Provider value={appearance}>
+      <AppContext.Provider value={value}>{children}</AppContext.Provider>
+    </AppearanceContext.Provider>
+  );
 }
 
 export function useVinnoli() {

@@ -22,3 +22,9 @@ Run from the repo root with dependencies already installed:
     npx tsx scripts/verify-reading-response.ts
     npx tsx scripts/verify-prompts.ts
     node scripts/sync-vedic.mjs --check
+
+## Topic-packet audit
+
+The original single-topic path kept all required chart sections in 42 runs (14 topics × 3 synthetic known-time cases). In combined prompts, trimming could omit the later topics' computed facts even when their headings survived. The copy screen now lets a user choose and copy each topic as a complete standalone packet, computing only the packet being previewed. The direct AI chat sends complete individual evidence packets for its small number of inferred topics and refreshes explicit follow-up topic evidence. Compare or interpret only with the appropriate topic packet. A known-time native paired with an unknown-time partner now gets an uncertainty note rather than an assumed partner chart. The business packet has its own practice-based comparison of employment and trade rather than repeating the general career facts.
+
+The prompt regression checks exercise each topic packet, confirm representative career and business separation, test the unknown-time partner guard, and check the existing per-packet token budget. This is a prompt payload test, not a guarantee about a provider’s response or real-world predictions.

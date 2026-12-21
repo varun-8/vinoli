@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Href, Redirect, useRouter } from 'expo-router';
-import { Check, ChevronLeft, ChevronRight, Copy, Share2 } from 'lucide-react-native';
+import { Baby, BriefcaseBusiness, CalendarDays, Check, ChevronLeft, ChevronRight, Compass, Copy, GraduationCap, Heart, House, ListChecks, Plane, Scale, Share2, SlidersHorizontal, Sparkles, UsersRound, Wallet, Workflow, FileText } from 'lucide-react-native';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { isAiEnabled, isAiReady, useAiConfig } from '../src/services/aiConfig';
 import { useVinnoli } from '../src/context/AppContext';
@@ -14,6 +14,14 @@ import { AiFocus, AiReplyLang, AiSections, buildChartText, DEFAULT_AI_SECTIONS, 
 import { Card, Reveal } from '../src/components/ui';
 import { TOPICS } from '../src/components/ai/topics';
 
+
+const topicIcons: Record<AiFocus, typeof Sparkles> = {
+  general: Compass, career: BriefcaseBusiness, business: Workflow, finance: Wallet,
+  marriage: Heart, children: Baby, family: UsersRound, health: Heart,
+  education: GraduationCap, property: House, foreign: Plane, legal: Scale,
+  spiritual: Sparkles, timing: CalendarDays,
+};
+const stepIcons = [ListChecks, SlidersHorizontal, FileText] as const;
 
 const SECTION_ROWS: { key: keyof AiSections; emoji: string; ta: string; en: string; subTa: string; subEn: string; hot?: boolean }[] = [
   { key: 'birthPanchangam', emoji: '🗓️', ta: 'பிறந்த நாள் பஞ்சாங்கம்', en: 'Birth panchangam', subTa: 'திதி, யோகம், கரணம், தமிழ் தேதி', subEn: 'Tithi, yoga, karana, Tamil date', hot: true },
@@ -55,6 +63,7 @@ function AiPromptScreen() {
   const heroColors: [string, string] = [accent, accentDeep];
 
   const [tab, setTab] = useState(0);
+  const [previewTopic, setPreviewTopic] = useState<AiFocus>('general');
   const [focus, setFocus] = useState<AiFocus[]>(['general']);
   const toggleTopic = (id: AiFocus) =>
     setFocus((cur) => (cur.includes(id) ? (cur.length > 1 ? cur.filter((x) => x !== id) : cur) : [...cur, id]));
@@ -91,21 +100,22 @@ function AiPromptScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [partnerId, savedProfiles, ayanamsa]);
 
+  const activeTopic = focus.includes(previewTopic) ? previewTopic : focus[0] ?? 'general';
   const text = useMemo(
-    () =>
-      buildChartText(chart, {
-        focus,
-        reply,
-        sections,
-        question,
-        partner: focus.includes('marriage') ? partnerChart : undefined,
-        here: { lat: location.lat, lng: location.lng, timezone: location.timezone, label: location.label },
-      }),
-    [chart, focus, reply, sections, question, partnerChart, location]
+    () => tab !== 2 ? '' : buildChartText(chart, {
+      focus: activeTopic,
+      reply,
+      sections: picked,
+      question,
+      partner: activeTopic === 'marriage' ? partnerChart : undefined,
+      here: { lat: location.lat, lng: location.lng, timezone: location.timezone, label: location.label },
+    }),
+    [tab, chart, activeTopic, reply, picked, question, partnerChart, location]
   );
   const lines = text.split('\n').length;
   const approxTokens = estimateTokens(text);
-  const onCount = Object.values(sections).filter(Boolean).length;
+  const activeRequired = requiredSections([activeTopic]);
+  const onCount = SECTION_ROWS.filter(({ key }) => activeRequired.has(key) || picked[key]).length;
 
   const toggle = (k: keyof AiSections, v: boolean) => setSections((s) => ({ ...s, [k]: v }));
   const setAll = (v: boolean) =>
@@ -147,7 +157,7 @@ function AiPromptScreen() {
             </Text>
           </View>
           <View style={styles.heroIcon}>
-            <Text style={{ fontSize: 20 }}>🤖</Text>
+            <Sparkles size={20} color="#FFF" strokeWidth={1.65} />
           </View>
         </View>
 
@@ -155,6 +165,7 @@ function AiPromptScreen() {
         <View style={styles.steps}>
           {STEPS.map((s, i) => {
             const active = tab === i;
+            const StepIcon = stepIcons[i] ?? FileText;
             return (
               <Pressable
                 key={s.en}
@@ -163,7 +174,7 @@ function AiPromptScreen() {
                 accessibilityState={{ selected: active }}
                 style={[styles.stepBtn, { backgroundColor: active ? '#FFFFFF' : 'rgba(255,255,255,0.16)' }]}
               >
-                <Text style={{ fontSize: 14 }}>{s.emoji}</Text>
+                <StepIcon size={15} strokeWidth={1.7} color={active ? accent : "#FFF"} />
                 <Text style={{ color: active ? accentDeep : '#FFF', fontSize: 12.5, fontWeight: '800' }}>
                   {i + 1}. {lang === 'ta' ? s.ta : s.en}
                 </Text>
@@ -198,6 +209,7 @@ function AiPromptScreen() {
                   {TOPICS.map((tp) => {
                     const on = focus.includes(tp.id);
                     const [c1, c2] = theme.tiles[tp.tone];
+                    const TopicIcon = topicIcons[tp.id];
                     return (
                       <Pressable
                         key={tp.id}
@@ -209,7 +221,7 @@ function AiPromptScreen() {
                         {on ? (
                           <LinearGradient colors={[c1, c2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.topic}>
                             <View style={[styles.topicIcon, { backgroundColor: 'rgba(255,255,255,0.25)' }]}>
-                              <Text style={styles.topicEmoji}>{tp.emoji}</Text>
+                              <TopicIcon size={17} strokeWidth={1.7} color="#FFF" />
                             </View>
                             <View style={{ flex: 1 }}>
                               <Text style={[styles.topicName, { color: '#FFF' }]} numberOfLines={1}>{lang === 'ta' ? tp.ta : tp.en}</Text>
@@ -220,7 +232,7 @@ function AiPromptScreen() {
                         ) : (
                           <View style={[styles.topic, { backgroundColor: theme.bgSubtle, borderColor: theme.border, borderWidth: 1 }]}>
                             <View style={[styles.topicIcon, { backgroundColor: c1 + '26' }]}>
-                              <Text style={styles.topicEmoji}>{tp.emoji}</Text>
+                              <TopicIcon size={17} strokeWidth={1.7} color={c1} />
                             </View>
                             <View style={{ flex: 1 }}>
                               <Text style={[styles.topicName, { color: theme.textPrimary }]} numberOfLines={1}>{lang === 'ta' ? tp.ta : tp.en}</Text>
@@ -349,7 +361,7 @@ function AiPromptScreen() {
                 <SkyCardBackground planet="Ju" />
                 <Text style={styles.readyTitle}>✅ {t('உங்கள் ப்ராம்ப்ட் தயார்', 'Your prompt is ready')}</Text>
                 <Text style={styles.readySub} numberOfLines={2}>
-                  {focus.map((id) => TOPICS.find((x) => x.id === id)).filter(Boolean).map((x) => `${x!.emoji} ${lang === 'ta' ? x!.ta : x!.en}`).join('  ·  ')}
+                                    {TOPICS.filter((item) => item.id === activeTopic).map((item) => lang === 'ta' ? item.ta : item.en).join('')}
                 </Text>
                 <View style={styles.statRow}>
                   {[
@@ -364,10 +376,29 @@ function AiPromptScreen() {
                   ))}
                 </View>
               </LinearGradient>
+              {focus.length > 1 ? (
+                <Card style={styles.card}>
+                  <Text style={[styles.overline, { color: theme.textMuted }]}>{t('தலைப்புக்கு ஒரு ப்ராம்ப்ட்', 'ONE PROMPT PER TOPIC')}</Text>
+                  <Text style={[styles.rowSub, { color: theme.textMuted }]}>
+                    {t('தகவல் விடுபடாமல் இருக்க, ஒவ்வொரு தலைப்பையும் தனியாக நகலெடுக்கவும்.', 'Copy each topic separately so its chart evidence stays complete.')}
+                  </Text>
+                  <View style={styles.topicGrid}>
+                    {focus.map((id) => {
+                      const opt = TOPICS.find((item) => item.id === id);
+                      return opt ? (
+                        <Chip key={id} active={id === activeTopic} onPress={() => { setPreviewTopic(id); setCopied(false); }}>
+                          {lang === 'ta' ? opt.ta : opt.en}
+                        </Chip>
+                      ) : null;
+                    })}
+                  </View>
+                </Card>
+              ) : null}
+
               <Pressable onPress={() => router.push((aiReady ? '/ai-chat' : '/settings') as Href)} accessibilityRole="button" accessibilityState={{ disabled: !aiReady }} style={[styles.askNow, { borderColor: theme.border, backgroundColor: theme.bgSurface, opacity: aiReady ? 1 : 0.55 }]}>
                 <Text style={{ fontSize: 20 }}>{aiReady ? '💬' : '🔒'}</Text>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800' }}>{t('நேரடியாக AI-யிடம் கேள்', 'Ask an AI directly')}</Text>
+                  <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800' }}>{t('AI உரையாடலைத் திற', 'Open AI chat')}</Text>
                   <Text style={{ color: theme.textMuted, fontSize: 12, marginTop: 1 }}>{aiReady ? t('உங்கள் API key / சர்வர் மூலம்', 'Using your own API key or endpoint') : t('அமைப்புகளில் API key-ஐச் சேமித்தால் செயல்படும்', 'Save an API key in Settings to enable')}</Text>
                 </View>
                 <ChevronRight size={18} color={theme.textMuted} />
@@ -457,7 +488,6 @@ const styles = StyleSheet.create({
   topicCell: { width: '48.6%' },
   topic: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, padding: 10, minHeight: 60 },
   topicIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  topicEmoji: { fontSize: 18 },
   topicName: { fontSize: 13, fontWeight: '800' },
   topicSub: { fontSize: 10.5, fontWeight: '500', marginTop: 1 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

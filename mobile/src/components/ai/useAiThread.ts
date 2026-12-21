@@ -76,25 +76,30 @@ export function useAiThread(config: AiConfig, sample: (title: string) => string,
     }
   }, []);
 
+  const setContext = useCallback((context: string) => {
+    system.current = THREAD_RULES + '\n\nCHART DATA\n' + context;
+    allowTiming.current = !context.startsWith('# VEDIC READING — BIRTH TIME UNKNOWN')
+      && !context.startsWith('One or both verified birth times are missing.');
+  }, []);
+
   /** Begin a thread: `context` (instructions + chart data) is stored once; `first` is the opening request. */
   const start = useCallback(
     (context: string, first: ThreadMsg, sampleTitle: string) => {
-      system.current = `${THREAD_RULES}\n\nCHART DATA\n${context}`;
-      allowTiming.current = !context.startsWith('# VEDIC READING — BIRTH TIME UNKNOWN')
-        && !context.startsWith('One or both verified birth times are missing.');
+      setContext(context);
       title.current = sampleTitle;
       void run([first]);
     },
-    [run]
+    [run, setContext]
   );
 
   const ask = useCallback(
-    (q: string) => {
+    (q: string, context?: string) => {
       const text = q.trim();
       if (!text || busy) return;
+      if (context) setContext(context);
       void run([...turns, { role: 'user', content: text }]);
     },
-    [busy, run, turns]
+    [busy, run, setContext, turns]
   );
 
   /** Stop waiting for the reply; the question stays so it can be retried. */

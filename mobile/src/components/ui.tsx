@@ -1,50 +1,51 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, LayoutChangeEvent, Pressable, PressableProps, ScrollView, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ChevronLeft } from 'lucide-react-native';
+import { AlertCircle, ChevronLeft, Inbox } from 'lucide-react-native';
 import { Text } from './AppText';
-import { useVinnoli } from '../context/AppContext';
+import { useVinnoliAppearance } from '../context/AppContext';
 
 /** The drag handle at the top of every bottom sheet: one size and colour everywhere (pass `onDark` over a gradient header). */
 export function SheetGrabber({ onDark, style }: { onDark?: boolean; style?: StyleProp<ViewStyle> }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   return <View style={[{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: onDark ? 'rgba(255,255,255,0.45)' : theme.border }, style]} />;
 }
 
 /** Placeholder block that pulses softly while real content is being prepared. */
 export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
-  const { theme } = useVinnoli();
+  const { theme, reduceMotion } = useVinnoliAppearance();
   const pulse = useRef(new Animated.Value(0.45)).current;
   useEffect(() => {
+    if (reduceMotion) return;
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.45, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true, isInteraction: false }),
+        Animated.timing(pulse, { toValue: 0.45, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true, isInteraction: false }),
       ])
     );
     loop.start();
     return () => loop.stop();
-  }, [pulse]);
-  return <Animated.View style={[{ backgroundColor: theme.bgSubtle, borderRadius: 14, opacity: pulse }, style]} />;
+  }, [pulse, reduceMotion]);
+  return <Animated.View style={[{ backgroundColor: theme.bgSubtle, borderRadius: 14, opacity: reduceMotion ? 1 : pulse }, style]} />;
 }
 
 /** Soft elevation that adapts to light / dark mode. */
 export function useCardShadow(): ViewStyle {
-  const { dark } = useVinnoli();
+  const { dark } = useVinnoliAppearance();
   return dark
     ? {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.45,
-        shadowRadius: 14,
-        elevation: 5,
+        shadowOpacity: 0.2,
+        shadowRadius: 10,
+        elevation: 2,
       }
     : {
         shadowColor: '#1B1F3B',
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.08,
-        shadowRadius: 16,
-        elevation: 3,
+        shadowRadius: 12,
+        elevation: 1,
       };
 }
 
@@ -62,24 +63,29 @@ export function Reveal({
   duration?: number;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { reduceMotion } = useVinnoliAppearance();
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.timing(progress, {
+    if (reduceMotion) return;
+    const animation = Animated.timing(progress, {
       toValue: 1,
-      duration,
-      delay,
+      duration: Math.min(duration, 260),
+      delay: Math.min(delay, 100),
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
-    }).start();
-  }, [progress, delay, duration]);
+      isInteraction: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [progress, delay, duration, reduceMotion]);
 
   return (
     <Animated.View
       style={[
         style,
-        {
-          opacity: progress,
+        reduceMotion ? null : {
+          opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] }),
           transform: [
             { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) },
           ],
@@ -96,15 +102,19 @@ export function PressScale({
   children,
   style,
   scaleTo = 0.97,
+  onPressIn,
+  onPressOut,
   ...rest
 }: PressableProps & { style?: StyleProp<ViewStyle>; scaleTo?: number; children: React.ReactNode }) {
+  const { reduceMotion } = useVinnoliAppearance();
   const scale = useRef(new Animated.Value(1)).current;
-  const spring = (to: number) =>
-    Animated.spring(scale, { toValue: to, friction: 7, tension: 200, useNativeDriver: true }).start();
+  const spring = (to: number) => {
+    if (!reduceMotion) Animated.spring(scale, { toValue: to, friction: 7, tension: 200, useNativeDriver: true, isInteraction: false }).start();
+  };
 
   return (
-    <Pressable {...rest} onPressIn={() => spring(scaleTo)} onPressOut={() => spring(1)}>
-      <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>
+    <Pressable {...rest} onPressIn={(e) => { spring(scaleTo); onPressIn?.(e); }} onPressOut={(e) => { spring(1); onPressOut?.(e); }}>
+      <Animated.View style={[style, reduceMotion ? null : { transform: [{ scale }] }]}>{children}</Animated.View>
     </Pressable>
   );
 }
@@ -124,7 +134,7 @@ export function Segmented<T extends string>({
   value: T;
   onChange: (id: T) => void;
 }) {
-  const { theme, dark } = useVinnoli();
+  const { theme, dark, reduceMotion } = useVinnoliAppearance();
   const [width, setWidth] = useState(0);
   const x = useRef(new Animated.Value(0)).current;
   const index = Math.max(
@@ -134,8 +144,14 @@ export function Segmented<T extends string>({
   const segW = width > 0 ? (width - 6) / options.length : 0;
 
   useEffect(() => {
-    Animated.spring(x, { toValue: index * segW, friction: 9, tension: 120, useNativeDriver: true }).start();
-  }, [index, segW, x]);
+    if (reduceMotion) {
+      x.setValue(index * segW);
+      return;
+    }
+    const animation = Animated.spring(x, { toValue: index * segW, friction: 9, tension: 120, useNativeDriver: true, isInteraction: false });
+    animation.start();
+    return () => animation.stop();
+  }, [index, segW, x, reduceMotion]);
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
@@ -201,12 +217,12 @@ export function ScreenTitle({
   subtitle?: string;
   right?: React.ReactNode;
 }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   return (
     <Reveal distance={8}>
       <View style={titleStyles.row}>
         <View style={{ flex: 1 }}>
-          <Text style={[titleStyles.title, { color: theme.textPrimary }]}>{title}</Text>
+          <Text accessibilityRole="header" style={[titleStyles.title, { color: theme.textPrimary }]}>{title}</Text>
           {subtitle ? <Text style={[titleStyles.sub, { color: theme.textMuted }]}>{subtitle}</Text> : null}
         </View>
         {right}
@@ -217,20 +233,20 @@ export function ScreenTitle({
 
 const titleStyles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.6 },
+  title: { fontSize: 28, lineHeight: 36, fontWeight: '800' },
   sub: { fontSize: 13, lineHeight: 18, marginTop: 3 },
 });
 
 /** Small uppercase section label. */
 export function SectionLabel({ children }: { children: string }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   return (
     <Text
       style={{
         color: theme.textMuted,
-        fontSize: 11,
-        fontWeight: '700',
-        letterSpacing: 0.8,
+        fontSize: 12,
+        lineHeight: 17,
+        fontWeight: '800',
         paddingHorizontal: 4,
         marginTop: 4,
       }}
@@ -248,7 +264,7 @@ export function Card({
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   const shadow = useCardShadow();
   return (
     <View
@@ -299,7 +315,7 @@ export function StateView({
   onAction?: () => void;
   compact?: boolean;
 }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   const tone = kind === 'error' ? theme.rose : kind === 'loading' ? theme.accentBlue : theme.textMuted;
   const bg = kind === 'error' ? theme.roseSoft : theme.accentBlueSoft;
 
@@ -318,7 +334,7 @@ export function StateView({
         {kind === 'loading' ? (
           <ActivityIndicator size="small" color={tone} />
         ) : (
-          <Text style={{ fontSize: 20, color: tone, fontWeight: '800' }}>{kind === 'error' ? '!' : '∅'}</Text>
+          kind === 'error' ? <AlertCircle size={20} strokeWidth={1.8} color={tone} /> : <Inbox size={20} strokeWidth={1.8} color={tone} />
         )}
       </View>
       {title ? <Text style={{ color: theme.textPrimary, fontSize: 15, fontWeight: '800', textAlign: 'center' }}>{title}</Text> : null}
@@ -348,7 +364,7 @@ export function TabStrip<T extends string>({
   onChange: (id: T) => void;
   small?: boolean;
 }) {
-  const { theme } = useVinnoli();
+  const { theme, reduceMotion } = useVinnoliAppearance();
   return (
     <View style={[tabStyles.wrap, { borderBottomColor: theme.border }]}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={tabStyles.row}>
@@ -367,7 +383,7 @@ export function TabStrip<T extends string>({
                 {Icon ? <Icon size={small ? 14 : 16} color={on ? theme.accentBlue : theme.textMuted} strokeWidth={on ? 2.4 : 2} /> : null}
                 <Text style={{ color: on ? theme.accentBlue : theme.textMuted, fontSize: small ? 13 : 14, fontWeight: on ? '800' : '600' }}>{tb.label}</Text>
               </View>
-              <TabBar on={on} color={theme.accentBlue} />
+              <TabBar on={on} color={theme.accentBlue} reduceMotion={reduceMotion} />
             </Pressable>
           );
         })}
@@ -377,11 +393,15 @@ export function TabStrip<T extends string>({
 }
 
 /** Underline that grows out from the centre when its tab becomes active. */
-function TabBar({ on, color }: { on: boolean; color: string }) {
+function TabBar({ on, color, reduceMotion }: { on: boolean; color: string; reduceMotion: boolean }) {
   const v = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
-    Animated.timing(v, { toValue: on ? 1 : 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [on, v]);
+    if (reduceMotion) return;
+    const animation = Animated.timing(v, { toValue: on ? 1 : 0, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false });
+    animation.start();
+    return () => animation.stop();
+  }, [on, v, reduceMotion]);
+  if (reduceMotion) return <View style={[tabStyles.bar, { backgroundColor: on ? color : 'transparent' }]} />;
   return <Animated.View style={[tabStyles.bar, { backgroundColor: color, opacity: v, transform: [{ scaleX: v.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }] }]} />;
 }
 
@@ -389,7 +409,7 @@ const tabStyles = StyleSheet.create({
   wrap: { borderBottomWidth: StyleSheet.hairlineWidth },
   row: { paddingHorizontal: 4, gap: 6 },
   tab: { minHeight: 48, paddingHorizontal: 12, justifyContent: 'flex-end' },
-  tabSmall: { minHeight: 42 },
+  tabSmall: { minHeight: 44 },
   inner: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingBottom: 10 },
   bar: { height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
 });
@@ -410,18 +430,18 @@ export function NavHeader({
   borderColor?: string;
   right?: React.ReactNode;
 }) {
-  const { theme, t } = useVinnoli();
+  const { theme, t } = useVinnoliAppearance();
   const router = useRouter();
   const a = accent ?? theme.accentBlue;
   return (
     <View style={[navStyles.bar, { borderBottomColor: borderColor ?? theme.border }]}>
-      <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')} style={navStyles.side}>
+      <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel={backLabel ?? t('பின்', 'Back')} style={navStyles.side}>
         <ChevronLeft size={22} color={a} />
         <Text style={[navStyles.backText, { color: a }]} numberOfLines={1}>
           {backLabel ?? t('பின்', 'Back')}
         </Text>
       </Pressable>
-      <Text style={[navStyles.title, { color: titleColor ?? theme.textPrimary }]} numberOfLines={1}>
+      <Text accessibilityRole="header" style={[navStyles.title, { color: titleColor ?? theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
         {title}
       </Text>
       <View style={[navStyles.side, { justifyContent: 'flex-end' }]}>{right}</View>

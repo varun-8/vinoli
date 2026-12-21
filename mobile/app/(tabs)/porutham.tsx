@@ -15,6 +15,7 @@ import {
   Minus,
   Pencil,
   Share2,
+  ShieldCheck,
   Sparkles,
   Trash2,
   X as XIcon,
@@ -455,10 +456,10 @@ export default function PoruthamScreen() {
   const doshamClear = result?.dosham?.filter((d) => d.status === 'match').length ?? 0;
   const sandhiStatus: CheckStatus = result?.dashaSandhi?.status ?? 'match';
   const poruthamStatus: CheckStatus = result ? (result.verdictEn === 'Highly Recommended' || result.verdictEn === 'Recommended' ? 'match' : result.verdictEn === 'Moderate' ? 'partial' : 'mismatch') : 'match';
-  const tiles: { id: typeof tab; emoji: string; ta: string; en: string; value: string; status: CheckStatus }[] = [
-    { id: 'porutham', emoji: '💞', ta: '10 பொருத்தம்', en: '10 Porutham', value: `${result?.totalScore ?? 0}/10`, status: poruthamStatus },
-    { id: 'dosham', emoji: '🔥', ta: 'தோஷம்', en: 'Dosham', value: `${doshamClear}/${result?.dosham?.length ?? 3} ${t('தெளிவு', 'clear')}`, status: doshamStatus },
-    { id: 'sandhi', emoji: '⏳', ta: 'தசா சந்தி', en: 'Dasa Sandhi', value: sandhiStatus === 'match' ? t('நிலையானது', 'Steady') : sandhiStatus === 'partial' ? t('கவனம்', 'Caution') : t('காத்திருக்கவும்', 'Wait'), status: sandhiStatus },
+  const tiles: { id: typeof tab; Icon: typeof Heart; ta: string; en: string; value: string; status: CheckStatus }[] = [
+    { id: 'porutham', Icon: Heart, ta: '10 பொருத்தம்', en: '10 Porutham', value: `${result?.totalScore ?? 0}/10`, status: poruthamStatus },
+    { id: 'dosham', Icon: ShieldCheck, ta: 'தோஷம்', en: 'Dosham', value: `${doshamClear}/${result?.dosham?.length ?? 3} ${t('தெளிவு', 'clear')}`, status: doshamStatus },
+    { id: 'sandhi', Icon: Hourglass, ta: 'தசா சந்தி', en: 'Dasa Sandhi', value: sandhiStatus === 'match' ? t('நிலையானது', 'Steady') : sandhiStatus === 'partial' ? t('கவனம்', 'Caution') : t('காத்திருக்கவும்', 'Wait'), status: sandhiStatus },
   ];
 
   return (
@@ -481,8 +482,8 @@ export default function PoruthamScreen() {
             value={mainView}
             onChange={setMainView}
             options={[
-              { id: 'match', label: `💍 ${t('பொருத்தம்', 'Match')}` },
-              { id: 'history', label: `🕰️ ${t('வரலாறு', 'History')}${history.length ? ` · ${history.length}` : ''}` },
+              { id: 'match', label: t('பொருத்தம்', 'Match') },
+              { id: 'history', label: `${t('வரலாறு', 'History')}${history.length ? ` · ${history.length}` : ''}` },
             ]}
           />
 
@@ -773,8 +774,9 @@ export default function PoruthamScreen() {
                         on && { backgroundColor: theme.bgSurface, borderColor: col, borderWidth: 1.5, shadowColor: col, shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
                       ]}
                     >
+                      <x.Icon size={16} color={theme.textMuted} strokeWidth={1.7} />
                       <Text style={{ color: on ? theme.textPrimary : theme.textMuted, fontSize: 11.5, fontWeight: '800' }} numberOfLines={1}>
-                        {x.emoji} {lang === 'ta' ? x.ta : x.en}
+                        {lang === 'ta' ? x.ta : x.en}
                       </Text>
                       <View style={[styles.tileValuePill, on && { backgroundColor: soft }]}>
                         <Text style={{ color: col, fontSize: 12.5, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>

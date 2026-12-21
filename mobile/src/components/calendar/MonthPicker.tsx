@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { Text } from '../AppText';
+import { FIRST_CALENDAR_YEAR, LAST_CALENDAR_YEAR } from './monthData';
 import { useVinnoli } from '../../context/AppContext';
 
 interface Props {
@@ -29,11 +30,11 @@ export function MonthPicker({ visible, year, month, todayYear, todayMonth, month
       <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel={t('மூடு', 'Close')}>
         <Pressable style={[styles.card, { backgroundColor: theme.bgSurface, borderColor: theme.border }]} onPress={() => undefined}>
           <View style={styles.yearRow}>
-            <Pressable onPress={() => setY(y - 1)} hitSlop={8} style={[styles.step, { backgroundColor: theme.bgSubtle }]} accessibilityRole="button" accessibilityLabel={t('முந்தைய ஆண்டு', 'Previous year')}>
+            <Pressable onPress={() => setY(Math.max(FIRST_CALENDAR_YEAR, y - 1))} disabled={y <= FIRST_CALENDAR_YEAR} hitSlop={8} style={[styles.step, { backgroundColor: theme.bgSubtle }]} accessibilityRole="button" accessibilityLabel={t('முந்தைய ஆண்டு', 'Previous year')}>
               <ChevronLeft size={20} color={theme.textPrimary} />
             </Pressable>
             <Text style={[styles.year, { color: theme.textPrimary }]}>{y}</Text>
-            <Pressable onPress={() => setY(y + 1)} hitSlop={8} style={[styles.step, { backgroundColor: theme.bgSubtle }]} accessibilityRole="button" accessibilityLabel={t('அடுத்த ஆண்டு', 'Next year')}>
+            <Pressable onPress={() => setY(Math.min(LAST_CALENDAR_YEAR, y + 1))} disabled={y >= LAST_CALENDAR_YEAR} hitSlop={8} style={[styles.step, { backgroundColor: theme.bgSubtle }]} accessibilityRole="button" accessibilityLabel={t('அடுத்த ஆண்டு', 'Next year')}>
               <ChevronRight size={20} color={theme.textPrimary} />
             </Pressable>
           </View>

@@ -369,6 +369,29 @@ export function careerFacts(chart: FullChartResult): string[] {
   return out;
 }
 
+/** Separate self-employment evidence from the general profession summary. */
+export function businessFacts(chart: FullChartResult): string[] {
+  const groups: [number, string][] = [
+    [3, 'initiative and communication'], [6, 'employment comparison'],
+    [7, 'trade and partnerships'], [10, 'profession'], [11, 'gains and networks'],
+  ];
+  const lines = groups.map(([house, meaning]) =>
+    '- ' + ordinal(house) + ' house (' + meaning + '): lord ' + pdesc(chart, lordOf(chart, house))
+      + '; occupants ' + (occupants(chart, house).join(', ') || 'none')
+  );
+  lines.push('- Mercury: ' + pdesc(chart, 'Me') + '; Saturn: ' + pdesc(chart, 'Sa') + '; Rahu: ' + pdesc(chart, 'Ra'));
+  const d10 = varga(chart, 'D10');
+  if (d10) {
+    const roles = [6, 7, 10].map((house) => {
+      const houseSign = (d10.lagnaSign + house - 1) % 12;
+      const lord = RASIS[houseSign].lord as PlanetId;
+      return ordinal(house) + ' lord ' + lord + ' in ' + ordinal(vHouse(d10.lagnaSign, d10.positions[lord]));
+    });
+    lines.push('- D10 service, trade and career comparison: ' + roles.join('; ') + vNote(chart, 'D10'));
+  }
+  return lines;
+}
+
 export function educationFacts(chart: FullChartResult): string[] {
   const out = [2, 4, 5, 9].map((h) => `- ${ordinal(h)} lord: ${pdesc(chart, lordOf(chart, h))}; occupants of ${ordinal(h)}: ${occupants(chart, h).join(',') || 'none'}`);
   out.push(`- Mercury (intellect): ${pdesc(chart, 'Me')}; Jupiter (higher knowledge): ${pdesc(chart, 'Ju')}`);
@@ -549,8 +572,9 @@ export function topicFacts(chart: FullChartResult, focus: string): string[] {
     case 'marriage':
       return marriageFacts(chart);
     case 'career':
-    case 'business':
       return careerFacts(chart);
+    case 'business':
+      return businessFacts(chart);
     case 'education':
       return educationFacts(chart);
     case 'children':

@@ -1,5 +1,5 @@
 import { castBirthChart } from '../mobile/src/vedic/chart';
-import { buildChartText, estimateTokens, PROMPT_TOKEN_LIMIT, TOPIC_SPECS, AiFocus, AiSections } from '../mobile/src/vedic/exportText';
+import { buildChartText, buildTopicReadingPackets, estimateTokens, PROMPT_TOKEN_LIMIT, TOPIC_SPECS, AiFocus, AiSections } from '../mobile/src/vedic/exportText';
 
 const charts = [
   castBirthChart({ name: 'T', date: '1996-08-22', time: '09:15', timezone: 'Asia/Kolkata', lat: 13.08, lng: 80.27, place: 'Chennai', ayanamsa: 'lahiri', gender: 'male' } as any),
@@ -51,6 +51,26 @@ for (const [ci, c] of charts.entries()) {
     check(`c${ci} ${combo.join('+')} all-sections`, combo, buildChartText(c, { focus: combo, today, sections: ALL, partner: charts[1] }));
   }
 }
+// The user-facing multi-topic flows must retain the entire single-topic evidence pack.
+for (const [ci, c] of charts.entries()) {
+  const packs = buildTopicReadingPackets(c, { focus: topics, today });
+  if (packs.map((pack) => pack.focus).join(',') !== topics.join(',')) fail('packet order or coverage');
+  for (const { focus, text } of packs) {
+    check('topic packet ' + ci + ' ' + focus, [focus], text);
+    if (text !== buildChartText(c, { focus, today })) fail('topic packet differs from independent reading');
+    if (!c.input.unknownTime && !text.includes('## COMPUTED FACTS — ' + TOPIC_SPECS[focus].title.toUpperCase())) {
+      fail('topic packet omitted computed facts: ' + focus);
+    }
+  }
+}
+const controlPacks = buildTopicReadingPackets(charts[0], { focus: ['career', 'business'], today });
+if (!controlPacks[1].text.includes('trade and partnerships') || controlPacks[0].text.includes('trade and partnerships')) {
+  fail('business evidence should not be the career evidence reused wholesale');
+}
+const unknownPartner = buildTopicReadingPackets(charts[0], { focus: ['career', 'marriage'], partner: charts[2], today });
+if (/MARRIAGE PARTNER/.test(unknownPartner[0].text)) fail('partner data in career');
+const partnerBlock = unknownPartner[1].text.split(/^## /m).find((h) => h.startsWith('MARRIAGE PARTNER')) ?? '';
+if (!partnerBlock.includes('birth time is unknown') || /Lagna|dasha|06:00/.test(partnerBlock)) fail('assumed partner chart leaked');
 const c = charts[0];
 for (const f of topics) console.log(f.padEnd(10), String(estimateTokens(buildChartText(c, { focus: [f], today }))).padStart(5), 'tokens');
 for (const combo of combos) console.log(combo.join('+').slice(0, 40).padEnd(42), String(estimateTokens(buildChartText(c, { focus: combo, today }))).padStart(5), 'tokens');

@@ -1,305 +1,191 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Text } from '../../src/components/AppText';
-import { ArrowRight, Moon, Sparkles, Sun } from 'lucide-react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ArrowUpRight } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from '../../src/components/AppText';
 import { useVinnoli } from '../../src/context/AppContext';
 import { computePanchangam, getTamilCalendarExtras } from '../../src/vedic/panchangam';
-import { computeDayDetails, computeTamilFestivals } from '../../src/vedic/dayDetails';
+import { computeDayDetails } from '../../src/vedic/dayDetails';
+import { addDaysStr } from '../../src/vedic/ephemeris';
 import { computeTarabala } from '../../src/vedic/findings';
-import { Holiday, holidaysByDate, loadIndiaHolidays } from '../../src/services/holidays';
-import { Card, Reveal } from '../../src/components/ui';
+import { Holiday, holidaysByDate } from '../../src/services/holidays';
 import { CalendarHeader } from '../../src/components/calendar/CalendarHeader';
 import { SwipeDeck, SwipeDeckHandle } from '../../src/components/SwipeDeck';
 import { MonthPicker } from '../../src/components/calendar/MonthPicker';
 import { DayGrid } from '../../src/components/calendar/DayGrid';
 import { DaySheet } from '../../src/components/calendar/DaySheet';
-import { DayData, MonthCell, VRATAM_EMOJI, VRATAM_META, VratamType, localDateStr, pad } from '../../src/components/calendar/meta';
+import { CalIcon, CalIconName, VRATAM_ICON } from '../../src/components/calendar/CalIcon';
+import { DayData, VRATAM_META, VratamType, pad } from '../../src/components/calendar/meta';
 import { useToday } from '../../src/components/calendar/useToday';
+import { FIRST_CALENDAR_YEAR, LAST_CALENDAR_YEAR, cachedCalendarMonth, calendarMonthSkeleton, scheduleCalendarMonth } from '../../src/components/calendar/monthData';
+import { TAMIL_NADU_HOLIDAY_SOURCES, tamilNaduHolidays } from '../../src/components/calendar/tamilNaduHolidays';
 
-const FESTIVAL_KEYS = ['pongal', 'diwali|deepavali', 'ganesh|vinayag', 'navratri|navaratri', 'dussehra|vijayadashami|vijaya', 'shivaratri', 'puthandu|tamil new year'];
-const sameFestival = (a: string, b: string) => FESTIVAL_KEYS.some((k) => new RegExp(k, 'i').test(a) && new RegExp(k, 'i').test(b));
-
-const GREG_MONTHS_TA = ['ஜனவரி', 'பிப்ரவரி', 'மார்ச்', 'ஏப்ரல்', 'மே', 'ஜூன்', 'ஜூலை', 'ஆகஸ்ட்', 'செப்டம்பர்', 'அக்டோபர்', 'நவம்பர்', 'டிசம்பர்'];
+const FESTIVAL_KEYS = [/pongal/i, /diwali|deepavali/i, /ganesh|vinayag|vinayak/i, /navratri|navaratri/i, /dussehra|vijayadashami|vijaya/i, /shivaratri/i, /puthandu|tamil new year/i, /thai poo?sam/i, /ayutha poo?ja/i, /krishna jayanthi|krishna jayanti|janmashtami/i];
+const sameFestival = (a: string, b: string) => FESTIVAL_KEYS.some((key) => key.test(a) && key.test(b));
+const MONTHS_TA = ['ஜனவரி', 'பிப்ரவரி', 'மார்ச்', 'ஏப்ரல்', 'மே', 'ஜூன்', 'ஜூலை', 'ஆகஸ்ட்', 'செப்டம்பர்', 'அக்டோபர்', 'நவம்பர்', 'டிசம்பர்'];
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const FIRST_DATE = FIRST_CALENDAR_YEAR + '-01-01';
+const LAST_DATE = LAST_CALENDAR_YEAR + '-12-31';
+const COUNT = (LAST_CALENDAR_YEAR - FIRST_CALENDAR_YEAR + 1) * 12;
+const validDate = (s: string) => s >= FIRST_DATE && s <= LAST_DATE;
+const parts = (s: string) => [Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1] as const;
 
 export default function TamilCalendarScreen() {
   const { lang, theme, t, chart, location, openLocationPicker } = useVinnoli();
   const insets = useSafeAreaInsets();
-
-  const todayStr = useToday();
-  const todayYear = Number(todayStr.slice(0, 4));
-  const todayMonth = Number(todayStr.slice(5, 7)) - 1;
-  const [year, setYear] = useState(todayYear);
-  const [month, setMonth] = useState(todayMonth);
-  const [selectedDate, setSelectedDate] = useState(todayStr);
+  const today = useToday(location.timezone);
+  const [selectedDate, setSelectedDate] = useState(today);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const deck = useRef<SwipeDeckHandle>(null);
-  const [holidays, setHolidays] = useState<Holiday[]>([]);
+  const [todayYear, todayMonth] = parts(today);
+  const [year, month] = parts(selectedDate);
+  const viewingToday = selectedDate === today;
+  const monthIndex = (year - FIRST_CALENDAR_YEAR) * 12 + month;
 
-  // Holiday feed: load on open, and re-check (once a day at most) whenever the app comes back to the foreground.
+  const priorToday = useRef(today);
   useEffect(() => {
-    let alive = true;
-    const load = () => loadIndiaHolidays().then((h) => alive && setHolidays(h)).catch(() => {});
-    load();
-    const sub = AppState.addEventListener('change', (st) => st === 'active' && load());
-    return () => {
-      alive = false;
-      sub.remove();
-    };
-  }, []);
+    const old = priorToday.current;
+    priorToday.current = today;
+    if (old !== today) setSelectedDate((current) => current === old ? today : current);
+  }, [today]);
 
-  // When the date rolls over while viewing today, follow it to the new day.
-  const prevToday = useRef(todayStr);
-  useEffect(() => {
-    if (prevToday.current !== todayStr) {
-      const was = prevToday.current;
-      prevToday.current = todayStr;
-      setSelectedDate((sel) => {
-        if (sel !== was) return sel;
-        setYear(Number(todayStr.slice(0, 4)));
-        setMonth(Number(todayStr.slice(5, 7)) - 1);
-        return todayStr;
-      });
-    }
-  }, [todayStr]);
-  const holidayMap = useMemo(() => holidaysByDate(holidays), [holidays]);
-
-  const monthCells = useMemo(() => {
-    const firstDay = new Date(year, month, 1).getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const cells: (MonthCell | null)[] = [];
-    for (let i = 0; i < firstDay; i++) cells.push(null);
-    for (let d = 1; d <= daysInMonth; d++) {
-      const dateStr = `${year}-${pad(month + 1)}-${pad(d)}`;
-      const extras = getTamilCalendarExtras(dateStr, location.lat, location.lng, location.timezone);
-      const festivals = computeTamilFestivals(dateStr, location.lat, location.lng, location.timezone, extras);
-      cells.push({
-        day: d,
-        dateStr,
-        tamilDay: extras.tamilDay,
-        tamilMonthTa: extras.tamilMonthTa,
-        tamilYearTa: extras.tamilYearTa,
-        tamilYearEn: extras.tamilYearEn,
-        chandraAlert: extras.chandrashtamamRasiIdx === chart.moonSign.index,
-        vratamType: extras.vratamType,
-        vratamTa: extras.vratamTa,
-        festival: festivals.length > 0,
-        festivalNames: festivals,
-      });
-    }
-    return cells;
-  }, [year, month, location.lat, location.lng, location.timezone, chart.moonSign.index]);
-
-  const day: DayData = useMemo(() => {
-    const panchangam = computePanchangam(selectedDate, location.lat, location.lng, location.timezone);
+  const calendarLocation = useMemo(
+    () => ({ lat: location.lat, lng: location.lng, timezone: location.timezone }),
+    [location.lat, location.lng, location.timezone],
+  );
+  const skeleton = useMemo(() => calendarMonthSkeleton(year, month), [year, month]);
+  const [loaded, setLoaded] = useState<{ skeleton: typeof skeleton; location: typeof calendarLocation; cells: typeof skeleton } | null>(null);
+  const cacheHit = useMemo(() => cachedCalendarMonth(year, month, calendarLocation), [year, month, calendarLocation]);
+  const ready = loaded?.skeleton === skeleton && loaded.location === calendarLocation ? loaded.cells : cacheHit;
+  const rawCells = ready ?? skeleton;
+  useEffect(() => scheduleCalendarMonth(year, month, calendarLocation, (cells) => setLoaded({ skeleton, location: calendarLocation, cells })),
+    [year, month, calendarLocation, skeleton]);
+  const monthCells = useMemo(() => rawCells.map((cell) => cell ? { ...cell, chandraAlert: cell.chandraRasi === chart.moonSign.index } : null),
+    [rawCells, chart.moonSign.index]);
+  const holidayMap = useMemo(() => holidaysByDate(tamilNaduHolidays(year)), [year]);
+  const summary = useMemo(() => {
+    const p = computePanchangam(selectedDate, location.lat, location.lng, location.timezone);
     const extras = getTamilCalendarExtras(selectedDate, location.lat, location.lng, location.timezone);
+    return { p, extras };
+  }, [selectedDate, location.lat, location.lng, location.timezone]);
+  const day = useMemo<DayData | null>(() => {
+    if (!sheetOpen) return null;
+    const { p, extras } = summary;
     const details = computeDayDetails(selectedDate, location.lat, location.lng, location.timezone, extras);
-    const feed = holidayMap[selectedDate] || [];
+    const official = holidayMap[selectedDate] ?? [];
     const computed: Holiday[] = details.festivals
-      .filter((f) => !feed.some((h) => sameFestival(h.name, f.en)))
-      .map((f) => ({ date: selectedDate, name: f.en, nameTa: f.ta, kind: 'observance' as const }));
+      .filter((f) => !official.some((h) => sameFestival(h.name, f.en)))
+      .map((f) => ({ date: selectedDate, name: f.en, nameTa: f.ta, kind: 'observance' }));
     return {
-      dateStr: selectedDate,
-      panchangam,
-      extras,
-      details,
+      dateStr: selectedDate, panchangam: p, extras, details,
       tara: computeTarabala(chart.nakshatra.index, extras.nakshatraIdx),
-      chandraAlert: extras.chandrashtamamRasiIdx === chart.moonSign.index,
-      holidays: [...feed, ...computed],
+      chandraAlert: extras.chandrashtamamRasiIdx === chart.moonSign.index, holidays: [...official, ...computed],
       meta: extras.vratamType ? VRATAM_META[extras.vratamType as VratamType] : null,
     };
-  }, [selectedDate, location.lat, location.lng, location.timezone, chart.nakshatra.index, chart.moonSign.index, holidayMap]);
+  }, [sheetOpen, summary, selectedDate, location.lat, location.lng, location.timezone, holidayMap, chart.nakshatra.index, chart.moonSign.index]);
 
-  const monthTitle =
-    lang === 'ta'
-      ? `${GREG_MONTHS_TA[month]} ${year}`
-      : new Date(year, month, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-
-  const dated = monthCells.filter((c): c is MonthCell => c !== null);
-  const firstTamilMonth = dated[0]?.tamilMonthTa || '';
-  const lastTamilMonth = dated[dated.length - 1]?.tamilMonthTa || '';
-  const tamilMonthSpan = firstTamilMonth === lastTamilMonth ? firstTamilMonth : `${firstTamilMonth} – ${lastTamilMonth}`;
-  const tamilYearLabel = dated[0] ? (lang === 'ta' ? `${dated[0].tamilYearTa} வருடம்` : `${dated[0].tamilYearEn} year`) : '';
-
-  const MONTH_BASE = 1900;
-  const monthIndex = (year - MONTH_BASE) * 12 + month;
+  const monthNames = lang === 'ta' ? MONTHS_TA : MONTHS_EN;
+  const first = rawCells.find((cell) => cell !== null);
+  const last = rawCells[rawCells.length - 1];
+  const monthA = first ? t(first.tamilMonthTa, first.tamilMonthEn) : '';
+  const monthB = last ? t(last.tamilMonthTa, last.tamilMonthEn) : '';
   const gotoMonth = (y: number, m: number) => {
-    setYear(y);
-    setMonth(m);
-    setSelectedDate(`${y}-${pad(m + 1)}-01`);
+    const date = String(y) + '-' + pad(m + 1) + '-01';
+    if (validDate(date)) setSelectedDate(date);
   };
-  const goToday = () => {
-    setYear(todayYear);
-    setMonth(todayMonth);
-    setSelectedDate(todayStr);
-  };
-  const viewingToday = year === todayYear && month === todayMonth && selectedDate === todayStr;
-  const monthNames =
-    lang === 'ta' ? GREG_MONTHS_TA : Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString('en-US', { month: 'long' }));
-  const shortName = (m: number) => {
-    const n = monthNames[((m % 12) + 12) % 12];
-    return lang === 'ta' ? n.slice(0, 4) : n.slice(0, 3);
-  };
-
-  /** Step the selected day forward/back (used by the day sheet arrows), following month changes. */
-  const shiftDay = (delta: number) => {
-    const [y, m, d] = selectedDate.split('-').map(Number);
-    const n = new Date(y, m - 1, d + delta);
-    setYear(n.getFullYear());
-    setMonth(n.getMonth());
-    setSelectedDate(localDateStr(n));
-  };
-
-  const openDay = (dateStr: string) => {
-    setSelectedDate(dateStr);
+  const openDay = useCallback((date: string) => {
+    setSelectedDate(date);
     setSheetOpen(true);
+  }, []);
+  const shiftDay = (delta: number) => {
+    const next = addDaysStr(selectedDate, delta);
+    if (validDate(next)) setSelectedDate(next);
   };
 
-  /** Festival and vratam days of the shown month (from today on, when it is the current month). */
-  const highlights = useMemo(() => {
-    const rows: { dateStr: string; day: number; emoji: string; name: string }[] = [];
-    for (const c of dated) {
-      if (c.dateStr < todayStr) continue;
-      const fest = c.festivalNames?.[0];
-      if (fest) rows.push({ dateStr: c.dateStr, day: c.day, emoji: '🎉', name: lang === 'ta' ? fest.ta : fest.en });
-      else if (c.vratamType) {
-        const m = VRATAM_META[c.vratamType as VratamType];
-        rows.push({ dateStr: c.dateStr, day: c.day, emoji: VRATAM_EMOJI[c.vratamType as VratamType] ?? '🪔', name: lang === 'ta' ? m.nameTa : m.nameEn });
-      }
+  const upcoming = useMemo(() => {
+    const rows: { date: string; day: number; title: string; icon: CalIconName }[] = [];
+    for (const cell of rawCells) {
+      if (!cell || (year === todayYear && month === todayMonth && cell.dateStr < today)) continue;
+      const holiday = holidayMap[cell.dateStr]?.[0];
+      const festival = cell.festivalNames?.[0];
+      const vratam = cell.vratamType as VratamType | undefined;
+      if (holiday) rows.push({ date: cell.dateStr, day: cell.day, title: lang === 'ta' ? holiday.nameTa ?? holiday.name : holiday.name, icon: 'holiday' });
+      else if (festival) rows.push({ date: cell.dateStr, day: cell.day, title: lang === 'ta' ? festival.ta : festival.en, icon: 'festival' });
+      else if (vratam) rows.push({ date: cell.dateStr, day: cell.day, title: lang === 'ta' ? VRATAM_META[vratam].nameTa : VRATAM_META[vratam].nameEn, icon: VRATAM_ICON[vratam] });
+      if (rows.length === 4) break;
     }
-    return rows.slice(0, 8);
-  }, [dated, todayStr, lang]);
-
-  const bottomPad = 64 + Math.max(insets.bottom, 12) + 28;
+    return rows;
+  }, [rawCells, holidayMap, year, month, today, todayYear, todayMonth, lang]);
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomPad }]} showsVerticalScrollIndicator={false}>
-        <Reveal delay={20}>
-          <CalendarHeader
-            tamilMonthSpan={tamilMonthSpan}
-            monthTitle={monthTitle}
-            tamilYearLabel={tamilYearLabel}
-            watermark={dated[0]?.tamilMonthTa.slice(0, 1) ?? ''}
-            locationLabel={location.label.split(',')[0]}
-            viewingToday={viewingToday}
-            onPrev={() => deck.current?.go(-1)}
-            onNext={() => deck.current?.go(1)}
-            onPickMonth={() => setPickerOpen(true)}
-            prevLabel={shortName(month - 1)}
-            nextLabel={shortName(month + 1)}
-            onToday={goToday}
-            onPickLocation={openLocationPicker}
-          />
-        </Reveal>
-
-        <SwipeDeck
-          deckRef={deck}
-          index={monthIndex}
-          count={(2100 - MONTH_BASE) * 12}
-          onIndexChange={(i) => gotoMonth(MONTH_BASE + Math.floor(i / 12), i % 12)}
-        >
-          <DayGrid cells={monthCells} todayStr={todayStr} selectedDate={selectedDate} holidayMap={holidayMap} onSelect={openDay} />
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: 92 + Math.max(insets.bottom, 12) }]} showsVerticalScrollIndicator={false}>
+        <CalendarHeader
+          tamilMonthSpan={monthA === monthB ? monthA : monthA + ' – ' + monthB}
+          monthTitle={monthNames[month] + ' ' + year}
+          tamilYearLabel={first ? t(first.tamilYearTa, first.tamilYearEn) : ''}
+          locationLabel={location.label.split(',')[0]}
+          viewingToday={viewingToday}
+          onPrev={() => deck.current?.go(-1)} onNext={() => deck.current?.go(1)}
+          previousDisabled={monthIndex === 0} nextDisabled={monthIndex === COUNT - 1}
+          onPickMonth={() => setPickerOpen(true)}
+          onToday={() => setSelectedDate(today)}
+          onPickLocation={openLocationPicker}
+        />
+        <SwipeDeck deckRef={deck} index={monthIndex} count={COUNT}
+          onIndexChange={(i) => gotoMonth(FIRST_CALENDAR_YEAR + Math.floor(i / 12), i % 12)}>
+          <DayGrid cells={monthCells} todayStr={today} selectedDate={selectedDate} holidayMap={holidayMap} onSelect={openDay} />
         </SwipeDeck>
+        <Pressable onPress={() => setSheetOpen(true)} accessibilityRole="button" accessibilityLabel={t('நாள் விவரங்கள்', 'Day details')}
+          style={[styles.summary, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+          <View style={[styles.summaryIcon, { backgroundColor: theme.accentBlueSoft }]}><CalIcon name="day" size={18} color={theme.accentBlue} /></View>
+          <View style={styles.fill}>
+            <Text style={[styles.sectionName, { color: theme.textPrimary }]}>{viewingToday ? t('இன்றைய பஞ்சாங்கம்', 'Today at a glance') : t('நாள் சுருக்கம்', 'Day at a glance')}</Text>
+            <Text style={[styles.small, { color: theme.textMuted }]}>{t(summary.p.tithi.ta, summary.p.tithi.en)} · {t(summary.p.nakshatra.ta, summary.p.nakshatra.en)}</Text>
+          </View>
+          <ArrowUpRight size={18} color={theme.accentBlue} strokeWidth={1.8} />
+        </Pressable>
 
-        <Reveal delay={40} distance={10}>
-          <Pressable onPress={() => setSheetOpen(true)} accessibilityRole="button">
-            <Card style={[styles.summaryCard, { borderLeftWidth: 4, borderLeftColor: day.chandraAlert ? theme.rose : theme.accentBlue }]}>
-              <View style={styles.summaryTop}>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[styles.summaryOver, { color: theme.accentBlue }]}>
-                    {selectedDate === todayStr ? t('இன்றைய சுருக்கம்', 'TODAY AT A GLANCE') : selectedDate} · {lang === 'ta' ? day.extras.rituTa : day.extras.rituEn}
-                  </Text>
-                  <Text style={[styles.summaryTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-                    {lang === 'ta' ? day.extras.tamilMonthTa : day.extras.tamilMonthEn} {day.extras.tamilDay} · {lang === 'ta' ? day.panchangam.vara.ta : day.panchangam.vara.en}
-                  </Text>
-                </View>
-                <View style={[styles.summaryBtn, { backgroundColor: theme.accentBlueSoft }]}>
-                  <Text style={{ color: theme.accentBlue, fontSize: 11.5, fontWeight: '800' }}>{t('முழு விபரம்', 'Details')}</Text>
-                  <ArrowRight size={13} color={theme.accentBlue} />
-                </View>
-              </View>
-              <View style={styles.summaryPills}>
-                <View style={[styles.summaryPill, { backgroundColor: theme.bgSubtle }]}>
-                  <Sparkles size={12} color={theme.gold} />
-                  <Text style={[styles.summaryPillTxt, { color: theme.textPrimary }]} numberOfLines={1}>
-                    {lang === 'ta' ? day.panchangam.nakshatra.ta : day.panchangam.nakshatra.en}
-                  </Text>
-                </View>
-                <View style={[styles.summaryPill, { backgroundColor: theme.bgSubtle }]}>
-                  <Moon size={12} color={theme.accentBlue} />
-                  <Text style={[styles.summaryPillTxt, { color: theme.textPrimary }]} numberOfLines={1}>
-                    {lang === 'ta' ? day.panchangam.tithi.ta : day.panchangam.tithi.en}
-                  </Text>
-                </View>
-                <View style={[styles.summaryPill, { backgroundColor: theme.bgSubtle }]}>
-                  <Sun size={12} color={theme.amber} />
-                  <Text style={[styles.summaryPillTxt, { color: theme.textPrimary }]} numberOfLines={1}>
-                    {day.panchangam.sunrise}
-                  </Text>
-                </View>
-              </View>
-            </Card>
-          </Pressable>
-        </Reveal>
-
-        {highlights.length > 0 ? (
-          <Reveal delay={80} distance={10}>
-            <Card style={styles.hiCard}>
-              <Text style={[styles.hiCap, { color: theme.textMuted }]}>{t('இந்த மாதத்தில்', 'COMING UP THIS MONTH')}</Text>
-              {highlights.map((h) => (
-                <Pressable key={h.dateStr} onPress={() => openDay(h.dateStr)} accessibilityRole="button" style={styles.hiRow}>
-                  <View style={[styles.hiDay, { backgroundColor: h.dateStr === todayStr ? theme.accentBlue : theme.bgSubtle }]}>
-                    <Text style={[styles.hiDayTxt, { color: h.dateStr === todayStr ? '#FFF' : theme.textPrimary }]}>{h.day}</Text>
-                  </View>
-                  <Text style={[styles.hiName, { color: theme.textPrimary }]} numberOfLines={2}>
-                    {h.emoji} {h.name}
-                  </Text>
-                </Pressable>
-              ))}
-            </Card>
-          </Reveal>
+        {!ready ? <Text accessibilityRole="text" style={[styles.source, { color: theme.textMuted }]}>{t('தமிழ் தேதிகள் கணக்கிடப்படுகின்றன…', 'Calculating Tamil dates…')}</Text> : null}
+        {upcoming.length ? (
+          <View style={[styles.section, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+            <Text accessibilityRole="header" style={[styles.sectionName, { color: theme.textPrimary }]}>{t('முக்கிய நாட்கள்', 'Key dates')}</Text>
+            {upcoming.map((item) => (
+              <Pressable key={item.date} onPress={() => openDay(item.date)} accessibilityRole="button" accessibilityLabel={item.date + ', ' + item.title} style={[styles.event, { borderTopColor: theme.border }]}>
+                <Text style={[styles.eventDay, { color: theme.accentBlue }]}>{item.day}</Text>
+                <CalIcon name={item.icon} size={15} color={item.icon === 'holiday' ? theme.accentBlue : theme.gold} />
+                <Text style={[styles.eventName, { color: theme.textPrimary }]}>{item.title}</Text>
+              </Pressable>
+            ))}
+          </View>
         ) : null}
+        <Text style={[styles.source, { color: theme.textMuted }]}>
+          {TAMIL_NADU_HOLIDAY_SOURCES[year]
+            ? t('விடுமுறைகள்: தமிழ்நாடு அரசிதழ் · பஞ்சாங்கம்: தேர்ந்தெடுத்த இடம்', 'Holidays: Tamil Nadu Gazette · Panchangam: selected location')
+            : t('இந்த ஆண்டுக்கு உறுதிப்படுத்திய தமிழ்நாடு விடுமுறைப் பட்டியல் இல்லை.', 'No verified Tamil Nadu holiday list is bundled for this year.')}
+        </Text>
       </ScrollView>
-
-      <MonthPicker
-        visible={pickerOpen}
-        year={year}
-        month={month}
-        todayYear={todayYear}
-        todayMonth={todayMonth}
-        monthNames={monthNames}
-        onPick={(y, m) => {
-          gotoMonth(y, m);
-          setPickerOpen(false);
-        }}
-        onToday={() => {
-          goToday();
-          setPickerOpen(false);
-        }}
-        onClose={() => setPickerOpen(false)}
-      />
-      <DaySheet visible={sheetOpen} onClose={() => setSheetOpen(false)} day={day} onShift={shiftDay} />
+      {pickerOpen ? <MonthPicker visible year={year} month={month} todayYear={todayYear} todayMonth={todayMonth} monthNames={monthNames}
+        onPick={(y, m) => { gotoMonth(y, m); setPickerOpen(false); }}
+        onToday={() => { setSelectedDate(today); setPickerOpen(false); }} onClose={() => setPickerOpen(false)} /> : null}
+      {day ? <DaySheet visible day={day} onClose={() => setSheetOpen(false)} onShift={shiftDay}
+        previousDisabled={selectedDate === FIRST_DATE} nextDisabled={selectedDate === LAST_DATE} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  container: { paddingHorizontal: 14, paddingTop: 8, gap: 12 },
-  summaryCard: { padding: 14, gap: 10 },
-  summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  summaryOver: { fontSize: 11, fontWeight: '800', letterSpacing: 0.7 },
-  summaryTitle: { fontSize: 16, fontWeight: '800' },
-  summaryBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 99, paddingHorizontal: 12, minHeight: 36 },
-  summaryPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  summaryPill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 },
-  hiCard: { padding: 14, gap: 4 },
-  hiCap: { fontSize: 11, fontWeight: '800', letterSpacing: 0.9, marginBottom: 4 },
-  hiRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46 },
-  hiDay: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  hiDayTxt: { fontSize: 14, fontWeight: '800' },
-  hiName: { flex: 1, fontSize: 14, fontWeight: '700', lineHeight: 19 },
-  summaryPillTxt: { fontSize: 11.5, fontWeight: '700' },
+  container: { paddingHorizontal: 12, paddingTop: 8, gap: 10 },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: 11, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth, padding: 12, minHeight: 64 },
+  summaryIcon: { width: 37, height: 37, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  fill: { flex: 1 },
+  sectionName: { fontSize: 15, fontWeight: '800' },
+  small: { fontSize: 12, fontWeight: '600' },
+  section: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 17, paddingHorizontal: 12, paddingTop: 11, gap: 5 },
+  event: { minHeight: 43, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  eventDay: { width: 23, fontSize: 16, fontWeight: '800' },
+  eventName: { flex: 1, fontSize: 13, fontWeight: '700' },
+  source: { fontSize: 11.5, fontWeight: '600', paddingHorizontal: 3 },
 });
