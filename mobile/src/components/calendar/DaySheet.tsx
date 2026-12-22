@@ -1,11 +1,12 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SkyCardBackground, skyColors } from '../jathagam/SkyCardBackground';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, ChevronRight, HeartHandshake, MapPin, Share2, X } from 'lucide-react-native';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, HeartHandshake, MapPin, Share2, X } from 'lucide-react-native';
 import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
+import type { GowriSlot, HoraiSlot } from '../../vedic/panchangam';
 import { dayShareText } from '../../vedic/shareToday';
 import { CalIcon, CalIconName, VRATAM_ICON } from './CalIcon';
 import { DayData, VratamType } from './meta';
@@ -40,12 +41,13 @@ function Group({ title, icon, children }: { title: string; icon: CalIconName; ch
   );
 }
 
-function Fact({ label, value, detail }: { label: string; value: string; detail?: string }) {
+function Fact({ label, value, detail, next }: { label: string; value: string; detail?: string; next?: string }) {
   const { theme } = useVinnoli();
   return <View style={[styles.fact, { backgroundColor: theme.bgSubtle }]}>
     <Text style={[styles.muted, { color: theme.textMuted }]}>{label}</Text>
     <Text style={[styles.value, { color: theme.textPrimary }]}>{value}</Text>
     {detail ? <Text style={[styles.muted, { color: theme.textMuted }]}>{detail}</Text> : null}
+    {next ? <Text style={[styles.transition, { color: theme.accentBlue }]}>{next}</Text> : null}
   </View>;
 }
 
@@ -53,7 +55,33 @@ function Time({ label, range }: { label: string; range: { start: string; end: st
   const { theme } = useVinnoli();
   return <View style={[styles.time, { borderTopColor: theme.border }]}>
     <Text style={[styles.timeLabel, { color: theme.textMuted }]}>{label}</Text>
-    <Text style={[styles.value, { color: theme.textPrimary }]}>{range.start} – {range.end}</Text>
+    <Text style={[styles.timeValue, { color: theme.textPrimary }]}>{range.start} – {range.end}</Text>
+  </View>;
+}
+
+function TimingTable({ title, entries, initialOpen = false }: {
+  title: string; entries: { label: string; start: string; end: string; quality: 'good' | 'neutral' | 'avoid' }[]; initialOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(initialOpen);
+  const { theme, t } = useVinnoli();
+  return <View style={[styles.timingTable, { borderColor: theme.border, backgroundColor: theme.bgSurface }]}>
+    <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.timingToggle}>
+      <View style={[styles.groupBadge, { backgroundColor: theme.accentBlueSoft }]}><CalIcon name="time" size={17} color={theme.accentBlue} /></View>
+      <Text style={[styles.groupTitle, { color: theme.textPrimary }]}>{title}</Text>
+      {open ? <ChevronUp size={18} color={theme.textMuted} /> : <ChevronDown size={18} color={theme.textMuted} />}
+    </Pressable>
+    {open ? <View style={styles.timingRows}>
+      {entries.map((entry, index) => {
+        const color = entry.quality === 'good' ? theme.green : entry.quality === 'avoid' ? theme.rose : theme.textMuted;
+        return <View key={index} style={[styles.time, { borderTopColor: theme.border }]}>
+          <View style={styles.timingName}>
+            <Text style={[styles.value, { color: theme.textPrimary }]}>{entry.label}</Text>
+            <Text style={[styles.muted, { color }]}>{entry.quality === 'good' ? t('சாதகம்', 'Favourable') : entry.quality === 'avoid' ? t('தவிர்க்க', 'Avoid') : t('நடுநிலை', 'Neutral')}</Text>
+          </View>
+          <Text style={[styles.timeValue, { color: theme.textPrimary }]}>{entry.start} – {entry.end}</Text>
+        </View>;
+      })}
+    </View> : null}
   </View>;
 }
 
@@ -106,6 +134,9 @@ export function DaySheet({ visible, onClose, day, details, detailsFailed, onRetr
     const time = nextDay ? value.slice(0, -5) : value;
     return nextDay ? t('மறுநாள் ' + time + ' வரை', 'Until ' + time + ' next day') : t(time + ' வரை', 'Until ' + time);
   };
+  const nextLabel = (element?: { nextTa: string; nextEn: string }) => element ? t('அடுத்து: ' + element.nextTa, 'Next: ' + element.nextEn) : undefined;
+  const gowriEntries = (slots: GowriSlot[]) => slots.map((slot) => ({ label: t(slot.nameTa, slot.nameEn), start: slot.startTime, end: slot.endTime, quality: slot.quality }));
+  const horaiEntries = (slots: HoraiSlot[]) => slots.map((slot) => ({ label: t(slot.lordTa, slot.lordEn), start: slot.startTime, end: slot.endTime, quality: slot.quality }));
   const factRow = [styles.facts, stacked && styles.factsStacked];
   const primaryHoliday = holidays[0];
   const highlight: { icon: CalIconName; label: string } | null = primaryHoliday
@@ -143,14 +174,17 @@ export function DaySheet({ visible, onClose, day, details, detailsFailed, onRetr
           <ScrollView ref={scrollRef} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
             <Group title={t('தமிழ் பஞ்சாங்கம்', 'Tamil Panchangam')} icon="day">
               <View style={factRow}>
-                <Fact label={t('திதி', 'Tithi')} value={t(p.tithi.ta, p.tithi.en)} detail={until(details?.tithiEnd.until)} />
-                <Fact label={t('நட்சத்திரம்', 'Nakshatra')} value={t(p.nakshatra.ta, p.nakshatra.en)} detail={until(details?.nakshatraEnd.until)} />
+                <Fact label={t('திதி', 'Tithi')} value={t(p.tithi.ta, p.tithi.en)} detail={until(details?.tithiEnd.until)} next={nextLabel(details?.tithiEnd)} />
+                <Fact label={t('நட்சத்திரம்', 'Nakshatra')} value={t(p.nakshatra.ta, p.nakshatra.en)} detail={until(details?.nakshatraEnd.until)} next={nextLabel(details?.nakshatraEnd)} />
               </View>
               <View style={factRow}>
-                <Fact label={t('யோகம்', 'Yogam')} value={t(p.yoga.ta, p.yoga.en)} detail={until(details?.yogaEnd.until)} />
-                <Fact label={t('கரணம்', 'Karanam')} value={t(p.karana.ta, p.karana.en)} detail={until(details?.karanaEnd.until)} />
+                <Fact label={t('யோகம்', 'Yogam')} value={t(p.yoga.ta, p.yoga.en)} detail={until(details?.yogaEnd.until)} next={nextLabel(details?.yogaEnd)} />
+                <Fact label={t('கரணம்', 'Karanam')} value={t(p.karana.ta, p.karana.en)} detail={until(details?.karanaEnd.until)} next={nextLabel(details?.karanaEnd)} />
               </View>
-              <Fact label={t('கிழமை', 'Weekday')} value={t(p.vara.ta, p.vara.en)} />
+              <View style={factRow}>
+                <Fact label={t('கிழமை', 'Weekday')} value={t(p.vara.ta, p.vara.en)} />
+                <Fact label={t('பட்சம்', 'Lunar fortnight')} value={t(p.tithi.pakshaTa, p.tithi.pakshaEn)} />
+              </View>
               <Text accessibilityLiveRegion="polite" style={[styles.muted, { color: theme.textMuted }]}>
                 {detailsFailed
                   ? t('மாற்ற நேரங்கள் கிடைக்கவில்லை.', 'Transition times unavailable.')
@@ -182,7 +216,6 @@ export function DaySheet({ visible, onClose, day, details, detailsFailed, onRetr
                 </View> : null}
               </Group>
             ) : null}
-            <MarriageCard result={marriage} pending={marriagePending} onOpen={onOpenMuhurtham} />
             <Group title={t('நல்ல நேரங்கள்', 'Auspicious times')} icon="time">
               <Time label={t('அபிஜித் முகூர்த்தம்', 'Abhijit Muhurtham')} range={p.abhijit} />
               {details ? <Time label={t('பிரம்ம முகூர்த்தம்', 'Brahma Muhurtham')} range={details.brahma} /> : null}
@@ -192,6 +225,7 @@ export function DaySheet({ visible, onClose, day, details, detailsFailed, onRetr
               <Time label={t('எமகண்டம்', 'Yamagandam')} range={p.yamagandam} />
               <Time label={t('குளிகை', 'Kuligai')} range={p.kuligai} />
             </Group>
+            <MarriageCard result={marriage} pending={marriagePending} onOpen={onOpenMuhurtham} />
             <Group title={t('சூரியன் மற்றும் சந்திரன்', 'Sun and Moon')} icon="sunrise">
               <View style={factRow}>
                 <Fact label={t('சூரிய உதயம்', 'Sunrise')} value={p.sunrise} />
@@ -201,7 +235,25 @@ export function DaySheet({ visible, onClose, day, details, detailsFailed, onRetr
                 <Fact label={t('சந்திர உதயம்', 'Moonrise')} value={details.moonrise ?? '—'} />
                 <Fact label={t('சந்திர மறைவு', 'Moonset')} value={details.moonset ?? '—'} />
               </View> : null}
+              {details ? <View style={factRow}>
+                <Fact label={t('பகல் நீளம்', 'Day length')} value={details.dayLength} />
+                <Fact label={t('சந்திர ராசி', 'Moon sign')} value={t(details.moonRasi.ta, details.moonRasi.en)} />
+              </View> : null}
             </Group>
+            <Group title={t('தமிழ் காலக் கணக்கு', 'Tamil calendar context')} icon="day">
+              <View style={factRow}>
+                <Fact label={t('பருவம்', 'Season')} value={t(extras.rituTa, extras.rituEn)} />
+                <Fact label={t('அயனம்', 'Ayana')} value={t(extras.ayanaTa, extras.ayanaEn)} />
+              </View>
+            </Group>
+            <View style={styles.moreHeading}>
+              <Text accessibilityRole="header" style={[styles.groupTitle, { color: theme.textPrimary }]}>{t('கூடுதல் நேர அட்டவணைகள்', 'Detailed time tables')}</Text>
+              <Text style={[styles.muted, { color: theme.textMuted }]}>{t('இரவு நேரங்கள் மறுநாள் உதயம் வரை.', 'Night tables continue until the next sunrise.')}</Text>
+            </View>
+            <TimingTable key={dateStr + '-day'} title={t('கௌரி நல்ல நேரம் · பகல்', 'Gowri · Day')} entries={gowriEntries(p.gowriNallaNeram)} />
+            <TimingTable key={dateStr + '-night'} title={t('கௌரி நல்ல நேரம் · இரவு', 'Gowri · Night')} entries={gowriEntries(p.gowriNight)} />
+            <TimingTable key={dateStr + '-hora-day'} title={t('ஓரை · பகல்', 'Horai · Day')} entries={horaiEntries(p.horai.filter((slot) => slot.isDay))} />
+            <TimingTable key={dateStr + '-hora-night'} title={t('ஓரை · இரவு', 'Horai · Night')} entries={horaiEntries(p.horai.filter((slot) => !slot.isDay))} />
             <Text style={[styles.muted, { color: theme.textMuted }]}>{t('நேரங்கள் தேர்ந்தெடுத்த இடத்திற்கானவை. வழக்கங்கள் மாறலாம்.', 'Times use the selected location. Observance conventions may vary.')}</Text>
           </ScrollView>
         </View>
@@ -242,4 +294,11 @@ const styles = StyleSheet.create({
   event: { flex: 1, fontSize: 13, fontWeight: '700' },
   time: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   timeLabel: { flex: 1, fontSize: 12, fontWeight: '700' },
+  timeValue: { flexShrink: 1, textAlign: 'right', fontSize: 13, fontWeight: '800' },
+  transition: { fontSize: 11.5, fontWeight: '700' },
+  moreHeading: { gap: 4, paddingTop: 5 },
+  timingTable: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 19, overflow: 'hidden' },
+  timingToggle: { minHeight: 56, padding: 11, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  timingRows: { gap: 8, paddingHorizontal: 12, paddingBottom: 12 },
+  timingName: { flex: 1, minWidth: 0, gap: 3 },
 });

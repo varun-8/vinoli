@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { calendarAgenda } from '../mobile/src/components/calendar/calendarAgenda';
+import { tamilNaduHolidays } from '../mobile/src/components/calendar/tamilNaduHolidays';
 import { afterSheetPaint } from '../mobile/src/components/calendar/afterSheetPaint';
 import { computeDayDetails } from '../mobile/src/vedic/dayDetails';
 import { addDaysStr, localDateOf } from '../mobile/src/vedic/ephemeris';
@@ -47,6 +49,33 @@ for (const { lat, lng, tz, date } of cases) {
   assert.ok(p.tithi.ta && p.nakshatra.ta && p.yoga.ta && p.karana.ta && p.vara.ta);
   assert.ok(extras.tamilDay > 0);
   assert.match(details.tithiEnd.until, /\d/);
-
+  // All the data displayed in the expanded selected-day timetable is already
+  // computed locally; the displayed transitions must have a following term.
+  for (const transition of [details.tithiEnd, details.nakshatraEnd, details.yogaEnd, details.karanaEnd]) {
+    assert.ok(transition.nextTa && transition.nextEn);
+  }
+  assert.ok(p.tithi.pakshaTa && p.tithi.pakshaEn);
+  assert.ok(extras.rituTa && extras.ayanaTa && details.dayLength && details.moonRasi.ta);
+  for (const slots of [p.gowriNallaNeram, p.gowriNight]) {
+    assert.equal(slots.length, 8);
+    for (const slot of slots) {
+      assert.ok(slot.nameTa && slot.nameEn && slot.startTime && slot.endTime);
+      assert.ok(slot.quality === 'good' || slot.quality === 'avoid');
+    }
+  }
+  for (const isDay of [true, false]) {
+    const slots = p.horai.filter(slot => slot.isDay === isDay);
+    assert.equal(slots.length, 12);
+    assert.ok(slots.every(slot => slot.lordTa && slot.lordEn && slot.startTime && slot.endTime));
+  }
 }
+const holiday = tamilNaduHolidays(2027).filter((h) => h.date === '2027-08-15');
+assert.equal(holiday.length, 2);
+const cells = [null, { dateStr: '2027-08-15', day: 15 }, { dateStr: '2027-08-16', day: 16, vratamType: 'purnima' }];
+const labels = () => ({ label: 'பௌர்ணமி', icon: 'full' as const });
+const agenda = calendarAgenda(cells, { '2027-08-15': holiday }, 'ta', null, labels);
+assert.deepEqual(agenda[0].titles, holiday.map((h) => h.nameTa));
+assert.equal(agenda[0].icon, 'holiday');
+assert.equal(agenda[1].icon, 'full');
+assert.equal(calendarAgenda(cells, { '2027-08-15': holiday }, 'ta', '2027-08-16', labels).length, 1);
 console.log('Calendar day sheet: deferred and cancelled work, local date shifts, and Tamil values passed.');

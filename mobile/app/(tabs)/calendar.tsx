@@ -1,7 +1,7 @@
 import { pageStyles } from '../../src/components/pageStyles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { ArrowUpRight, ChevronRight, Moon, Sparkles, Sun } from 'lucide-react-native';
+import { ChevronDown, ChevronRight, Moon, Sparkles, Sun } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../src/components/AppText';
@@ -16,16 +16,15 @@ import { SwipeDeck, SwipeDeckHandle } from '../../src/components/SwipeDeck';
 import { MonthPicker } from '../../src/components/calendar/MonthPicker';
 import { DayGrid } from '../../src/components/calendar/DayGrid';
 import { DaySheet } from '../../src/components/calendar/DaySheet';
+import { calendarAgenda, sameFestival } from '../../src/components/calendar/calendarAgenda';
 import { afterSheetPaint } from '../../src/components/calendar/afterSheetPaint';
 import { calendarMarriageMuhurtham } from '../../src/components/calendar/marriageMuhurtham';
-import { CalIcon, CalIconName, VRATAM_ICON } from '../../src/components/calendar/CalIcon';
+import { CalIcon, VRATAM_ICON } from '../../src/components/calendar/CalIcon';
 import { DayData, VRATAM_META, VratamType, pad } from '../../src/components/calendar/meta';
 import { useToday } from '../../src/components/calendar/useToday';
 import { FIRST_CALENDAR_YEAR, LAST_CALENDAR_YEAR, cachedCalendarMonth, calendarMonthSkeleton, scheduleCalendarMonth } from '../../src/components/calendar/monthData';
 import { TAMIL_NADU_HOLIDAY_SOURCES, tamilNaduHolidays } from '../../src/components/calendar/tamilNaduHolidays';
 
-const FESTIVAL_KEYS = [/pongal/i, /diwali|deepavali/i, /ganesh|vinayag|vinayak/i, /navratri|navaratri/i, /dussehra|vijayadashami|vijaya/i, /shivaratri/i, /puthandu|tamil new year/i, /thai poo?sam/i, /ayutha poo?ja/i, /krishna jayanthi|krishna jayanti|janmashtami/i];
-const sameFestival = (a: string, b: string) => FESTIVAL_KEYS.some((key) => key.test(a) && key.test(b));
 const MONTHS_TA = ['ஜனவரி', 'பிப்ரவரி', 'மார்ச்', 'ஏப்ரல்', 'மே', 'ஜூன்', 'ஜூலை', 'ஆகஸ்ட்', 'செப்டம்பர்', 'அக்டோபர்', 'நவம்பர்', 'டிசம்பர்'];
 const SHORT_MONTHS_TA = ['ஜன.', 'பிப்.', 'மார்.', 'ஏப்.', 'மே', 'ஜூன்', 'ஜூலை', 'ஆக.', 'செப்.', 'அக்.', 'நவ.', 'டிச.'];
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -43,11 +42,14 @@ export default function TamilCalendarScreen() {
   const [selectedDate, setSelectedDate] = useState(today);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [expandedAgendaMonth, setExpandedAgendaMonth] = useState<string | null>(null);
   const deck = useRef<SwipeDeckHandle>(null);
   const [todayYear, todayMonth] = parts(today);
   const [year, month] = parts(selectedDate);
   const viewingToday = selectedDate === today;
   const monthIndex = (year - FIRST_CALENDAR_YEAR) * 12 + month;
+  const agendaMonth = `${year}-${month}`;
+  const agendaExpanded = expandedAgendaMonth === agendaMonth;
 
   const priorToday = useRef(today);
   useEffect(() => {
@@ -119,14 +121,17 @@ export default function TamilCalendarScreen() {
     return lang === 'ta' ? SHORT_MONTHS_TA[i] : MONTHS_EN[i].slice(0, 3);
   };
   const seasonalFacts = [
-    { label: t(summary.p.nakshatra.ta, summary.p.nakshatra.en), icon: Sparkles, tone: theme.gold },
-    { label: t(summary.p.tithi.ta, summary.p.tithi.en), icon: Moon, tone: theme.accentBlue },
-    { label: summary.p.sunrise, icon: Sun, tone: theme.amber },
+    { title: t('நட்சத்திரம்', 'Nakshatra'), label: t(summary.p.nakshatra.ta, summary.p.nakshatra.en), icon: Sparkles, tone: theme.gold },
+    { title: t('திதி', 'Tithi'), label: t(summary.p.tithi.ta, summary.p.tithi.en), icon: Moon, tone: theme.accentBlue },
+    { title: t('உதயம்', 'Sunrise'), label: summary.p.sunrise, icon: Sun, tone: theme.amber },
   ];
-  const first = rawCells.find((cell) => cell !== null);
-  const last = rawCells[rawCells.length - 1];
+  const first = rawCells.find((cell) => Boolean(cell?.tamilDay));
+  const last = [...rawCells].reverse().find((cell) => Boolean(cell?.tamilDay));
   const monthA = first ? t(first.tamilMonthTa, first.tamilMonthEn) : '';
-  const monthB = last ? t(last.tamilMonthTa, last.tamilMonthEn) : '';
+  const monthB = last ? t(last.tamilMonthTa, last.tamilMonthEn) : monthA;
+  const selectedCivilDate = new Intl.DateTimeFormat(lang === 'ta' ? 'ta-IN' : 'en-IN', {
+    weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC',
+  }).format(new Date(`${selectedDate}T00:00:00Z`));
   const gotoMonth = (y: number, m: number) => {
     const date = String(y) + '-' + pad(m + 1) + '-01';
     if (validDate(date)) setSelectedDate(date);
@@ -142,20 +147,10 @@ export default function TamilCalendarScreen() {
     });
   };
 
-  const upcoming = useMemo(() => {
-    const rows: { date: string; day: number; title: string; icon: CalIconName }[] = [];
-    for (const cell of rawCells) {
-      if (!cell || (year === todayYear && month === todayMonth && cell.dateStr < today)) continue;
-      const holiday = holidayMap[cell.dateStr]?.[0];
-      const festival = cell.festivalNames?.[0];
-      const vratam = cell.vratamType as VratamType | undefined;
-      if (holiday) rows.push({ date: cell.dateStr, day: cell.day, title: lang === 'ta' ? holiday.nameTa ?? holiday.name : holiday.name, icon: 'holiday' });
-      else if (festival) rows.push({ date: cell.dateStr, day: cell.day, title: lang === 'ta' ? festival.ta : festival.en, icon: 'festival' });
-      else if (vratam) rows.push({ date: cell.dateStr, day: cell.day, title: lang === 'ta' ? VRATAM_META[vratam].nameTa : VRATAM_META[vratam].nameEn, icon: VRATAM_ICON[vratam] });
-      if (rows.length === 4) break;
-    }
-    return rows;
-  }, [rawCells, holidayMap, year, month, today, todayYear, todayMonth, lang]);
+  const upcoming = useMemo(() => calendarAgenda(rawCells, holidayMap, lang,
+    year === todayYear && month === todayMonth ? today : null,
+    (vratam) => ({ label: lang === 'ta' ? VRATAM_META[vratam].nameTa : VRATAM_META[vratam].nameEn, icon: VRATAM_ICON[vratam] }),
+  ), [rawCells, holidayMap, year, month, today, todayYear, todayMonth, lang]);
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
@@ -186,42 +181,57 @@ export default function TamilCalendarScreen() {
           <View style={styles.summaryTop}>
             <View style={styles.fill}>
               <Text style={[styles.kicker, { color: theme.accentBlue }]}>
-                {viewingToday ? t('இன்றைய பஞ்சாங்கம்', 'Today at a glance') : t('நாள் சுருக்கம்', 'Day at a glance')} · {t(summary.extras.rituTa, summary.extras.rituEn)}
+                {viewingToday ? t('இன்றைய பஞ்சாங்கம்', 'Today’s Panchangam') : t('தேர்ந்தெடுத்த நாள்', 'Selected date')}
               </Text>
               <Text style={[styles.summaryTitle, { color: theme.textPrimary }]}>
-                {t(summary.extras.tamilMonthTa, summary.extras.tamilMonthEn)} {summary.extras.tamilDay} · {t(summary.p.vara.ta, summary.p.vara.en)}
+                {selectedCivilDate}
               </Text>
-            </View>
-            <View style={[styles.arrow, { backgroundColor: theme.accentBlueSoft }]}>
-              <ArrowUpRight size={19} color={theme.accentBlue} strokeWidth={1.8} />
+              <Text style={[styles.small, { color: theme.textMuted }]}>
+                {t(summary.extras.tamilMonthTa, summary.extras.tamilMonthEn)} {summary.extras.tamilDay} · {t(summary.extras.rituTa, summary.extras.rituEn)}
+              </Text>
             </View>
           </View>
           <View style={styles.pills}>
-            {seasonalFacts.map(({ label, icon: Icon, tone }, index) => (
+            {seasonalFacts.map(({ title, label, icon: Icon, tone }, index) => (
               <View key={index} style={[styles.pill, { backgroundColor: theme.bgSubtle }]}>
-                <Icon size={14} color={tone} />
-                <Text style={[styles.small, { color: theme.textPrimary }]}>{label}</Text>
+                <View style={styles.pillLabel}><Icon size={14} color={tone} /><Text style={[styles.small, { color: theme.textMuted }]}>{title}</Text></View>
+                <Text style={[styles.factValue, { color: theme.textPrimary }]}>{label}</Text>
               </View>
             ))}
+          </View>
+          <View style={[styles.summaryFooter, { borderTopColor: theme.border }]}>
+            <Text style={[styles.summaryLink, { color: theme.accentBlue }]}>{t('முழு நாள் விவரங்கள்', 'View full Panchangam')}</Text>
+            <ChevronRight size={16} color={theme.accentBlue} />
           </View>
         </Pressable>
 
         {!ready ? <Text accessibilityRole="text" style={[styles.source, { color: theme.textMuted }]}>{t('தமிழ் தேதிகள் கணக்கிடப்படுகின்றன…', 'Calculating Tamil dates…')}</Text> : null}
         {upcoming.length ? (
           <View style={[styles.section, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
-            <Text accessibilityRole="header" style={[styles.sectionName, { color: theme.textPrimary }]}>{t('இந்த மாதத்தில்', 'Coming up this month')}</Text>
-            {upcoming.map((item) => (
-              <Pressable key={item.date} onPress={() => openDay(item.date)} accessibilityRole="button" accessibilityLabel={item.date + ', ' + item.title} style={[styles.event, { borderTopColor: theme.border }]}>
+            <Text accessibilityRole="header" style={[styles.sectionName, { color: theme.textPrimary }]}>{year === todayYear && month === todayMonth ? t('வரவிருக்கும் விசேஷங்கள்', 'Coming up this month') : t('மாத விசேஷங்கள்', 'This month’s observances')}</Text>
+            {(agendaExpanded ? upcoming : upcoming.slice(0, 4)).map((item) => (
+              <Pressable key={item.date} onPress={() => openDay(item.date)} accessibilityRole="button" accessibilityLabel={item.date + ', ' + item.titles.join(', ')} style={[styles.event, { borderTopColor: theme.border }]}>
                 <View style={[styles.eventDate, { backgroundColor: item.date === today ? theme.accentBlue : theme.accentBlueSoft }]}>
                   <Text style={[styles.eventDay, { color: item.date === today ? '#FFF' : theme.accentBlue }]}>{item.day}</Text>
                 </View>
                 <CalIcon name={item.icon} size={17} color={item.icon === 'holiday' ? theme.accentBlue : theme.gold} />
-                <Text style={[styles.eventName, { color: theme.textPrimary }]}>{item.title}</Text>
+                <View style={styles.fill}>{item.titles.map((title) => <Text key={title} style={[styles.eventName, { color: theme.textPrimary }]}>{title}</Text>)}</View>
                 <ChevronRight size={16} color={theme.textMuted} />
               </Pressable>
             ))}
+            {upcoming.length > 4 ? <Pressable
+              onPress={() => setExpandedAgendaMonth(agendaExpanded ? null : agendaMonth)}
+              accessibilityRole="button" accessibilityState={{ expanded: agendaExpanded }}
+              style={[styles.agendaToggle, { borderTopColor: theme.border }]}
+            >
+              <Text style={[styles.summaryLink, { color: theme.accentBlue }]}>{agendaExpanded ? t('சுருக்கமாகக் காட்டு', 'Show fewer') : t(`மேலும் ${upcoming.length - 4} நாட்கள்`, `View ${upcoming.length - 4} more dates`)}</Text>
+              {agendaExpanded ? <ChevronDown size={16} color={theme.accentBlue} style={{ transform: [{ rotate: '180deg' }] }} /> : <ChevronDown size={16} color={theme.accentBlue} />}
+            </Pressable> : null}
           </View>
-        ) : null}
+        ) : ready ? <View style={[styles.section, { backgroundColor: theme.bgSurface, borderColor: theme.border, paddingBottom: 13 }]}>
+          <Text style={[styles.sectionName, { color: theme.textPrimary }]}>{t('மாத விசேஷங்கள்', 'Month observances')}</Text>
+          <Text style={[styles.source, { color: theme.textMuted }]}>{t('காட்ட வேண்டிய விசேஷங்கள் இல்லை.', 'No remaining listed observances.')}</Text>
+        </View> : null}
         <Text style={[styles.source, { color: theme.textMuted }]}>
           {TAMIL_NADU_HOLIDAY_SOURCES[year]
             ? t('விடுமுறைகள்: தமிழ்நாடு அரசிதழ் · பஞ்சாங்கம்: தேர்ந்தெடுத்த இடம்', 'Holidays: Tamil Nadu Gazette · Panchangam: selected location')
@@ -250,15 +260,19 @@ const styles = StyleSheet.create({
   fill: { flex: 1, minWidth: 0, gap: 2 },
   kicker: { fontSize: 11.5, fontWeight: '800' },
   summaryTitle: { fontSize: 17, fontWeight: '800' },
-  arrow: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  pill: { flexDirection: 'row', maxWidth: '100%', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 12 },
+  pill: { flexGrow: 1, flexBasis: 86, minWidth: 0, maxWidth: '100%', gap: 5, paddingHorizontal: 9, paddingVertical: 8, borderRadius: 12 },
+  pillLabel: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  factValue: { fontSize: 13, fontWeight: '800' },
   small: { flexShrink: 1, fontSize: 12, fontWeight: '700' },
+  summaryFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 9 },
+  summaryLink: { fontSize: 13, fontWeight: '800', flexShrink: 1 },
+  agendaToggle: { minHeight: 44, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionName: { fontSize: 15, fontWeight: '800', paddingBottom: 3 },
   section: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 24, paddingHorizontal: 14, paddingTop: 13, paddingBottom: 4, gap: 5 },
   event: { minHeight: 51, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 5 },
   eventDate: { minWidth: 34, minHeight: 34, borderRadius: 11, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   eventDay: { fontSize: 16, fontWeight: '800' },
-  eventName: { flex: 1, fontSize: 13, fontWeight: '700' },
+  eventName: { fontSize: 13, fontWeight: '700' },
   source: { fontSize: 11.5, fontWeight: '600', paddingHorizontal: 3 },
 });

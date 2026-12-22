@@ -69,7 +69,7 @@ export function CalendarHeader(p: Props) {
           {p.tamilYearLabel ? <View style={styles.yearPill}>
             <Text style={styles.year}>ௐ  {p.tamilYearLabel}</Text>
           </View> : null}
-          <Text style={styles.tamil}>{p.tamilMonthSpan.replace(' – ', ' · ')}</Text>
+          {p.tamilMonthSpan ? <Text style={styles.tamil}>{p.tamilMonthSpan.replace(' – ', ' · ')}</Text> : null}
           <View style={styles.monthRow}>
             <Text style={styles.month}>{p.monthTitle}</Text>
             <ChevronDown size={14} color="rgba(255,255,255,0.9)" />
