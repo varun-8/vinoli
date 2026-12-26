@@ -127,22 +127,22 @@ export default function HomeScreen() {
 
   // Moon / Lagna for the recent charts (computed once per list)
   // Computed after the first paint so Home appears instantly; skeleton cards fill the gap.
-  const [recent, setRecent] = useState<{ p: SavedProfile; moon: string; lagna: string }[] | null>(null);
+  const [recent, setRecent] = useState<{ p: SavedProfile; moon: Record<'ta' | 'en', string>; lagna: Record<'ta' | 'en', string> }[] | null>(null);
   useEffect(() => {
     const handle = setTimeout(() => {
       setRecent(
         (lastOpened ? [lastOpened, ...savedProfiles.filter(p => p.id !== lastOpened.id)] : savedProfiles).slice(0, 6).map((p) => {
           try {
             const c = castBirthChart({ ...p, ayanamsa });
-            return { p, moon: lang === 'ta' ? c.moonSign.ta : c.moonSign.en, lagna: lang === 'ta' ? c.ascendant.ta : c.ascendant.en };
+            return { p, moon: c.moonSign, lagna: c.ascendant };
           } catch {
-            return { p, moon: '—', lagna: '—' };
+            return { p, moon: { ta: '—', en: '—' }, lagna: { ta: '—', en: '—' } };
           }
         })
       );
     }, 60);
     return () => clearTimeout(handle);
-  }, [savedProfiles, lastOpened, lang, ayanamsa]);
+  }, [savedProfiles, lastOpened, ayanamsa]);
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
@@ -340,14 +340,11 @@ export default function HomeScreen() {
               <ProfileCard
                 key={p.id}
                 p={p}
-                moon={moon}
-                lagna={lagna}
+                moon={moon[lang]}
+                lagna={lagna[lang]}
                 active={active}
                 relLabel={lang === 'ta' ? rel.ta.split(' ')[0] : rel.en}
-                onPress={() => {
-                  selectProfile(p);
-                  router.push('/jathagam-detail' as Href);
-                }}
+
               />
             );
           })}
@@ -367,22 +364,22 @@ export default function HomeScreen() {
   );
 }
 
-function ProfileCard({
+const ProfileCard = React.memo(function ProfileCard({
   p,
   moon,
   lagna,
   active,
   relLabel,
-  onPress,
 }: {
   p: SavedProfile;
   moon: string;
   lagna: string;
   active: boolean;
   relLabel: string;
-  onPress: () => void;
 }) {
-  const { theme, t } = useVinnoli();
+  const { theme, t, selectProfile } = useVinnoli();
+  const router = useRouter();
+  const onPress = () => { selectProfile(p); router.push('/jathagam-detail' as Href); };
   return (
     <PressScale onPress={onPress} scaleTo={0.97} accessibilityRole="button"
       accessibilityLabel={`${p.name}, ${relLabel}`} accessibilityState={{ selected: active }}>
@@ -431,7 +428,7 @@ function ProfileCard({
       </View>
     </PressScale>
   );
-}
+});
 
 const styles = StyleSheet.create({
   todayAction: { minHeight: 44, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
