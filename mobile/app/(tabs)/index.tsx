@@ -2,7 +2,7 @@ import { recentChart } from '../../src/services/recentChartNavigation';
 import { addDaysStr } from '../../src/vedic/ephemeris';
 import { PAGE_MAX_WIDTH, pageStyles } from '../../src/components/pageStyles';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -191,7 +191,12 @@ export default function HomeScreen() {
         {today ? (
           <Reveal delay={30}>
               <LinearGradient colors={skyColors(sky)} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.today}>
-                <SkyCardBackground planet={sky} />
+                {sky === 'Mo' ? (
+                  <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                    <Image accessible={false} source={require('../../assets/images/temple-night.webp')} style={StyleSheet.absoluteFill} />
+                    <LinearGradient colors={['#070B20', '#070B2030']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+                  </View>
+                ) : <SkyCardBackground planet={sky} />}
                 <View style={styles.todayHead}>
                   <Pressable onPress={() => router.navigate('/(tabs)/panchangam' as Href)}
                     accessibilityRole="button" accessibilityLabel={t('இன்றைய பஞ்சாங்கம்', "Today's almanac")}

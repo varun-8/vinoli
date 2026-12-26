@@ -1,6 +1,6 @@
 import { pageStyles } from '../src/components/pageStyles';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -8,7 +8,6 @@ import { ArrowUpRight, Briefcase, CalendarRange, Check, ChevronLeft, ChevronRigh
 import { FeatureSkyArt } from '../src/components/jathagam/FeatureSkyArt';
 import { useToday } from '../src/components/calendar/useToday';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { useVinnoli } from '../src/context/AppContext';
 import { Card, PressScale, Reveal, Segmented, StateView } from '../src/components/ui';
 import { ScoreStrip } from '../src/components/muhurtham/ScoreStrip';
@@ -112,8 +111,11 @@ function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas }]}>
       <ScrollView contentContainerStyle={[pageStyles.column, { paddingBottom: Math.max(insets.bottom, 16) + 32 }]} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={skyColors('Ju')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 8 }]}>
-          <SkyCardBackground planet="Ju" />
+        <LinearGradient colors={theme.gradientHero} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 8 }]}>
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Image accessible={false} source={require('../assets/images/muhurtham-lamp.webp')} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={['#090D22', '#090D2240']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+          </View>
           <FeatureSkyArt kind="finder" compact={compact} />
           <View style={styles.heroNav}>
             <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('பின்', 'Back')}>
