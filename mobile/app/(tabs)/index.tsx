@@ -130,7 +130,7 @@ export default function HomeScreen() {
   useEffect(() => {
     const handle = setTimeout(() => {
       setRecent(
-        savedProfiles.slice(0, 6).map((p) => {
+        (lastOpened ? [lastOpened, ...savedProfiles.filter(p => p.id !== lastOpened.id)] : savedProfiles).slice(0, 6).map((p) => {
           try {
             const c = castBirthChart({ ...p, ayanamsa });
             return { p, moon: lang === 'ta' ? c.moonSign.ta : c.moonSign.en, lagna: lang === 'ta' ? c.ascendant.ta : c.ascendant.en };
@@ -141,7 +141,7 @@ export default function HomeScreen() {
       );
     }, 60);
     return () => clearTimeout(handle);
-  }, [savedProfiles, lang, ayanamsa]);
+  }, [savedProfiles, lastOpened, lang, ayanamsa]);
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
@@ -468,11 +468,11 @@ const styles = StyleSheet.create({
   featIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   featTitle: { fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
   featSub: { fontSize: 12, fontWeight: '600' },
-  quick: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 6, gap: 10 },
+  quick: { minHeight: 130, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 6, gap: 10 },
   quickIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   quickCopy: { alignSelf: 'stretch', alignItems: 'center', gap: 1 },
-  quickSub: { fontSize: 11, fontWeight: '600', textAlign: 'center' },
-  quickLabel: { fontSize: 13, fontWeight: '800', textAlign: 'center' },
+  quickSub: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
+  quickLabel: { fontSize: 14, fontWeight: '800', textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
   sectionTitle: { fontSize: 13, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' },

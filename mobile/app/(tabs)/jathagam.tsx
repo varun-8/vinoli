@@ -2,7 +2,7 @@ import { chartProfileRoster } from '../../src/services/profileRoster';
 import { pageStyles } from '../../src/components/pageStyles';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Text } from '../../src/components/AppText';
+import { Text, TextInput } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useRouter } from 'expo-router';
@@ -46,6 +46,9 @@ export default function JathagamScreen() {
   const [nowMs] = useState(() => Date.now());
 
   // ---- delete workflow: confirm sheet -> delete -> undo toast ----
+  const [search, setSearch] = useState('');
+  const query = savedProfiles.length > 3 ? search.trim().toLowerCase() : '';
+  const filtered = query ? roster.profiles.filter(p => [p.name, p.place].some(value => value?.toLowerCase().includes(query))) : roster.profiles;
   const [menuFor, setMenuFor] = useState<SavedProfile | null>(null);
   const [pending, setPending] = useState<SavedProfile | null>(null);
   const [removed, setRemoved] = useState<SavedProfile | null>(null);
@@ -143,8 +146,16 @@ export default function JathagamScreen() {
               <View style={[styles.rosterBadge, { backgroundColor: theme.accentBlueSoft }]}><Sparkles size={14} color={theme.accentBlue} /></View>
               <Text accessibilityRole="header" style={[styles.rosterTitle, { color: theme.textPrimary }]}>{t('சேமித்த ஜாதகங்கள்', 'Saved charts')}</Text>
             </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.switcher}>
-            {roster.profiles.map((p) => {
+          {savedProfiles.length > 3 && (
+            <TextInput value={search} onChangeText={setSearch} autoCorrect={false}
+              placeholder={t('பெயர் அல்லது பிறந்த இடம்', 'Search by name or birthplace')}
+              accessibilityLabel={t('ஜாதகங்களைத் தேடு', 'Search charts')}
+              clearButtonMode="while-editing" placeholderTextColor={theme.textMuted}
+              style={{ backgroundColor: theme.bgSubtle, color: theme.textPrimary, borderRadius: 14, paddingHorizontal: 14, marginHorizontal: 12, marginBottom: 12, minHeight: 46, fontSize: 15 }} />
+          )}
+          {!filtered.length && <Text style={{ color: theme.textMuted, paddingHorizontal: 16 }}>{t('ஜாதகம் கிடைக்கவில்லை', 'No matching charts')}</Text>}
+          <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.switcher}>
+            {filtered.map((p) => {
               const active = p.id === activeInput.id;
               const owner = p.id === roster.owner?.id;
               const role = RELATION_LABELS[p.relation] || RELATION_LABELS.other;
