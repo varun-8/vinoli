@@ -11,7 +11,7 @@ export function getJulianDay(date: Date): number {
 }
 
 /**
- * Exact Ayanamsa calculation in degrees.
+ * Mean ayanamsa in degrees, using reference J2000 offsets and a precession approximation.
  * Lahiri (Chitrapaksha / Thirukanitham): 23° 51' 25.8" at J2000.0 (JD 2451545.0)
  * Precession rate: 50.290966 arcsec/year + quadratic term
  */
@@ -21,13 +21,13 @@ export function getAyanamsa(jd: number, type: AyanamsaType = 'lahiri'): number {
   const precessionDeg = precessionArcsec / 3600.0;
 
   if (type === 'raman') {
-    return 22.46014 + precessionDeg;
+    return 22.410791 + precessionDeg;
   }
   if (type === 'kp') {
-    return 23.8535 + precessionDeg;
+    return 23.760240 + precessionDeg;
   }
   if (type === 'fagan') {
-    return 24.7405 + precessionDeg; // Fagan–Bradley (24°02'31" at 1950.0)
+    return 24.740300 + precessionDeg; // Fagan–Bradley (24°02'31" at 1950.0)
   }
   // Lahiri (Chitrapaksha)
   return 23.8571667 + precessionDeg;
