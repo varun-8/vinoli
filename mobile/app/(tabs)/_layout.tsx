@@ -51,7 +51,7 @@ function TabItem({
       onLongPress={onLongPress}
       android_ripple={{ color: 'transparent' }}
       style={[styles.item, { width }]}
-      accessibilityRole="button"
+      accessibilityRole="tab"
       accessibilityState={{ selected: focused }}
       accessibilityLabel={label}
     >
@@ -64,14 +64,14 @@ function TabItem({
             <Icon color="#FFF" size={22} strokeWidth={2.4} />
           </Animated.View>
         </Animated.View>
-        <View>
+        <View style={{ width: width - 10, alignItems: 'center' }}>
           <Animated.View style={{ opacity: inactive }}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72} style={[styles.label, { color: theme.textMuted, fontWeight: '600' }]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[styles.label, { color: theme.textMuted, fontWeight: '600' }]}>
               {label}
             </Text>
           </Animated.View>
           <Animated.View style={[StyleSheet.absoluteFill, { opacity: prog }]}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72} style={[styles.label, { color: '#FFF', fontWeight: '800' }]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[styles.label, { color: '#FFF', fontWeight: '800' }]}>
               {label}
             </Text>
           </Animated.View>
@@ -92,13 +92,13 @@ function FocusRise({ children }: { children: React.ReactNode }) {
     React.useCallback(() => {
       if (reduceMotion) { p.setValue(1); return; }
       p.setValue(0);
-      const transition = Animated.timing(p, { toValue: 1, duration: 245, easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false });
+      const transition = Animated.timing(p, { toValue: 1, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false });
       transition.start();
       return () => transition.stop();
     }, [p, reduceMotion])
   );
   return (
-    <Animated.View style={{ flex: 1, opacity: p.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
+    <Animated.View style={{ flex: 1, opacity: p.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }), transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
       {children}
     </Animated.View>
   );
@@ -147,7 +147,7 @@ function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: BottomTa
           },
         ]}
       >
-        <Animated.View pointerEvents="none" style={[styles.pillWrap, { width: tabW - 12, transform: [{ translateX: Animated.add(x, 6) }] }]}>
+        <Animated.View pointerEvents="none" style={[styles.pillWrap, { width: tabW - 6, transform: [{ translateX: Animated.add(x, 3) }] }]}>
           <LinearGradient colors={theme.gradientPrimary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pill} />
         </Animated.View>
         {routes.map((route) => {
@@ -166,7 +166,7 @@ function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: BottomTa
 }
 
 export default function TabLayout() {
-  const { theme, reduceMotion } = useVinnoliAppearance();
+  const { theme } = useVinnoliAppearance();
 
   return (
     <Tabs
@@ -174,7 +174,7 @@ export default function TabLayout() {
       screenLayout={({ children }) => <FocusRise>{children}</FocusRise>}
       screenOptions={{
         headerShown: false,
-        animation: reduceMotion ? 'none' : 'fade',
+        animation: 'none',
         lazy: true,
         freezeOnBlur: true,
         sceneStyle: { backgroundColor: theme.bgCanvas },
@@ -204,5 +204,5 @@ const styles = StyleSheet.create({
   pillWrap: { position: 'absolute', top: 6, bottom: 6, left: 0 },
   pill: { flex: 1, borderRadius: 28 },
   item: { height: '100%', alignItems: 'center', justifyContent: 'center' },
-  label: { marginTop: 3, fontSize: 10.5, letterSpacing: -0.1 },
+  label: { marginTop: 3, fontSize: 12.5, textAlign: 'center', letterSpacing: -0.1 },
 });

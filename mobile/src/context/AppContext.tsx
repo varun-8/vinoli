@@ -58,7 +58,7 @@ export interface ThemePalette {
   border: string;
   textPrimary: string;
   textMuted: string;
-  accentBlue: string; // primary brand accent (kumkum / vermilion)
+  accentBlue: string; // primary brand accent
   accentBlueSoft: string;
   gold: string; // temple-gold secondary accent
   goldSoft: string;
@@ -85,7 +85,7 @@ export type TileKey = 'blue' | 'orange' | 'purple' | 'green' | 'pink' | 'sky' | 
 
 // Light: clean cool-white canvas with a vivid indigo-violet primary and saffron-gold accent
 export const LIGHT_THEME: ThemePalette = {
-  bgCanvas: '#F7F8FC',
+  bgCanvas: '#F5F7FC',
   bgSurface: '#FFFFFF',
   bgSubtle: '#EDF1F8',
   border: '#E1E6F0',
@@ -102,7 +102,7 @@ export const LIGHT_THEME: ThemePalette = {
   rose: '#E23D4B',
   roseSoft: '#FDE4E7',
   indigo: '#5B8FE6',
-  gradientPrimary: ['#4A94EA', '#2F6FCB'],
+  gradientPrimary: ['#3864C8', '#4946AB'],
   gradientCard: ['#FFFFFF', '#F7F8FD'],
   gradientSuccess: ['#2EBE86', '#1A9A87'],
   gradientHero: ['#559DEB', '#3A84DC', '#2D6BC2'],
@@ -119,7 +119,7 @@ export const LIGHT_THEME: ThemePalette = {
 
 // Dark: deep midnight blue with luminous violet and warm gold
 export const DARK_THEME: ThemePalette = {
-  bgCanvas: '#0E1118',
+  bgCanvas: '#101624',
   bgSurface: '#171B26',
   bgSubtle: '#212734',
   border: '#2D3344',
@@ -136,7 +136,7 @@ export const DARK_THEME: ThemePalette = {
   rose: '#FF6B7A',
   roseSoft: '#3D1520',
   indigo: '#7AA9EE',
-  gradientPrimary: ['#4388DF', '#336DBA'],
+  gradientPrimary: ['#3764BD', '#504AB1'],
   gradientCard: ['#171B26', '#121620'],
   gradientSuccess: ['#3DD598', '#2BA6A0'],
   gradientHero: ['#3F85DA', '#3472C4', '#2A5FA8'],
