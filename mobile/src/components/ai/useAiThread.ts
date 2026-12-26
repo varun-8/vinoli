@@ -7,6 +7,13 @@ export interface ThreadMsg extends ChatTurn {
   label?: string;
 }
 
+export interface ThreadSnapshot {
+  turns: ThreadMsg[];
+  context: string;
+  title: string;
+  allowTiming: boolean;
+}
+
 export const THREAD_RULES = [
   'You are an expert Tamil/Vedic astrologer inside a mobile app. The CHART DATA block below was computed by the app and is the only source of positions, dates and yogas.',
   'The conversation starts with a request for a reading, or with one specific question. Give the full reading only for a reading request; for any later message, answer just that question briefly and directly from the reading already given and the chart data, and never repeat the whole reading.',
@@ -17,7 +24,9 @@ export const THREAD_RULES = [
  * One AI conversation. The chart data lives in `system` once and is never rebuilt or appended per question
  * (providers are stateless, so it rides along as a cacheable prefix); follow-ups send only the short turns so far.
  */
-export function useAiThread(config: AiConfig, sample: (title: string) => string, replyLang: 'ta' | 'en') {
+export function useAiThread(config: AiConfig, sample: (title: string) => string, replyLang: 'ta' | 'en', onChange?: (snapshot: ThreadSnapshot) => void) {
+  const listener = useRef(onChange);
+  listener.current = onChange;
   const [turns, setTurns] = useState<ThreadMsg[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -34,8 +43,13 @@ export function useAiThread(config: AiConfig, sample: (title: string) => string,
 
   useEffect(() => () => abort.current?.abort(), []);
 
-  const run = useCallback(async (history: ThreadMsg[]) => {
+  const publish = useCallback((history: ThreadMsg[]) => {
     setTurns(history);
+    listener.current?.({ turns: history, context: system.current, title: title.current, allowTiming: allowTiming.current });
+  }, []);
+
+  const run = useCallback(async (history: ThreadMsg[]) => {
+    publish(history);
     setError('');
     setBusy(true);
     abort.current?.abort();
@@ -67,14 +81,14 @@ export function useAiThread(config: AiConfig, sample: (title: string) => string,
         }
       }
       if (!ctl.signal.aborted && abort.current === ctl) {
-        setTurns([...history, { role: 'assistant', content: answer }]);
+        publish([...history, { role: 'assistant', content: answer }]);
       }
     } catch (e) {
       if (!ctl.signal.aborted && abort.current === ctl && (e as Error).name !== 'AbortError') setError((e as Error).message);
     } finally {
       if (abort.current === ctl) setBusy(false);
     }
-  }, []);
+  }, [publish]);
 
   const setContext = useCallback((context: string) => {
     system.current = THREAD_RULES + '\n\nCHART DATA\n' + context;
@@ -119,5 +133,16 @@ export function useAiThread(config: AiConfig, sample: (title: string) => string,
     setBusy(false);
   }, []);
 
-  return { turns, busy, error, start, ask, reset, stop, retry };
+  const resume = useCallback((snapshot: ThreadSnapshot) => {
+    abort.current?.abort();
+    abort.current = null;
+    system.current = snapshot.context;
+    title.current = snapshot.title;
+    allowTiming.current = snapshot.allowTiming;
+    setTurns(snapshot.turns);
+    setBusy(false);
+    setError('');
+  }, []);
+
+  return { turns, busy, error, start, ask, reset, stop, retry, resume };
 }

@@ -6,11 +6,13 @@ import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useRouter } from 'expo-router';
-import { ArrowUp, Bookmark, Bot, ChevronLeft, Plus, RotateCcw, Settings2, Square } from 'lucide-react-native';
+import { ArrowUp, Bookmark, Bot, ChevronLeft, History, Plus, RotateCcw, Settings2, Square, Trash2 } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
 import { isAiEnabled, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/services/aiConfig';
-import { useAiThread } from '../src/components/ai/useAiThread';
+import { deleteConversation, readConversations, saveConversation, type Conversation } from '../src/services/aiHistory';
+import { useAiThread, type ThreadSnapshot } from '../src/components/ai/useAiThread';
 import { AnswerCard } from '../src/components/ai/AnswerCard';
+import { ConfirmSheet } from '../src/components/ConfirmSheet';
 import { Thinking } from '../src/components/ai/Thinking';
 import { AiFocus, buildTopicReadingPackets, classifyReadingTopics, inferReadingTopics } from '../src/vedic/exportText';
 import { FullChartResult } from '../src/vedic/chart';
@@ -77,7 +79,56 @@ function AiChatForProfile({ profileId }: { profileId: string }) {
 
   const [topic, setTopic] = useState<(typeof TOPICS)[number] | null>(null);
   const [draft, setDraft] = useState('');
-  const thread = useAiThread(config, (ttl) => sampleReply(ttl, replyLang), replyLang);
+  const [pendingDelete, setPendingDelete] = useState<Conversation | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const [history, setHistory] = useState<Conversation[]>([]);
+  const [historyStatus, setHistoryStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [sessionSample, setSessionSample] = useState<boolean | null>(null);
+  const session = useRef<{ id: string; sample: boolean } | null>(null);
+  const sessionLocked = sessionSample !== null && (!enabled || sessionSample !== testing);
+
+  function persist(snapshot: ThreadSnapshot) {
+    if (!session.current) session.current = { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, sample: testing };
+    const record = { ...snapshot, ...session.current, updated: Date.now() };
+    setSessionSample(record.sample);
+    void saveConversation(profileId, record).catch(() => {
+      Alert.alert(t('உரையாடலைச் சேமிக்க முடியவில்லை', 'Could not save the conversation'));
+    });
+  }
+
+  const thread = useAiThread(config, (ttl) => sampleReply(ttl, replyLang), replyLang, persist);
+
+  async function openHistory() {
+    setShowSaved(false);
+    setShowHistory(true);
+    setHistoryStatus('loading');
+    try {
+      setHistory(await readConversations(profileId));
+      setHistoryStatus('idle');
+    } catch {
+      setHistoryStatus('error');
+    }
+  }
+
+  function resumeConversation(record: Conversation) {
+    session.current = { id: record.id, sample: record.sample };
+    setSessionSample(record.sample);
+    setTopic(null);
+    setDraft('');
+    thread.resume(record);
+    setShowHistory(false);
+  }
+
+  async function removeConversation(record: Conversation) {
+    setPendingDelete(null);
+    if (session.current?.id === record.id) reset();
+    try {
+      await deleteConversation(profileId, record.id);
+      setHistory(old => old.filter(item => item.id !== record.id));
+    } catch {
+      setHistoryStatus('error');
+    }
+  }
   const { turns, busy, error } = thread;
   const savedKey = `vinnoli_ai_saved_${profileId}`;
   const [saved, setSaved] = useState<{ text: string; label?: string }[] | null>(null);
@@ -113,10 +164,10 @@ function AiChatForProfile({ profileId }: { profileId: string }) {
 
 
   useEffect(() => {
-    if (!turns.length || showSaved) return;
+    if (!turns.length || showSaved || showHistory) return;
     const handle = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
     return () => clearTimeout(handle);
-  }, [turns, busy, showSaved]);
+  }, [turns, busy, showSaved, showHistory]);
 
   const startTopic = (tp: (typeof TOPICS)[number]) => {
     if (busy) return;
@@ -131,7 +182,7 @@ function AiChatForProfile({ profileId }: { profileId: string }) {
 
   const send = (text: string) => {
     const q = text.trim();
-    if (!q || busy) return;
+    if (!q || busy || sessionLocked) return;
     setDraft('');
     if (turns.length === 0) {
       setTopic(null);
@@ -144,7 +195,11 @@ function AiChatForProfile({ profileId }: { profileId: string }) {
 
   const reset = () => {
     thread.reset();
+    session.current = null;
+    setSessionSample(null);
     setTopic(null);
+    setDraft('');
+    setShowHistory(false);
   };
 
   const phrases = [
@@ -176,13 +231,17 @@ function AiChatForProfile({ profileId }: { profileId: string }) {
             </Text>
           </View>
         </View>
-        {saved && (
+        <Pressable disabled={busy} onPress={() => showHistory ? setShowHistory(false) : void openHistory()} accessibilityRole="button"
+          accessibilityLabel={t('உரையாடல் வரலாறு', 'Conversation history')} accessibilityState={{ selected: showHistory }} style={styles.barBtn}>
+          <History size={21} color={showHistory ? theme.accentBlue : theme.textMuted} />
+        </Pressable>
+        {!showHistory && saved && (
           <Pressable onPress={() => setShowSaved(value => !value)} accessibilityRole="button" accessibilityState={{ selected: showSaved }}
             accessibilityLabel={showSaved ? t('உரையாடலுக்குத் திரும்பு', 'Return to chat') : t('சேமித்த பதில்கள்', 'Saved answers')} style={styles.barBtn}>
             <Bookmark size={20} color={showSaved ? theme.accentBlue : theme.textMuted} fill={showSaved ? theme.accentBlue : 'none'} />
           </Pressable>
         )}
-        {!showSaved && turns.length > 0 ? (
+        {!showSaved && !showHistory && turns.length > 0 ? (
           <Pressable onPress={reset} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('புதிய பலன்', 'New reading')} style={styles.barBtn}>
             <Plus size={22} color={theme.textPrimary} />
           </Pressable>
@@ -193,7 +252,30 @@ function AiChatForProfile({ profileId }: { profileId: string }) {
       </View>
 
       <ScrollView ref={scroll} contentContainerStyle={[pageStyles.column, styles.body]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        {showSaved ? (
+        {showHistory ? (
+          <View style={{ gap: 12 }}>
+            <Text accessibilityRole="header" style={{ color: theme.textPrimary, fontSize: 21, fontWeight: '800' }}>{t('உரையாடல் வரலாறு', 'Conversation history')}</Text>
+            <Text style={{ color: theme.textMuted }}>{chart.input.name}</Text>
+            {historyStatus !== 'idle' ? (
+              <Text accessibilityLiveRegion="polite" style={{ color: theme.textMuted }}>{historyStatus === 'loading'
+                ? t('ஏற்றுகிறது…', 'Loading…')
+                : t('வரலாற்றைத் திறக்க முடியவில்லை. மீண்டும் முயலவும்.', 'Could not load history. Close and reopen to retry.')}</Text>
+            ) : history.length === 0 ? (
+              <Text style={{ color: theme.textMuted }}>{t('இன்னும் உரையாடல்கள் இல்லை', 'No conversations yet')}</Text>
+            ) : history.map(record => (
+              <View key={record.id} style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 18, backgroundColor: theme.bgSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border }}>
+                <Pressable accessibilityRole="button" onPress={() => resumeConversation(record)} style={{ flex: 1, minHeight: 56, padding: 14, gap: 4 }}>
+                  <Text style={{ color: theme.textPrimary, fontSize: 16, fontWeight: '700' }} numberOfLines={2}>{record.title}</Text>
+                  <Text style={{ color: theme.textMuted }}>{new Date(record.updated).toLocaleDateString(lang === 'ta' ? 'ta-IN' : 'en-IN')} · {record.turns.length} {t('செய்திகள்', 'messages')}{record.sample ? t(' · மாதிரி', ' · Test') : ''}</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('உரையாடலை நீக்கு', 'Delete conversation')} onPress={() => setPendingDelete(record)}
+                  style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+                  <Trash2 size={18} color={theme.rose} />
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        ) : showSaved ? (
           <View style={{ gap: 12 }}>
             <Text accessibilityRole="header" style={{ color: theme.textPrimary, fontWeight: '800', fontSize: 20 }}>{t('சேமித்த பதில்கள்', 'Saved answers')}</Text>
             {saved?.length === 0 && <Text style={{ color: theme.textMuted }}>{t('இன்னும் பதில்கள் சேமிக்கப்படவில்லை', 'No saved answers yet')}</Text>}
@@ -201,7 +283,7 @@ function AiChatForProfile({ profileId }: { profileId: string }) {
               <AnswerCard key={item.text} text={item.text} label={item.label} bookmarked onBookmark={() => bookmark(item.text)} />
             ))}
           </View>
-        ) : !loaded ? null : !enabled ? (
+        ) : !loaded ? null : !enabled && !turns.length ? (
           <View style={[styles.empty, { borderColor: theme.border }]}>
             <View style={[styles.emptyBadge, { backgroundColor: theme.accentBlueSoft }]}>
               <Bot size={26} color={theme.accentBlue} strokeWidth={1.9} />
@@ -272,14 +354,14 @@ function AiChatForProfile({ profileId }: { profileId: string }) {
                 )
               ) : (
                 <Reveal key={i} distance={10}>
-                  <AnswerCard text={m.content} label={topic && i === 1 ? `${topic.emoji} ${title(topic)}` : undefined} sample={testing}
+                  <AnswerCard text={m.content} label={topic && i === 1 ? `${topic.emoji} ${title(topic)}` : undefined} sample={sessionSample ?? testing}
                     bookmarked={saved?.some(item => item.text === m.content)}
-                    onBookmark={saved && !testing ? () => bookmark(m.content, topic ? title(topic) : undefined) : undefined} />
+                    onBookmark={saved && !(sessionSample ?? testing) ? () => bookmark(m.content, topic ? title(topic) : undefined) : undefined} />
                 </Reveal>
               )
             )}
             {busy ? <Thinking phrases={phrases} /> : null}
-            {error ? (
+            {!sessionLocked && !busy && (error || turns.at(-1)?.role === 'user') ? (
               <View style={[styles.errBox, { borderColor: theme.rose }]}>
                 <Text style={[styles.err, { color: theme.rose }]}>{error}</Text>
                 <Pressable onPress={thread.retry} accessibilityRole="button" style={styles.retry}>
@@ -288,7 +370,8 @@ function AiChatForProfile({ profileId }: { profileId: string }) {
                 </Pressable>
               </View>
             ) : null}
-            {!busy && turns.length > 0 && turns[turns.length - 1].role === 'assistant' ? (
+            {sessionLocked && <Text style={{ color: theme.textMuted }}>{t('தொடர, இந்த உரையாடலுக்கான AI முறையை இயக்கவும்.', 'Enable the AI mode used for this conversation to continue.')}</Text>}
+            {!sessionLocked && !busy && turns.length > 0 && turns[turns.length - 1].role === 'assistant' ? (
               <View style={styles.followRow}>
                 {FOLLOW_UPS.map(([ta, en]) => (
                   <Pressable key={en} onPress={() => send(lang === 'ta' ? ta : en)} accessibilityRole="button" style={[styles.follow, { borderColor: theme.border }]}>
@@ -301,7 +384,10 @@ function AiChatForProfile({ profileId }: { profileId: string }) {
         )}
       </ScrollView>
 
-      {enabled && !showSaved ? (
+      <ConfirmSheet visible={!!pendingDelete} icon={Trash2} title={t('உரையாடலை நீக்கவா?', 'Delete conversation?')}
+        message={pendingDelete?.title ?? ''} confirmLabel={t('நீக்கு', 'Delete')} cancelLabel={t('வேண்டாம்', 'Cancel')}
+        onCancel={() => setPendingDelete(null)} onConfirm={() => { if (pendingDelete) void removeConversation(pendingDelete); }} />
+      {enabled && !showSaved && !showHistory && !sessionLocked ? (
         <View style={[pageStyles.column, styles.composer, { borderTopColor: theme.border, backgroundColor: theme.bgCanvas, paddingBottom: Math.max(insets.bottom, 10) }]}>
           <TextInput
             value={draft}
