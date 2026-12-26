@@ -1,9 +1,11 @@
+import { SearchMoonPhase } from 'astronomy-engine';
 import { nakshatraAtLongitude } from './zodiacSegments';
 import { KARANA_NAMES, NAKSHATRAS, TITHI_NAMES, VARA_NAMES, YOGA_NAMES } from './constants';
 import {
   addDaysStr,
   getAyanamsa,
   getJulianDay,
+  getSiderealPlanetPosition,
   getSunriseSunset,
   getTropicalPlanetLongitude,
   normalizeDeg,
@@ -85,10 +87,37 @@ export interface MuhurthamDay {
   tamilMonthIdx: number;
   score: number;
   rating: MuhurthamRating;
+  excluded?: 'adhika-masa';
   goodTa: string[];
   goodEn: string[];
   cautionTa: string[];
   cautionEn: string[];
+}
+
+const lunarMonths: { start: number; end: number; adhika: boolean }[] = [];
+
+/** An amanta lunar month is intercalary when the Sun changes no sidereal signs between its new moons. */
+function lunarMonthAt(instant: Date) {
+  const ms = instant.getTime();
+  const cached = lunarMonths.find(month => month.start <= ms && ms < month.end);
+  if (cached) return cached;
+  const start = SearchMoonPhase(0, instant, -32)?.date;
+  const end = SearchMoonPhase(0, instant, 32)?.date;
+  if (!start || !end) throw new Error('Could not determine the lunar month');
+  const solarSign = (date: Date) => Math.floor(getSiderealPlanetPosition('Su', date, 'lahiri').longitude / 30);
+  const month = { start: start.getTime(), end: end.getTime(), adhika: solarSign(start) === solarSign(end) };
+  lunarMonths.push(month);
+  if (lunarMonths.length > 24) lunarMonths.shift();
+  return month;
+}
+
+function overlapsAdhikaMonth(sunrise: Date, nextSunrise: () => Date) {
+  const month = lunarMonthAt(sunrise);
+  if (month.adhika) return true;
+  // A day that crosses into Adhika Masa needs a separate time-window check.
+  if (month.end - sunrise.getTime() > 48 * 3600_000) return false;
+  const lastInstant = nextSunrise().getTime() - 1;
+  return month.end <= lastInstant && lunarMonthAt(new Date(lastInstant)).adhika;
 }
 
 export function findMuhurthamDays(
@@ -106,7 +135,7 @@ export function findMuhurthamDays(
 
   for (let i = 0; i < days; i++) {
     const dateStr = addDaysStr(startDate, i);
-    const { sunrise } = getSunriseSunset(dateStr, lat, lng, timezone);
+    const { sunrise, sunset } = getSunriseSunset(dateStr, lat, lng, timezone);
     const ayan = getAyanamsa(getJulianDay(sunrise), 'lahiri');
     const sunTrop = getTropicalPlanetLongitude('Su', sunrise);
     const moonTrop = getTropicalPlanetLongitude('Mo', sunrise);
@@ -123,7 +152,9 @@ export function findMuhurthamDays(
     const yoga = Math.floor(normalizeDeg(sunLon + moonLon) / (360 / 27)) % 27;
     const karanaRaw = Math.floor(diff / 6);
     const isVishti = karanaRaw >= 1 && karanaRaw <= 56 && (karanaRaw - 1) % 7 === 6;
-    const monthIdx = Math.floor(sunLon / 30) % 12;
+    const monthIdx = Math.floor(getSiderealPlanetPosition('Su', sunset, 'lahiri').longitude / 30);
+    const excluded = activity === 'marriage' && overlapsAdhikaMonth(sunrise,
+      () => getSunriseSunset(addDaysStr(dateStr, 1), lat, lng, timezone).sunrise) ? 'adhika-masa' : undefined;
     const moonSign = Math.floor(moonLon / 30) % 12;
 
     let score = 36;
@@ -202,7 +233,10 @@ export function findMuhurthamDays(
       }
     }
 
-    score = Math.max(0, Math.min(100, score));
+    if (excluded) {
+      bad('அதிக மாதம். இந்தத் திருமண விதிப்படி இந்த நாள் விலக்கப்படுகிறது.', 'Adhika Masa overlaps this day. It is excluded under this wedding rule.');
+    }
+    score = excluded ? 0 : Math.max(0, Math.min(100, score));
     const rating: MuhurthamRating = score >= 82 ? 'excellent' : score >= 64 ? 'good' : score >= 46 ? 'fair' : 'avoid';
 
     out.push({
@@ -221,6 +255,7 @@ export function findMuhurthamDays(
       tamilMonthIdx: monthIdx,
       score,
       rating,
+      ...(excluded ? { excluded } : {}),
       goodTa,
       goodEn,
       cautionTa,

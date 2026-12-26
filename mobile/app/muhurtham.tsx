@@ -102,7 +102,7 @@ function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
   const days = current?.days ?? EMPTY_DAYS;
   const favourable = useMemo(() => days.filter(day => day.rating === 'excellent' || day.rating === 'good'), [days]);
   const shown = showAll ? days : favourable;
-  const best = useMemo(() => days.reduce<MuhurthamDay | undefined>((top, day) => !top || day.score > top.score ? day : top, undefined), [days]);
+  const best = useMemo(() => favourable.reduce<MuhurthamDay | undefined>((top, day) => !top || day.score > top.score ? day : top, undefined), [favourable]);
 
   const toneFor = (k: ToneKey): [string, string] =>
     k === 'bride' ? theme.brideTone : k === 'groom' ? theme.groomTone : k === 'venture' ? theme.tiles.violet : theme.tiles.orange;
@@ -383,8 +383,8 @@ function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
             <Text style={{ fontSize: 15 }}>ℹ️</Text>
             <Text style={[styles.noteText, { color: theme.textPrimary }]}>
               {t(
-                'திதி, நட்சத்திரம் சூரிய உதய நேரத்தை அடிப்படையாகக் கொண்டவை. முக்கிய காரியங்களுக்கு குடும்ப ஜோதிடரை அணுகி ராகு காலம், லக்ன சுத்தி ஆகியவற்றையும் சரிபார்க்கவும்.',
-                'Tithi and nakshatra are taken at sunrise. For important events, confirm Rahu Kalam and lagna shuddhi with your family astrologer.'
+                'இது சூரிய உதயத்தை அடிப்படையாகக் கொண்ட நாள் தேர்வு. அதிக மாதத்துடன் ஒட்டும் நாட்கள் திருமணத் தேர்வில் விலக்கப்படும். முகூர்த்த நேரத்தைத் தனியாகச் சரிபார்க்கவும்.',
+                'These are sunrise-based date suggestions. The wedding screen excludes days overlapping Adhika Masa. Confirm a specific time separately.'
               )}
             </Text>
           </View></View>}

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { calendarMarriageMuhurtham } from '../mobile/src/components/calendar/marriageMuhurtham';
+import { findMuhurthamDays } from '../mobile/src/vedic/muhurtham';
 import { calendarAgenda } from '../mobile/src/components/calendar/calendarAgenda';
 import { tamilNaduHolidays } from '../mobile/src/components/calendar/tamilNaduHolidays';
 import { afterSheetPaint } from '../mobile/src/components/calendar/afterSheetPaint';
@@ -29,6 +31,20 @@ close();
 paint();
 paint();
 assert.deepEqual(completed, ['new date']);
+
+// Drik Panchang's published Chennai wedding calendar (2026, geoname 1264527).
+// May 16 and June 15 partially overlap Adhika Masa, so a day-only screen excludes them.
+const chennai = [13.0827, 80.2707, 'Asia/Kolkata'] as const;
+for (const date of ['2026-05-16', '2026-05-18', '2026-05-25', '2026-05-29', '2026-06-15']) {
+  const [day] = findMuhurthamDays('marriage', date, 1, ...chennai);
+  assert.equal(day.excluded, 'adhika-masa', date);
+  assert.equal(day.rating, 'avoid', date);
+  assert.equal(calendarMarriageMuhurtham(date, ...chennai).favourable, false, date);
+}
+for (const date of ['2026-05-15', '2026-06-16']) {
+  assert.equal(findMuhurthamDays('marriage', date, 1, ...chennai)[0].excluded, undefined, date);
+}
+assert.equal(findMuhurthamDays('travel', '2026-05-18', 1, ...chennai)[0].excluded, undefined);
 
 const sameInstant = new Date('2026-12-31T20:45:00Z');
 assert.equal(localDateOf(sameInstant, 'Asia/Kolkata'), '2027-01-01');
