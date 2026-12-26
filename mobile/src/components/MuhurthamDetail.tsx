@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AlertTriangle, Ban, CalendarDays, CheckCircle2, Clock, Sparkles, X } from 'lucide-react-native';
 import { Text } from './AppText';
-import { useVinnoli } from '../context/AppContext';
+import { useVinnoli, useVinnoliAppearance } from '../context/AppContext';
 import { SheetGrabber } from './ui';
 import { computePanchangam } from '../vedic/panchangam';
 import { MUHURTHAM_RULES, MuhurthamActivity, MuhurthamDay } from '../vedic/muhurtham';
@@ -25,7 +25,7 @@ export interface RatingMeta {
 type IconType = React.ComponentType<{ size?: number; color?: string }>;
 
 function Section({ icon: Icon, color, title, children }: { icon: IconType; color: string; title: string; children: React.ReactNode }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   return (
     <View style={[styles.card, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
       <View style={styles.cardHead}>
@@ -38,7 +38,7 @@ function Section({ icon: Icon, color, title, children }: { icon: IconType; color
 }
 
 function Row({ label, value, dot }: { label: string; value: string; dot?: string }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   return (
     <View style={styles.row}>
       <View style={styles.rowLeft}>

@@ -5,7 +5,7 @@ import { BookHeart, Plus, X } from 'lucide-react-native';
 import { Text, TextInput } from '../AppText';
 import { Card, PressScale, Reveal } from '../ui';
 import { DatePickerField } from '../DateTimePickerField';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoli, useVinnoliAppearance } from '../../context/AppContext';
 import { GRAHAS } from '../../vedic/constants';
 import { periodAt } from '../../vedic/lifeJournal';
 import { categoryOf, EVENT_CATEGORIES, EventCategory, EventMood, LifeEvent, MOODS, useLifeEvents } from '../../services/lifeEvents';
@@ -245,7 +245,7 @@ function EventSheet({
   onSave: (e: Omit<LifeEvent, 'id'> & { id?: string }) => void;
   onDelete: (id: string) => void;
 }) {
-  const { theme, t, lang } = useVinnoli();
+  const { theme, t, lang } = useVinnoliAppearance();
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(todayIso());

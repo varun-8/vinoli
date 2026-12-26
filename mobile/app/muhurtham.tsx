@@ -1,11 +1,12 @@
 import { pageStyles } from '../src/components/pageStyles';
-import React, { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { FlatList, Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowUpRight, Briefcase, CalendarRange, Check, ChevronLeft, ChevronRight, Heart, Home, Plane, Sparkles } from 'lucide-react-native';
 import { FeatureSkyArt } from '../src/components/jathagam/FeatureSkyArt';
+import { addDaysStr } from '../src/vedic/ephemeris';
 import { useToday } from '../src/components/calendar/useToday';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useVinnoli } from '../src/context/AppContext';
@@ -48,6 +49,8 @@ export default function MuhurthamScreen() {
   return <MuhurthamFinder key={dateFromCalendar ?? 'personal'} dateFromCalendar={dateFromCalendar} />;
 }
 
+const EMPTY_DAYS: MuhurthamDay[] = [];
+
 function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
   const { lang, theme, t, chart, location } = useVinnoli();
   const insets = useSafeAreaInsets();
@@ -66,24 +69,40 @@ function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
   const natalMoon = dateFromCalendar ? null : chart.moonSign.index;
   const natalStar = dateFromCalendar ? null : chart.nakshatra.index;
 
-  const days = useMemo(
-    () =>
-      findMuhurthamDays(
-        activity,
-        startDate,
-        Number(windowDays),
-        location.lat,
-        location.lng,
-        location.timezone,
-        natalMoon,
-        natalStar
-      ),
-    [activity, windowDays, startDate, location.lat, location.lng, location.timezone, natalMoon, natalStar]
-  );
+  const request = useMemo(() => ({
+    activity, startDate, count: Number(windowDays), lat: location.lat, lng: location.lng,
+    timezone: location.timezone, natalMoon, natalStar,
+  }), [activity, startDate, windowDays, location.lat, location.lng, location.timezone, natalMoon, natalStar]);
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ request: typeof request; attempt: number; days: MuhurthamDay[] | null } | null>(null);
+  useEffect(() => {
+    const collected: MuhurthamDay[] = [];
+    let dateIndex = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const calculate = () => {
+      try {
+        const deadline = Date.now() + 8;
+        do {
+          collected.push(...findMuhurthamDays(request.activity, addDaysStr(request.startDate, dateIndex), 1,
+            request.lat, request.lng, request.timezone, request.natalMoon, request.natalStar));
+          dateIndex++;
+        } while (dateIndex < request.count && Date.now() < deadline);
 
-  const favourable = days.filter((d) => d.rating === 'excellent' || d.rating === 'good');
+        if (dateIndex < request.count) timer = setTimeout(calculate, 1);
+        else setResult({ request, attempt, days: collected });
+      } catch {
+        setResult({ request, attempt, days: null });
+      }
+    };
+    timer = setTimeout(calculate, 24);
+    return () => clearTimeout(timer);
+  }, [attempt, request]);
+
+  const current = result?.request === request && result.attempt === attempt ? result : null;
+  const days = current?.days ?? EMPTY_DAYS;
+  const favourable = useMemo(() => days.filter(day => day.rating === 'excellent' || day.rating === 'good'), [days]);
   const shown = showAll ? days : favourable;
-  const best = [...days].sort((a, b) => b.score - a.score)[0];
+  const best = useMemo(() => days.reduce<MuhurthamDay | undefined>((top, day) => !top || day.score > top.score ? day : top, undefined), [days]);
 
   const toneFor = (k: ToneKey): [string, string] =>
     k === 'bride' ? theme.brideTone : k === 'groom' ? theme.groomTone : k === 'venture' ? theme.tiles.violet : theme.tiles.orange;
@@ -110,7 +129,11 @@ function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas }]}>
-      <ScrollView contentContainerStyle={[pageStyles.column, { paddingBottom: Math.max(insets.bottom, 16) + 32 }]} showsVerticalScrollIndicator={false}>
+      <FlatList data={shown} keyExtractor={day => day.dateStr} initialNumToRender={6}
+        maxToRenderPerBatch={6} windowSize={5}
+        contentContainerStyle={[pageStyles.column, { paddingBottom: Math.max(insets.bottom, 16) + 32 }]}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={<>
         <LinearGradient colors={theme.gradientHero} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={[styles.hero, { paddingTop: insets.top + 8 }]}>
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             <Image accessible={false} source={require('../assets/images/muhurtham-lamp.webp')} style={StyleSheet.absoluteFill} />
@@ -277,7 +300,12 @@ function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
             />
           </View>
 
-          {shown.length === 0 ? (
+          {!current ? (
+            <StateView kind="loading" title={t('சுப நாட்கள் கணக்கிடப்படுகின்றன…', 'Calculating auspicious days…')} />
+          ) : current.days === null ? (
+            <StateView kind="error" title={t('கணக்கிட முடியவில்லை', 'Could not calculate days')}
+              actionLabel={t('மீண்டும் முயல்', 'Retry')} onAction={() => setAttempt(value => value + 1)} />
+          ) : shown.length === 0 ? (
             <StateView
               kind="empty"
               title={t('சுப நாள் இல்லை', 'No favourable days')}
@@ -287,13 +315,15 @@ function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
             />
           ) : null}
 
-          {shown.map((d, i) => {
+        </View>
+        </>}
+        renderItem={({ item: d }) => {
             const rm = ratingMeta(d.rating);
             const mo = Number(d.dateStr.slice(5, 7)) - 1;
             const goods = lang === 'ta' ? d.goodTa : d.goodEn;
             const cautions = lang === 'ta' ? d.cautionTa : d.cautionEn;
             return (
-              <Reveal key={`${activity}-${d.dateStr}`} delay={Math.min(i, 6) * 50} distance={10} duration={300}>
+              <View style={styles.resultRow}>
                 <PressScale
                   onPress={() => setOpenDay(d)}
                   scaleTo={0.985}
@@ -345,11 +375,11 @@ function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
                     </View>
                   </Card>
                 </PressScale>
-              </Reveal>
+              </View>
             );
-          })}
+          }}
 
-          <View style={[styles.note, { backgroundColor: theme.accentBlueSoft }]}>
+          ListFooterComponent={<View style={styles.resultRow}><View style={[styles.note, { backgroundColor: theme.accentBlueSoft }]}>
             <Text style={{ fontSize: 15 }}>ℹ️</Text>
             <Text style={[styles.noteText, { color: theme.textPrimary }]}>
               {t(
@@ -357,9 +387,8 @@ function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
                 'Tithi and nakshatra are taken at sunrise. For important events, confirm Rahu Kalam and lagna shuddhi with your family astrologer.'
               )}
             </Text>
-          </View>
-        </View>
-      </ScrollView>
+          </View></View>}
+      />
 
       <MuhurthamDetail
         day={openDay}
@@ -374,6 +403,7 @@ function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  resultRow: { paddingHorizontal: 16, paddingBottom: 12 },
   hero: { overflow: 'hidden', paddingHorizontal: 16, paddingBottom: 20, gap: 12, borderBottomLeftRadius: 30, borderBottomRightRadius: 30 },
   heroNav: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },

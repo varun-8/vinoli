@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoliAppearance } from '../../context/AppContext';
 
 const ORBIT = 15;
 
 /** One shimmering placeholder line: a soft highlight sweeps across it. */
 function Shimmer({ width, delay }: { width: `${number}%`; delay: number }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   const x = useRef(new Animated.Value(0)).current;
   const [w, setW] = useState(240);
   useEffect(() => {
@@ -31,7 +31,7 @@ function Shimmer({ width, delay }: { width: `${number}%`; delay: number }) {
 
 /** "Reading your chart" loader: three lights orbit a pulsing star while the status line cycles, over shimmering text lines. */
 export function Thinking({ phrases }: { phrases: string[] }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   const spin = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0)).current;
   const swap = useRef(new Animated.Value(1)).current;

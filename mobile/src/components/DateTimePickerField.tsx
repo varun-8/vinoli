@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './AppText';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Calendar, Clock } from 'lucide-react-native';
-import { useVinnoli } from '../context/AppContext';
+import { useVinnoliAppearance } from '../context/AppContext';
 
 interface DatePickerProps {
   label: string;
@@ -13,7 +13,7 @@ interface DatePickerProps {
 }
 
 export function DatePickerField({ label, value, onChange, large }: DatePickerProps) {
-  const { theme, lang } = useVinnoli();
+  const { theme, lang } = useVinnoliAppearance();
   const [show, setShow] = useState(false);
 
   const parsedDate = (() => {
@@ -89,7 +89,7 @@ interface TimePickerProps {
 }
 
 export function TimePickerField({ label, value, onChange, large }: TimePickerProps) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   const [show, setShow] = useState(false);
 
   const parsedTime = (() => {

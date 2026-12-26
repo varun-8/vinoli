@@ -191,7 +191,7 @@ interface AppContextValue {
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
-const AppearanceContext = createContext<(Pick<AppContextValue, 'theme' | 'dark' | 't'> & { reduceMotion: boolean }) | null>(null);
+const AppearanceContext = createContext<(Pick<AppContextValue, 'theme' | 'dark' | 'lang' | 't'> & { reduceMotion: boolean }) | null>(null);
 
 export function useVinnoliAppearance() {
   const ctx = useContext(AppearanceContext);
@@ -467,7 +467,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [ready, onboarded, viewMode, lang, dark, ayanamsa, theme, t, activeInput, getChart, savedProfiles, lastOpenedChartId, markChartOpened, location, locationConfirmed, locationPickerOpen, initError, hydrate]
   );
 
-  const appearance = useMemo(() => ({ theme, dark, t, reduceMotion }), [theme, dark, t, reduceMotion]);
+  const appearance = useMemo(() => ({ theme, dark, lang, t, reduceMotion }), [theme, dark, lang, t, reduceMotion]);
   return (
     <AppearanceContext.Provider value={appearance}>
       <AppContext.Provider value={value}>{children}</AppContext.Provider>

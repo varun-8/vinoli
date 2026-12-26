@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 import { Moon, Sun } from 'lucide-react-native';
 import { Text } from '../AppText';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoliAppearance } from '../../context/AppContext';
 import type { PanchangamResult } from '../../vedic/panchangam';
 import { NowStatus, nowHoursIn as nowHours, nowStatus, toHours } from '../../vedic/nowStatus';
 
@@ -28,7 +28,7 @@ export type DialStatus = NowStatus;
 
 /** A 24-hour ring: day/night, inauspicious bands outside, good windows inside, and a live "now" marker. */
 export function DayDial({ p, prev, live, centerTop, centerBottom, onStatus }: { p: PanchangamResult; prev?: PanchangamResult; live: boolean; centerTop: string; centerBottom: string; onStatus?: (s: DialStatus | null) => void }) {
-  const { theme, t } = useVinnoli();
+  const { theme, t } = useVinnoliAppearance();
   const [now, setNow] = useState(() => nowHours(p.timezone));
   useEffect(() => {
     if (!live) return;

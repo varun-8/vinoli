@@ -3,7 +3,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '../AppText';
 import { Card } from '../ui';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoli, useVinnoliAppearance } from '../../context/AppContext';
 import type { GrahaPlacement } from '../../vedic/strengths';
 
 type Tone = 'green' | 'blue' | 'gold' | 'rose';
@@ -22,7 +22,7 @@ const MAXH = 112;
 
 /** One isometric column: lit top, shaded side, gradient front. Grows up on mount. */
 function Column({ p, ratio, delay }: { p: GrahaPlacement; ratio: number; delay: number }) {
-  const { theme, t, lang } = useVinnoli();
+  const { theme, t, lang } = useVinnoliAppearance();
   const grow = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(grow, { toValue: 1, duration: 700, delay, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
@@ -55,7 +55,7 @@ function Column({ p, ratio, delay }: { p: GrahaPlacement; ratio: number; delay: 
 }
 
 function Point({ emoji, title, text, tone }: { emoji: string; title: string; text: string; tone?: Tone }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   return (
     <View style={[styles.point, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]}>
       <Text style={styles.pointEmoji}>{emoji}</Text>

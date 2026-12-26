@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { CalendarCheck, ChevronDown, ChevronLeft, ChevronRight, MapPin } from 'lucide-react-native';
 import { Text } from '../AppText';
 import { SkyCardBackground, skyColors } from '../jathagam/SkyCardBackground';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoliAppearance } from '../../context/AppContext';
 
 interface Props {
   tamilMonthSpan: string;
@@ -25,7 +25,7 @@ interface Props {
 
 /** Month header card: location chip, Today button, month navigation and Tamil month / year labels. */
 export function CalendarHeader(p: Props) {
-  const { t } = useVinnoli();
+  const { t } = useVinnoliAppearance();
   return (
     <LinearGradient colors={skyColors('Mo')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.card}>
       <SkyCardBackground planet="Mo" />

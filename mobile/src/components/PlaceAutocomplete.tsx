@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from './AppText';
 import { MapPin, X } from 'lucide-react-native';
-import { useVinnoli } from '../context/AppContext';
+import { useVinnoliAppearance } from '../context/AppContext';
 import { fetchWithTimeout } from '../services/http';
 import { fmtCoord } from '../utils/coords';
 import { POPULAR_CITIES } from '../vedic/constants';
@@ -24,7 +24,7 @@ interface Props {
 }
 
 export function PlaceAutocomplete({ label, value, onSelect, placeholder, onFocusInput, large }: Props) {
-  const { theme, t } = useVinnoli();
+  const { theme, t } = useVinnoliAppearance();
   const [query, setQuery] = useState(value?.label || '');
   const [results, setResults] = useState<PlaceOption[]>([]);
   const [loading, setLoading] = useState(false);

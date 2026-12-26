@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ArrowUp, RotateCcw, Sparkles } from 'lucide-react-native';
 import { Text, TextInput } from '../AppText';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoliAppearance } from '../../context/AppContext';
 import { isAiEnabled, isAiReady, useAiConfig } from '../../services/aiConfig';
 import { MatchAiCard, DOUBTS } from '../MatchAiCard';
 import { AnswerCard } from './AnswerCard';
@@ -22,7 +22,7 @@ const sample = (title: string, lang: 'ta' | 'en') =>
     : `## ${title}\n**Verdict:** Good / Mixed (sample)\nThis is a built-in sample from testing mode; nothing was sent to any AI.\n- Understanding grows step by step\n- Money and family: steady progress`;
 
 function Panel({ build, title }: { build: (q: string) => string; title: string }) {
-  const { theme, t, lang } = useVinnoli();
+  const { theme, t, lang } = useVinnoliAppearance();
   const { config } = useAiConfig();
   const replyLang: 'ta' | 'en' = lang === 'ta' ? 'ta' : 'en';
   const thread = useAiThread(config, (ttl) => sample(ttl, replyLang), replyLang);

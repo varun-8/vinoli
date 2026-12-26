@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../AppText';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoliAppearance } from '../../context/AppContext';
 import type { MuhurthamDay, MuhurthamRating } from '../../vedic/muhurtham';
 
 const BAR_W = 12;
@@ -22,7 +22,7 @@ export function ScoreStrip({
   onSelect: (d: MuhurthamDay) => void;
   colorFor: (r: MuhurthamRating) => string;
 }) {
-  const { theme, lang } = useVinnoli();
+  const { theme, lang } = useVinnoliAppearance();
   const grow = useRef(new Animated.Value(0)).current;
   const first = days[0]?.dateStr ?? '';
 

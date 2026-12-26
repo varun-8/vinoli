@@ -3,12 +3,12 @@ import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Bookmark, Check, Copy, Share2, Sparkles } from 'lucide-react-native';
 import { Text } from '../AppText';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoliAppearance } from '../../context/AppContext';
 import { Markdown } from './Markdown';
 
 /** One AI reply, set on a themed card with a small header and a copy action. */
 export const AnswerCard = React.memo(function AnswerCard({ text, label, sample, bookmarked, onBookmark }: { text: string; label?: string; sample?: boolean; bookmarked?: boolean; onBookmark?: () => void }) {
-  const { theme, t } = useVinnoli();
+  const { theme, t } = useVinnoliAppearance();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);

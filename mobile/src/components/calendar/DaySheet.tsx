@@ -7,7 +7,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, HeartHandshake, MapP
 import { ReminderButton } from '../ReminderButton';
 import { localDateTimeToUtc } from '../../vedic/ephemeris';
 import { Text } from '../AppText';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoli, useVinnoliAppearance } from '../../context/AppContext';
 import type { GowriSlot, HoraiSlot } from '../../vedic/panchangam';
 import { dayShareText } from '../../vedic/shareToday';
 import { CalIcon, CalIconName, VRATAM_ICON } from './CalIcon';
@@ -30,7 +30,7 @@ interface Props {
 }
 
 function Group({ title, icon, children }: { title: string; icon: CalIconName; children: React.ReactNode }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   const [tone, badge] = icon === 'festival' || icon === 'sunrise' ? [theme.gold, theme.goldSoft] : icon === 'caution' ? [theme.rose, theme.roseSoft] : icon === 'time' ? [theme.green, theme.greenSoft] : [theme.accentBlue, theme.accentBlueSoft];
   return (
     <View style={[styles.group, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
@@ -44,7 +44,7 @@ function Group({ title, icon, children }: { title: string; icon: CalIconName; ch
 }
 
 function Fact({ label, value, detail, next }: { label: string; value: string; detail?: string; next?: string }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   return <View style={[styles.fact, { backgroundColor: theme.bgSubtle }]}>
     <Text style={[styles.muted, { color: theme.textMuted }]}>{label}</Text>
     <Text style={[styles.value, { color: theme.textPrimary }]}>{value}</Text>
@@ -54,7 +54,7 @@ function Fact({ label, value, detail, next }: { label: string; value: string; de
 }
 
 function Time({ label, range }: { label: string; range: { start: string; end: string } }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   return <View style={[styles.time, { borderTopColor: theme.border }]}>
     <Text style={[styles.timeLabel, { color: theme.textMuted }]}>{label}</Text>
     <Text style={[styles.timeValue, { color: theme.textPrimary }]}>{range.start} – {range.end}</Text>
@@ -65,7 +65,7 @@ function TimingTable({ title, entries, initialOpen = false }: {
   title: string; entries: { label: string; start: string; end: string; quality: 'good' | 'neutral' | 'avoid' }[]; initialOpen?: boolean;
 }) {
   const [open, setOpen] = useState(initialOpen);
-  const { theme, t } = useVinnoli();
+  const { theme, t } = useVinnoliAppearance();
   return <View style={[styles.timingTable, { borderColor: theme.border, backgroundColor: theme.bgSurface }]}>
     <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.timingToggle}>
       <View style={[styles.groupBadge, { backgroundColor: theme.accentBlueSoft }]}><CalIcon name="time" size={17} color={theme.accentBlue} /></View>
@@ -90,7 +90,7 @@ function TimingTable({ title, entries, initialOpen = false }: {
 function MarriageCard({ result, pending, onOpen }: {
   result: Props['marriage']; pending: boolean; onOpen: () => void;
 }) {
-  const { theme, t } = useVinnoli();
+  const { theme, t } = useVinnoliAppearance();
   const caution = result ? t(result.cautionTa[0] ?? '', result.cautionEn[0] ?? '') : '';
   const status = pending
     ? t('கணக்கிடப்படுகிறது…', 'Checking…')

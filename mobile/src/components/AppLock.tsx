@@ -3,7 +3,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { LockKeyhole } from 'lucide-react-native';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
-import { useVinnoli } from '../context/AppContext';
+import { useVinnoliAppearance } from '../context/AppContext';
 import { Text } from './AppText';
 
 const LOCK_KEY = 'vinnoli_device_lock';
@@ -15,7 +15,7 @@ export function useAppLocked() {
 }
 
 export function AppLock({ children }: { children: React.ReactNode }) {
-  const { theme, t } = useVinnoli();
+  const { theme, t } = useVinnoliAppearance();
   const [enabled, setEnabled] = useState<boolean | null>(native ? null : false);
   const [unlocked, setUnlocked] = useState(false);
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
@@ -122,7 +122,7 @@ function lockMessage(status: Status, t: (ta: string, en: string) => string) {
 }
 
 export function AppLockSetting() {
-  const { theme, t } = useVinnoli();
+  const { theme, t } = useVinnoliAppearance();
   const { enabled, busy, status, toggle } = useContext(LockSettingsContext);
   if (!native) return null;
   const label = t('பயோமெட்ரிக் பூட்டு', 'Biometric lock');

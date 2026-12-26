@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Check, X } from 'lucide-react-native';
 import { Text } from '../AppText';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoliAppearance } from '../../context/AppContext';
 import { GRAHAS, PlanetId } from '../../vedic/constants';
 import type { Pair } from './content';
 
@@ -16,7 +16,7 @@ export function Glyph({ id, size = 40 }: { id: PlanetId; size?: number }) {
 }
 
 export function Bullets({ items, kind, tamil, color, dark }: { items: Pair[]; kind: 'do' | 'dont' | 'dot'; tamil: boolean; color: string; dark?: boolean }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   return (
     <View style={{ gap: 10 }}>
       {items.map((it, i) => (
@@ -32,7 +32,7 @@ export function Bullets({ items, kind, tamil, color, dark }: { items: Pair[]; ki
 }
 
 export function Fact({ cap, value, dark }: { cap: string; value: string; dark?: boolean }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   return (
     <View style={[styles.fact, { backgroundColor: dark ? 'rgba(255,255,255,0.07)' : theme.bgSubtle }]}>
       <Text style={[styles.factCap, { color: dark ? 'rgba(244,241,255,0.62)' : theme.textMuted }]}>{cap}</Text>
@@ -44,7 +44,7 @@ export function Fact({ cap, value, dark }: { cap: string; value: string; dark?: 
 }
 
 export function CardHead({ icon, color, title, dark }: { icon: React.ReactNode; color: string; title: string; dark?: boolean }) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   return (
     <View style={styles.cardHead}>
       <View style={[styles.headIcon, { backgroundColor: color + '22' }]}>{icon}</View>

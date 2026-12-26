@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, RadialGradient, Stop } from 'react-native-svg';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoliAppearance } from '../../context/AppContext';
 
 const STARS = Array.from({ length: 40 }, (_, i) => {
   const h = (n: number) => {
@@ -13,7 +13,7 @@ const STARS = Array.from({ length: 40 }, (_, i) => {
 
 /** Soft sky behind the calendar: a tinted wash, a glowing moon, faint mandala rings and a scatter of stars. Theme-aware. */
 export function CalendarBackdrop() {
-  const { theme, dark } = useVinnoli();
+  const { theme, dark } = useVinnoliAppearance();
   const tint = theme.gradientHero[0];
   const ink = dark ? '#FFFFFF' : theme.accentBlue;
   return (

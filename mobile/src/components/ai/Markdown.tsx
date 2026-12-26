@@ -1,9 +1,9 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../AppText';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoliAppearance } from '../../context/AppContext';
 
-type Theme = ReturnType<typeof useVinnoli>['theme'];
+type Theme = ReturnType<typeof useVinnoliAppearance>['theme'];
 
 function Inline({ text, color, mute }: { text: string; color: string; mute?: boolean }) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean);
@@ -28,8 +28,8 @@ const VERDICT = /^\W*\**\s*(verdict|outlook|overall|முடிவு|தீர
 const BASIS = /^\W*\**\s*(basis|ஆதாரம்)\b/i;
 
 /** Renders the markdown an AI returns (headings, bullets, numbers, bold, tables, verdict + basis lines) on the app theme. */
-export function Markdown({ text }: { text: string }) {
-  const { theme } = useVinnoli();
+export const Markdown = React.memo(function Markdown({ text }: { text: string }) {
+  const { theme } = useVinnoliAppearance();
   const lines = text.replace(/\r/g, '').split('\n');
   const out: React.ReactNode[] = [];
   for (let i = 0; i < lines.length; i++) {
@@ -113,7 +113,7 @@ export function Markdown({ text }: { text: string }) {
     );
   }
   return <View style={{ gap: 7 }}>{out}</View>;
-}
+});
 
 function Table({ rows, theme }: { rows: string[][]; theme: Theme }) {
   return (

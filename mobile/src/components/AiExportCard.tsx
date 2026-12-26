@@ -4,14 +4,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { ArrowRight, Sparkles } from 'lucide-react-native';
 import { Text } from './AppText';
-import { useVinnoli } from '../context/AppContext';
+import { useVinnoliAppearance } from '../context/AppContext';
 import { PressScale } from './ui';
 import { SkyCardBackground } from './jathagam/SkyCardBackground';
 import { isAiEnabled, useAiConfig } from '../services/aiConfig';
 
 /** Entry card on the Jathagam tab: opens the in-app AI astrologer, or the copy-prompt builder when no key is set. */
 export function AiExportCard() {
-  const { t } = useVinnoli();
+  const { t } = useVinnoliAppearance();
   const router = useRouter();
   const { config, loaded } = useAiConfig();
   const inApp = isAiEnabled(config);

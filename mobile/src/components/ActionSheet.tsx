@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronRight } from 'lucide-react-native';
 import { Text } from './AppText';
-import { useVinnoli } from '../context/AppContext';
+import { useVinnoliAppearance } from '../context/AppContext';
 import { SheetGrabber } from './ui';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
@@ -32,7 +32,7 @@ interface Props {
 
 /** Themed bottom sheet: gradient identity header, then a list of rich actions. */
 export function ActionSheet({ visible, initial, title, subtitle, chips, actions, cancelLabel = 'Cancel', onClose }: Props) {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(380)).current;
   const fade = useRef(new Animated.Value(0)).current;

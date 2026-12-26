@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react-native';
 import { Text } from '../AppText';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoliAppearance } from '../../context/AppContext';
 import { Card } from '../ui';
 import type { AttentionItem } from '../../vedic/poruthamSummary';
 
@@ -10,7 +10,7 @@ const MAX_SHOWN = 5;
 
 /** Leads the porutham list: the weak points of the match, worst first, each with its one-line reason. */
 export function AttentionCard({ items }: { items: AttentionItem[] }) {
-  const { theme, t } = useVinnoli();
+  const { theme, t } = useVinnoliAppearance();
   const hasFail = items.some((i) => i.status === 'mismatch');
   const tone = items.length === 0 ? theme.green : hasFail ? theme.rose : theme.amber;
   const soft = items.length === 0 ? theme.greenSoft : hasFail ? theme.roseSoft : theme.amberSoft;

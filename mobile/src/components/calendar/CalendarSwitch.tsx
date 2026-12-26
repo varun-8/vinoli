@@ -1,11 +1,11 @@
 import React from 'react';
 import { useRouter, Href } from 'expo-router';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoliAppearance } from '../../context/AppContext';
 import { Segmented } from '../ui';
 
 /** Clubs the month calendar and the daily almanac under one navigation slot. */
 export function CalendarSwitch({ current }: { current: 'calendar' | 'almanac' }) {
-  const { t } = useVinnoli();
+  const { t } = useVinnoliAppearance();
   const router = useRouter();
   return (
     <Segmented<'calendar' | 'almanac'>

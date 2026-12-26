@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { Text } from '../AppText';
 import { FIRST_CALENDAR_YEAR, LAST_CALENDAR_YEAR } from './monthData';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoliAppearance } from '../../context/AppContext';
 
 interface Props {
   visible: boolean;
@@ -19,7 +19,7 @@ interface Props {
 
 /** Jump straight to any month: year stepper above a 12-month grid. */
 export function MonthPicker({ visible, year, month, todayYear, todayMonth, monthNames, onPick, onToday, onClose }: Props) {
-  const { theme, t } = useVinnoli();
+  const { theme, t } = useVinnoliAppearance();
   const [y, setY] = useState(year);
   useEffect(() => {
     if (visible) setY(year);

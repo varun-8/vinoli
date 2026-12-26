@@ -17,9 +17,11 @@ export function StrengthsTab() {
   const [scheme, setScheme] = useState<VimshopakaScheme>('shad');
   const [bavPlanet, setBavPlanet] = useState<(typeof SEVEN)[number]>('Su');
 
-  const vim = useMemo(() => computeVimshopaka(chart), [chart]);
-  const shad = useMemo(() => computeShadbala(chart), [chart]);
-  const bhava = useMemo(() => computeBhavaBala(chart, shad), [chart, shad]);
+  const needsShadbala = sub === 'shadbala' || sub === 'bhava';
+  const needsVimshopaka = sub === 'vimshopaka';
+  const vim = useMemo(() => needsVimshopaka ? computeVimshopaka(chart) : null, [chart, needsVimshopaka]);
+  const shad = useMemo(() => needsShadbala ? computeShadbala(chart) : null, [chart, needsShadbala]);
+  const bhava = useMemo(() => sub === 'bhava' && shad ? computeBhavaBala(chart, shad) : null, [chart, shad, sub]);
 
   const subs: { id: Sub; ta: string; en: string }[] = [
     { id: 'shubatvam', ta: 'சுபத்துவம்', en: 'Shubatvam' },
@@ -35,7 +37,7 @@ export function StrengthsTab() {
   const hint = (text: string) => <Text style={[styles.hint, { color: theme.textMuted }]}>{text}</Text>;
 
   /* ---------------- Shubatvam ---------------- */
-  const shubatvam = (
+  const shubatvam = sub === 'shubatvam' && (
     <View style={{ gap: 12 }}>
       {hint(t('ஒவ்வொரு கிரகத்தின் மீதும் சுப (நன்மை) மற்றும் பாப (தீமை) தாக்கம். மதிப்பெண் அதிகம் = பலமான கிரகம்.', 'Benefic versus malefic influence on each planet. A higher score means a stronger planet.'))}
       {[...planets7].sort((a, b) => b.score - a.score).map((p) => {
@@ -68,7 +70,7 @@ export function StrengthsTab() {
   );
 
   /* ---------------- Shadbala ---------------- */
-  const compLabel: [keyof typeof shad.planets[number], string, string][] = [
+  const compLabel: [keyof ReturnType<typeof computeShadbala>['planets'][number], string, string][] = [
     ['sthana', 'ஸ்தான', 'Sthana'],
     ['dig', 'திக்', 'Dig'],
     ['kala', 'கால', 'Kala'],
@@ -76,7 +78,7 @@ export function StrengthsTab() {
     ['naisargika', 'நைசர்கிக', 'Naisargika'],
     ['drik', 'திருக்', 'Drik'],
   ];
-  const shadbala = (
+  const shadbala = sub === 'shadbala' && shad && (
     <View style={{ gap: 12 }}>
       {hint(t('ஆறு வகை பலம் (விருப ஆகக் கணக்கு). மொத்தம் தேவையான குறைந்தபட்சத்தை விட அதிகம் இருந்தால் கிரகம் பலமுடையது.', 'Six-fold strength in virupas. A planet is strong when its total reaches the classical minimum.'))}
       {[...shad.planets].sort((a, b) => b.ratio - a.ratio).map((p) => (
@@ -115,8 +117,8 @@ export function StrengthsTab() {
   );
 
   /* ---------------- Bhava Bala ---------------- */
-  const maxBhava = Math.max(...bhava.map((h) => h.total), 1);
-  const bhavaView = (
+  const maxBhava = bhava ? Math.max(...bhava.map((h) => h.total), 1) : 1;
+  const bhavaView = bhava && (
     <View style={{ gap: 12 }}>
       {hint(t('ஒவ்வொரு பாவத்தின் பலம் = பாவாதிபதியின் சட்பலம் + பாவத்தின் மீது சுப/பாப பார்வை.', "Each house's strength = its lord's Shadbala plus net benefic/malefic aspects on the house."))}
       <Card style={styles.card}>
@@ -152,8 +154,8 @@ export function StrengthsTab() {
   ];
   const cur = schemeInfo.find((s) => s.id === scheme)!;
   const tone20 = (v: number) => (v >= 15 ? theme.green : v >= 10 ? theme.accentBlue : v >= 7 ? theme.amber : theme.rose);
-  const sorted = [...SEVEN].sort((a, b) => vim.schemes[scheme][b] - vim.schemes[scheme][a]);
-  const vimshopaka = (
+  const sorted = vim ? [...SEVEN].sort((a, b) => vim.schemes[scheme][b] - vim.schemes[scheme][a]) : [];
+  const vimshopaka = vim && (
     <View style={{ gap: 12 }}>
       <View style={[styles.seg, { backgroundColor: theme.bgSubtle }]}>
         {schemeInfo.map((s) => (
@@ -213,7 +215,7 @@ export function StrengthsTab() {
   /* ---------------- Ashtakavarga ---------------- */
   const av = chart.ashtakavarga;
   const bav = av.bav[bavPlanet];
-  const avView = (
+  const avView = sub === 'ashtakavarga' && (
     <View style={{ gap: 12 }}>
       {hint(t('சர்வாஷ்டகவர்க்கம்: ஒவ்வொரு ராசியின் மொத்த பிந்துக்கள் (மொத்தம் 337). 28-க்கு மேல் பலம்.', 'Sarvashtakavarga: total bindus per sign (337 overall). Above 28 is strong.'))}
       <Card style={styles.card}>

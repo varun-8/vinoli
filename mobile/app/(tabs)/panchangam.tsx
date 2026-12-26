@@ -62,9 +62,10 @@ export default function PanchangamScreen() {
     : undefined, [dateStr, dayOffset, location.lat, location.lng, location.timezone]);
 
   const transits = useMemo(() => {
+    if (viewMode !== 'transits') return [];
     const d = dayOffset === 0 ? new Date() : localDateTimeToUtc(dateStr, '12:00', location.timezone);
     return computeLiveTransits(chart.moonSign.index, chart.ascendant.index, d, chart.input.ayanamsa ?? 'lahiri');
-  }, [chart.moonSign.index, chart.ascendant.index, chart.input.ayanamsa, dayOffset, dateStr, location.timezone]);
+  }, [chart.moonSign.index, chart.ascendant.index, chart.input.ayanamsa, dayOffset, dateStr, location.timezone, viewMode]);
 
   const goodSlots = panchangam.gowriNallaNeram.filter((s) => s.quality === 'good').slice(0, 2);
   const bottomPad = 64 + Math.max(insets.bottom, 12) + 28;

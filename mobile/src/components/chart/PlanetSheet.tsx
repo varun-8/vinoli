@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowUpRight, Eye, Flame, Home, RotateCcw, Sparkles, Star, X } from 'lucide-react-native';
 import { Text } from '../AppText';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoliAppearance } from '../../context/AppContext';
 import { SheetGrabber } from '../ui';
 import { GRAHAS, GrahaId, NAKSHATRAS, PlanetId, RASIS } from '../../vedic/constants';
 import { GrahaPlacement } from '../../vedic/strengths';
@@ -28,7 +28,7 @@ function shade(hex: string, f = 0.62): string {
   return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
 }
 
-function Fact({ theme, icon, cap, value, sub }: { theme: ReturnType<typeof useVinnoli>['theme']; icon: React.ReactNode; cap: string; value: string; sub?: string }) {
+function Fact({ theme, icon, cap, value, sub }: { theme: ReturnType<typeof useVinnoliAppearance>['theme']; icon: React.ReactNode; cap: string; value: string; sub?: string }) {
   return (
     <View style={[styles.fact, { backgroundColor: theme.bgSubtle }]}>
       <View style={styles.factCapRow}>
@@ -42,7 +42,7 @@ function Fact({ theme, icon, cap, value, sub }: { theme: ReturnType<typeof useVi
 }
 
 export function PlanetSheet({ id, onClose, placements, varga }: Props) {
-  const { theme, t, lang } = useVinnoli();
+  const { theme, t, lang } = useVinnoliAppearance();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const p = id ? placements.find((x) => x.id === id) : undefined;

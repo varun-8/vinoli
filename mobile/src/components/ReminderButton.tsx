@@ -1,11 +1,11 @@
 import { Bell, BellOff } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
-import { useVinnoli } from '../context/AppContext';
+import { useVinnoliAppearance } from '../context/AppContext';
 import { Text } from './AppText';
 
 export function ReminderButton({ id, at, title, label }: { id: string; at: number; title: string; label: string }) {
-  const { theme, t } = useVinnoli();
+  const { theme, t } = useVinnoliAppearance();
   const [scheduled, setScheduled] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);

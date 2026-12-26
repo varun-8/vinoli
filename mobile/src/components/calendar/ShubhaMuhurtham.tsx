@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../AppText';
 import { Briefcase, Heart, Home, Plane, Sparkles } from 'lucide-react-native';
-import { useVinnoli } from '../../context/AppContext';
+import { useVinnoli, useVinnoliAppearance } from '../../context/AppContext';
 import { findMuhurthamDays, MUHURTHAM_RULES, MuhurthamActivity, MuhurthamRating } from '../../vedic/muhurtham';
 import { Card } from '../ui';
 import { pad } from './meta';
@@ -18,7 +18,7 @@ export const SHUBHA_ACTIVITIES: { id: MuhurthamActivity; icon: IconType }[] = [
 
 /** Colour + label for a muhurtham rating, shared by the month card and the day sheet. */
 export function useRatingMeta() {
-  const { theme } = useVinnoli();
+  const { theme } = useVinnoliAppearance();
   return (r: MuhurthamRating) =>
     r === 'excellent'
       ? { color: theme.green, soft: theme.greenSoft, ta: 'மிக உத்தமம்', en: 'Excellent' }

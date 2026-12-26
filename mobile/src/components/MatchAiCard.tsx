@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Clipboard from 'expo-clipboard';
 import { Baby, CalendarClock, Check, ChevronDown, Coins, Copy, Heart, HeartPulse, RotateCcw, Send, Sparkles } from 'lucide-react-native';
 import { Text, TextInput } from './AppText';
-import { useVinnoli } from '../context/AppContext';
+import { useVinnoliAppearance } from '../context/AppContext';
 import { PressScale } from './ui';
 
 type IconType = React.ComponentType<{ size?: number; color?: string }>;
@@ -30,7 +30,7 @@ const TOPICS: [string, string, IconType][] = [
  * doubt folded in; the final text can also be edited by hand before it is copied or shared.
  */
 export function MatchAiCard({ build, title }: { build: (question: string) => string; title: string }) {
-  const { theme, t, lang } = useVinnoli();
+  const { theme, t, lang } = useVinnoliAppearance();
   const [question, setQuestion] = useState('');
   const [edited, setEdited] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
