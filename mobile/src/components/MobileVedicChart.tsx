@@ -305,6 +305,7 @@ export function MobileVedicChart({
   const { lang, theme, t, chart } = useVinnoli();
   const { width } = useWindowDimensions();
   const [internalSel, setInternalSel] = useState<GrahaId | null>(null);
+  const [showList, setShowList] = useState(false);
   const [cw, setCw] = useState(0);
   const selectedGraha = selected !== undefined ? selected : internalSel;
   const setSelectedGraha = (value: GrahaId | null) => {
@@ -391,6 +392,33 @@ export function MobileVedicChart({
           ) : null}
         </Pressable>
       </ChartIntro>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: showList }}
+        onPress={() => setShowList(v => !v)}
+        style={{ minHeight: 46, justifyContent: 'center', alignItems: 'center', borderRadius: 14, backgroundColor: theme.accentBlueSoft }}>
+        <Text style={{ color: theme.accentBlue, fontWeight: '700' }}>
+          {showList ? t('பட்டியலை மூடு', 'Hide list') : t('வீடு வாரியாகக் காண்க', 'View placements by house')}
+        </Text>
+      </Pressable>
+      {showList && <View style={{ paddingHorizontal: 14, backgroundColor: theme.bgSurface, borderRadius: 18 }}>
+        {Array.from({ length: 12 }, (_, i) => {
+          const sign = (lagnaSign + i) % 12;
+          const planets = bySign[sign].filter(id => id !== 'La');
+          return <View key={sign} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, borderBottomWidth: i === 11 ? 0 : StyleSheet.hairlineWidth, borderColor: theme.border }}>
+            <Text style={{ flex: 1, color: theme.textPrimary, fontWeight: '700', fontSize: 16 }}>{i + 1} · {RASIS[sign][lang]}</Text>
+            <View style={{ flex: 1, alignItems: 'stretch' }}>
+              {!planets.length && <Text style={{ textAlign: 'right', color: theme.textMuted }}>—</Text>}
+              {planets.map(id => {
+                const p = placementMap.get(id);
+                return <Pressable key={id} accessibilityRole="button" onPress={() => pick(id)} style={{ minHeight: 46, justifyContent: 'center' }}>
+                  <Text style={{ textAlign: 'right', fontSize: 16, color: theme.accentBlue, fontWeight: '700' }}>
+                    {p?.[lang] ?? id}{placements && p ? ' · ' + Math.floor(p.degInSign * 100) / 100 + '°' : ''}
+                  </Text>
+                </Pressable>;
+              })}
+            </View>
+          </View>;
+        })}
+      </View>}
 
       {detailSheet ? (
         <PlanetSheet
