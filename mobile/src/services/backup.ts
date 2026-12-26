@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export const BACKUP_APP = 'vinnoli-backup';
 export const BACKUP_VERSION = 1;
 /** Rebuildable caches are not worth backing up. */
-const SKIP = new Set(['vinnoli_holidays_v1', 'vinnoli.resources.v1', 'vinnoli_device_lock']);
+const SKIP = new Set(['vinnoli_holidays_v1', 'vinnoli.resources.v1', 'vinnoli_device_lock', 'vinnoli_ai_key']);
 
 export interface BackupFile {
   app: typeof BACKUP_APP;

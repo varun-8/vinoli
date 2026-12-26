@@ -17,12 +17,16 @@ const ok = (c: boolean, msg: string) => { if (!c) { fails++; console.log('FAIL',
   a.m.set('vinnoli_life_events', JSON.stringify({ p1: [{ id: 'e1', title: 'வேலை 🎉' }] }));
   a.m.set('vinnoli_holidays_v1', 'cache'); // skipped
   a.m.set('vinnoli.resources.v1', 'cache'); // skipped
-  a.m.set('vinnoli_ai_key', 'SECRET'); // would only be here if misplaced; secret key lives in SecureStore, never AsyncStorage
+  a.m.set('vinnoli_ai_key', 'SECRET'); // Simulate an older or misplaced copy.
+  a.m.set('vinnoli_device_lock', 'on');
+  a.m.set('vinnoli_ai_thread_p1:one', JSON.stringify({ turns: [{ role: 'user', content: 'வணக்கம்' }, { role: 'assistant', content: 'தமிழ்' }] }));
   a.m.set('other_app_key', 'x'); // foreign
 
   const b = await buildBackup(a, new Date('2026-12-06T10:00:00Z'));
   ok(!('vinnoli_holidays_v1' in b.data) && !('vinnoli.resources.v1' in b.data), 'caches excluded');
   ok(!('other_app_key' in b.data), 'foreign keys excluded');
+  ok(!('vinnoli_ai_key' in b.data) && !('vinnoli_device_lock' in b.data), 'device settings and API secrets excluded');
+  ok(JSON.parse(b.data['vinnoli_ai_thread_p1:one']).turns.length === 2, 'conversation turns included');
   ok(b.data.vinnoli_lang === 'ta', 'lang present');
   ok(backupFileName(new Date('2026-12-06T10:00:00Z')) === 'vinnoli-backup-2026-12-06.json', 'filename');
 
@@ -55,6 +59,7 @@ const ok = (c: boolean, msg: string) => { if (!c) { fails++; console.log('FAIL',
   ok(r(JSON.stringify({ app: 'vinnoli-backup', version: 1, data: { evil: 'x', vinnoli_holidays_v1: 'c' } })) === 'nodata', 'foreign keys rejected');
   ok(r(JSON.stringify({ app: 'vinnoli-backup', version: 1, data: { vinnoli_lang: 5 } })) === 'nodata', 'non-string value rejected');
   ok(r(JSON.stringify({ app: 'vinnoli-backup', version: 1, data: { vinnoli_profiles: 'not json', vinnoli_lang: 'en' } })) === 'ok', 'corrupt profiles tolerated');
+  ok(r(JSON.stringify({ app: 'vinnoli-backup', version: 1, data: { vinnoli_ai_key: 'secret', vinnoli_device_lock: 'off' } })) === 'nodata', 'import cannot overwrite device lock or API key');
   // truncated paste
   ok(r(text.slice(0, text.length - 40)) === 'notjson', 'truncated');
   // empty store backup
