@@ -1,17 +1,18 @@
 import { pageStyles } from '../src/components/pageStyles';
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, LayoutAnimation, Pressable, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Image, Platform, LayoutAnimation, Pressable, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { reloadAppAsync } from 'expo';
 import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { Href, useRouter } from 'expo-router';
-import { Bell, Bot, Calculator, DatabaseBackup, Check, ChevronDown, ChevronRight, Info, MapPin, Palette, Users } from 'lucide-react-native';
+import { Bell, Bot, Calculator, DatabaseBackup, Check, ChevronDown, ChevronRight, Info, LockKeyhole, MapPin, Palette, Users } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
 import { NavHeader, Reveal, Segmented } from '../src/components/ui';
 import { AYANAMSA_OPTIONS } from '../src/services/ayanamsa';
 import { AiConfig, AiProvider, isAiEnabled, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/services/aiConfig';
+import { AppLockSetting } from '../src/components/AppLock';
 import { buildBackup, parseBackup, restoreBackup } from '../src/services/backup';
 import { requestShieldPermission, scheduleShieldAlerts, SHIELD_TIMES, useShieldSettings } from '../src/services/dailyShieldNotify';
 import { ensureResourcesInstalled, getResourceStatus, InstalledResourceState } from '../src/services/resources';
@@ -469,6 +470,12 @@ export default function SettingsScreen() {
           </Section>
 
           <Text style={[styles.caption, { color: theme.textMuted }]}>{t('தரவு', 'DATA')}</Text>
+          {Platform.OS !== 'web' && (
+            <Section icon={LockKeyhole} tint={theme.accentBlue} title={t('தனியுரிமை', 'Privacy')}
+              summary={t('செயலி பூட்டு', 'App lock')} open={openId === 'privacy'} onToggle={() => toggle('privacy')}>
+              <AppLockSetting />
+            </Section>
+          )}
           <Section icon={DatabaseBackup} tint={theme.green} title={t('காப்புப்பிரதி', 'Backup')} summary={t('ஏற்றுமதி · இறக்குமதி', 'Export · Import')} open={openId === 'backup'} onToggle={() => toggle('backup')}>
             <BackupSettings />
           </Section>

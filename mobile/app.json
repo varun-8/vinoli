@@ -62,7 +62,8 @@
           }
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      ["expo-local-authentication", { "faceIDPermission": "Use Face ID to unlock your Vinnoli charts." }]
     ],
     "experiments": {
       "typedRoutes": true

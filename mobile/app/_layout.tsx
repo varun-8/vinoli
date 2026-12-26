@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppLock, useAppLocked } from '../src/components/AppLock';
 import { AppLoadingScreen } from '../src/components/AppLoadingScreen';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { LocationConfirm } from '../src/components/LocationConfirm';
@@ -15,6 +16,7 @@ void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
   useWebTypefaces();
+  const locked = useAppLocked();
   const { ready, onboarded, theme, initError, retryInit, activeInput, markChartOpened } = useVinnoli();
   const router = useRouter();
   const segments = useSegments();
@@ -66,7 +68,7 @@ function RootNavigator() {
         <Stack.Screen name="settings" options={{ headerShown: false }} />
         <Stack.Screen name="compass" options={{ headerShown: false, animation: 'fade_from_bottom' }} />
       </Stack>
-      <LocationConfirm />
+      {!locked && <LocationConfirm />}
     </>
   );
 }
@@ -86,7 +88,7 @@ export default function RootLayout() {
     <ErrorBoundary>
       <SafeAreaProvider>
         <AppProvider>
-          <RootNavigator />
+          <AppLock><RootNavigator /></AppLock>
         </AppProvider>
       </SafeAreaProvider>
     </ErrorBoundary>
