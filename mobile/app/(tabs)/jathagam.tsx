@@ -36,8 +36,8 @@ import { SkyCardBackground } from '../../src/components/jathagam/SkyCardBackgrou
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
 export default function JathagamScreen() {
-  const { theme, t, lang, activeInput, chart, savedProfiles, selectProfile, deleteProfile, addFamilyProfile, ayanamsa } = useVinnoli();
-  const roster = useMemo(() => chartProfileRoster(savedProfiles), [savedProfiles]);
+  const { theme, t, lang, activeInput, chart, savedProfiles, selectProfile, deleteProfile, addFamilyProfile, setChartFavourite, ayanamsa } = useVinnoli();
+  const roster = useMemo(() => chartProfileRoster([...savedProfiles].sort((a, b) => Number(!!b.favourite) - Number(!!a.favourite))), [savedProfiles]);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isCompact = width < 370;
@@ -144,7 +144,15 @@ export default function JathagamScreen() {
           <View style={[styles.roster, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
             <View style={styles.rosterHeader}>
               <View style={[styles.rosterBadge, { backgroundColor: theme.accentBlueSoft }]}><Sparkles size={14} color={theme.accentBlue} /></View>
-              <Text accessibilityRole="header" style={[styles.rosterTitle, { color: theme.textPrimary }]}>{t('சேமித்த ஜாதகங்கள்', 'Saved charts')}</Text>
+              <Text accessibilityRole="header" style={[styles.rosterTitle, { color: theme.textPrimary, flex: 1 }]}>{t('சேமித்த ஜாதகங்கள்', 'Saved charts')}</Text>
+              {activeInput.id !== 'sample-aditya' && (
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: !!activeInput.favourite }}
+                  accessibilityLabel={activeInput.favourite ? t('விருப்பத்திலிருந்து நீக்கு', 'Remove favourite') : t('விருப்பத்தில் சேர்', 'Favourite selected chart')}
+                  onPress={() => setChartFavourite(activeInput.id, !activeInput.favourite)}
+                  style={{ minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
+                  <Star size={21} color={activeInput.favourite ? theme.gold : theme.textMuted} fill={activeInput.favourite ? theme.gold : 'none'} />
+                </Pressable>
+              )}
             </View>
           {savedProfiles.length > 3 && (
             <TextInput value={search} onChangeText={setSearch} autoCorrect={false}
@@ -182,7 +190,7 @@ export default function JathagamScreen() {
                       </LinearGradient>
                     </View>
                   </LinearGradient>
-                  {owner ? <View pointerEvents="none" style={styles.ownerStar}><Star size={10} color="#4D2A65" fill="#4D2A65" /></View> : null}
+                  {owner || p.favourite ? <View pointerEvents="none" style={styles.ownerStar}><Star size={10} color="#4D2A65" fill="#4D2A65" /></View> : null}
                   {active ? <View pointerEvents="none" style={[styles.activeCheck, { backgroundColor: theme.accentBlue, borderColor: theme.bgSurface }]}><Check size={10} color="#FFF" strokeWidth={3} /></View> : null}
                   <Text
                     style={[styles.switchName, { color: active ? theme.textPrimary : theme.textMuted, fontWeight: active ? '800' : '600' }]}

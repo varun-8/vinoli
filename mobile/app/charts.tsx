@@ -7,7 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { useVinnoli } from '../src/context/AppContext';
 import { MobileVedicChart } from '../src/components/MobileVedicChart';
-import { NAKSHATRAS } from '../src/vedic/constants';
+import { NAKSHATRAS, RASIS } from '../src/vedic/constants';
 import { FamilyMatch } from '../src/components/chart/FamilyMatch';
 import { GlowPulse } from '../src/components/chart/GlowPulse';
 import { SwipeDeck } from '../src/components/SwipeDeck';
@@ -24,6 +24,7 @@ export default function DedicatedChartsScreen() {
   const [styleMode, setStyleMode] = useState<'south' | 'north'>('south');
   const [filterMode, setFilterMode] = useState<'main' | 'extended' | 'all'>('main');
   const [selectedCode, setSelectedCode] = useState('D1');
+  const [compare, setCompare] = useState(false);
   const [glowOn, setGlowOn] = useState(true);
   const endGlow = React.useCallback(() => setGlowOn(false), []);
 
@@ -37,6 +38,8 @@ export default function DedicatedChartsScreen() {
   const activeVarga = vargaList.find((v) => v.meta.code === selectedCode) || vargaList[0];
   const aIndex = Math.max(0, vargaList.findIndex((v) => v.meta.code === activeVarga.meta.code));
   const d9 = chart.shodasavarga.find((v) => v.meta.code === 'D9')!;
+
+  const d1 = chart.shodasavarga.find(v => v.meta.code === 'D1')!;
 
   const facts = [
     { emoji: '🌅', label: t('லக்னம்', 'Lagna'), value: L(chart.ascendant.ta, chart.ascendant.en) },
@@ -151,6 +154,32 @@ export default function DedicatedChartsScreen() {
             </Text>
           </View>
         </Reveal>
+
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: compare }}
+          onPress={() => setCompare(value => !value)}
+          style={{ minHeight: 48, padding: 12, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: theme.accentBlueSoft }}>
+          <Text style={{ color: theme.accentBlue, fontWeight: '700', textAlign: 'center' }}>
+            {compare ? t('ஒப்பீட்டை மூடு', 'Hide comparison') : t('ராசி – நவாம்சம் ஒப்பீடு', 'Compare Rasi and Navamsa')}
+          </Text>
+        </Pressable>
+        {compare && (
+          <Reveal duration={200}>
+            <Card style={{ padding: 14, gap: 8 }}>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {[t('கிரகம்', 'Planet'), t('ராசி · D1', 'Rasi · D1'), t('நவாம்சம் · D9', 'Navamsa · D9')].map(label => (
+                  <Text key={label} style={{ flex: 1, color: theme.accentBlue, fontWeight: '800' }}>{label}</Text>
+                ))}
+              </View>
+              {chart.placements.map(planet => (
+                <View key={planet.id} style={{ flexDirection: 'row', gap: 8, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }}>
+                  <Text style={{ flex: 1, color: theme.textPrimary, fontWeight: '700' }}>{planet[lang]}</Text>
+                  <Text style={{ flex: 1, color: theme.textPrimary }}>{RASIS[d1.positions[planet.id] ?? d1.lagnaSign][lang]}</Text>
+                  <Text style={{ flex: 1, color: theme.textPrimary }}>{RASIS[d9.positions[planet.id] ?? d9.lagnaSign][lang]}</Text>
+                </View>
+              ))}
+            </Card>
+          </Reveal>
+        )}
 
         {activeVarga.meta.code === 'D1' ? (
           <>

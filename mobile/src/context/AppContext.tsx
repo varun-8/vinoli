@@ -12,6 +12,7 @@ export type ViewMode = 'user' | 'astrologer';
 export interface SavedProfile extends BirthInput {
   id: string;
   relation: FamilyRelation;
+  favourite?: boolean;
 }
 
 export const RELATION_LABELS: Record<FamilyRelation, { ta: string; en: string }> = {
@@ -170,6 +171,7 @@ interface AppContextValue {
   selectProfile: (profile: SavedProfile) => void;
   addFamilyProfile: (input: BirthInput, relation: FamilyRelation, markOnboarded?: boolean) => void;
   deleteProfile: (id: string) => void;
+  setChartFavourite: (id: string, favourite: boolean) => void;
   /** Replace the saved details of an existing chart (keeps its id). */
   updateProfile: (id: string, input: BirthInput, relation: FamilyRelation) => void;
   skipOnboarding: () => void;
@@ -366,7 +368,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateProfile = (id: string, input: BirthInput, relation: FamilyRelation) => {
-    const updated: SavedProfile = { ...input, id, relation };
+    const updated: SavedProfile = { ...input, id, relation, favourite: savedProfiles.find(p => p.id === id)?.favourite };
     setSavedProfiles((prev) => {
       const next = prev.map((x) => (x.id === id ? updated : x));
       AsyncStorage.setItem('vinnoli_profiles', JSON.stringify(next)).catch(() => {});
@@ -376,6 +378,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setActiveInput(updated);
       AsyncStorage.setItem('vinnoli_active_profile', JSON.stringify(updated)).catch(() => {});
     }
+  };
+
+  const setChartFavourite = (id: string, favourite: boolean) => {
+    setSavedProfiles(prev => {
+      const next = prev.map(profile => profile.id === id ? { ...profile, favourite } : profile);
+      AsyncStorage.setItem('vinnoli_profiles', JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+    if (activeInput.id === id) selectProfile({ ...activeInput, favourite });
   };
 
   const deleteProfile = (id: string) => {
@@ -434,6 +445,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         selectProfile,
         addFamilyProfile,
         deleteProfile,
+        setChartFavourite,
         updateProfile,
         skipOnboarding,
         savedProfiles,

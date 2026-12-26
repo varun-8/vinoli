@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useRouter } from 'expo-router';
 import {
+  Search,
   CalendarCheck,
   CalendarDays,
   Compass,
@@ -168,6 +169,10 @@ export default function HomeScreen() {
                 {activeInput.name.split(' ')[0]}
               </Text>
             </View>
+            <PressScale onPress={() => router.push('/search' as Href)} accessibilityRole="button"
+              accessibilityLabel={t('தேடல்', 'Search')} style={[styles.circleBtn, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+              <Search size={19} color={theme.textPrimary} />
+            </PressScale>
             <PressScale
               onPress={() => router.push('/settings' as Href)}
               scaleTo={0.92}
