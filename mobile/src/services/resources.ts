@@ -8,6 +8,7 @@ export const RESOURCES_MANIFEST_URL =
   'https://raw.githubusercontent.com/varun-8/vinoli/main/resources/manifest.json';
 
 const STORAGE_KEY = 'vinnoli.resources.v1';
+const MANIFEST_MAX_AGE = 24 * 60 * 60 * 1000;
 
 export interface ResourceEntry {
   key: string;
@@ -25,6 +26,7 @@ export interface ResourceManifest {
 export interface InstalledResourceState {
   version: string;
   installedAt: string;
+  checkedAt?: string;
   totalBytes: number;
   uris: Record<string, string>;
 }
@@ -61,6 +63,15 @@ function markFontsReady(ready: boolean) {
 
 export function getCachedResourceUri(key: string): string | null {
   return cachedUris[key] ?? null;
+}
+
+function hasInstalledResources(uris: Record<string, string>) {
+  const values = Object.values(uris);
+  try {
+    return values.length > 0 && values.every(uri => new File(uri).exists);
+  } catch {
+    return false;
+  }
 }
 
 function getResourceDir(): Directory {
@@ -146,6 +157,14 @@ export async function ensureResourcesInstalled(
     });
   }
 
+  const checkedAt = saved?.checkedAt ? Date.parse(saved.checkedAt) : NaN;
+  const elapsed = Date.now() - checkedAt;
+  if (!forceRefresh && saved && elapsed >= 0 && elapsed < MANIFEST_MAX_AGE &&
+    hasInstalledResources(saved.uris)) {
+    const installed = Object.keys(saved.uris).length;
+    return emit({ phase: 'ready', completed: installed, total: installed, version: saved.version, totalBytes: saved.totalBytes });
+  }
+
   emit({
     phase: 'checking',
     completed: 0,
@@ -172,7 +191,8 @@ export async function ensureResourcesInstalled(
       });
       if (allPresent) {
         cachedUris = saved.uris;
-        await registerFontsFromUris(saved.uris);
+        if (!areCustomFontsReady()) await registerFontsFromUris(saved.uris);
+        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...saved, checkedAt: new Date().toISOString() })).catch(() => {});
         return emit({
           phase: 'ready',
           completed: manifest.resources.length,
@@ -211,6 +231,7 @@ export async function ensureResourcesInstalled(
     const nextState: InstalledResourceState = {
       version: manifest.version,
       installedAt: new Date().toISOString(),
+      checkedAt: new Date().toISOString(),
       totalBytes,
       uris,
     };

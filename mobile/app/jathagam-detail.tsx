@@ -1,7 +1,5 @@
 import { pageStyles } from '../src/components/pageStyles';
 import React, { useEffect, useRef, useState } from 'react';
-import { printAsync } from 'expo-print';
-import { chartReport } from '../src/services/chartReport';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -323,6 +321,9 @@ export default function JathagamDetail() {
                     onPress={async () => {
                       setPrinting(true);
                       try {
+                        const [{ printAsync }, { chartReport }] = await Promise.all([
+                          import('expo-print'), import('../src/services/chartReport'),
+                        ]);
                         await printAsync({ html: chartReport(chart, lang, birthRows) });
                       } catch {
                         Alert.alert(t('அச்சிடுதல் நிறைவடையவில்லை', 'Printing was cancelled or unavailable'));

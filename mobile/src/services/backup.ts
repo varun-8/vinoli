@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 /** Backup of everything the user created on this device (profiles, settings, history, journal). The AI key is never included. */
 export const BACKUP_APP = 'vinnoli-backup';
 export const BACKUP_VERSION = 1;
+export const MAX_BACKUP_BYTES = 24 * 1024 * 1024;
 /** Rebuildable caches are not worth backing up. */
 const SKIP = new Set(['vinnoli_holidays_v1', 'vinnoli.resources.v1', 'vinnoli_device_lock', 'vinnoli_ai_key']);
 

@@ -17,13 +17,13 @@ const paint = () => {
 const completed: string[] = [];
 const old = afterSheetPaint(() => completed.push('old date'), request, cancel);
 paint();
-assert.deepEqual(completed, []);
+assert.deepEqual([...completed], []);
 old();
 afterSheetPaint(() => completed.push('new date'), request, cancel);
 paint();
-assert.deepEqual(completed, []);
+assert.deepEqual([...completed], []);
 paint();
-assert.deepEqual(completed, ['new date']);
+assert.deepEqual([...completed], ['new date']);
 const close = afterSheetPaint(() => completed.push('closed'), request, cancel);
 close();
 paint();

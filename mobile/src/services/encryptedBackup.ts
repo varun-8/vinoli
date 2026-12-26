@@ -3,9 +3,10 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { Buffer } from 'buffer';
 import { AESEncryptionKey, AESSealedData, aesDecryptAsync, aesEncryptAsync, getRandomBytesAsync } from 'expo-crypto';
 
+import { MAX_BACKUP_BYTES } from './backup';
+
 const FORMAT = 'vinnoli.encrypted-backup.v1';
 const ROUNDS = 600_000;
-export const MAX_BACKUP_BYTES = 24 * 1024 * 1024;
 const aad = Buffer.from(FORMAT);
 
 const encode = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64');

@@ -2,16 +2,14 @@ import React, { useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { CloudDownload, CloudUpload, LockKeyhole } from 'lucide-react-native';
 import { reloadAppAsync } from 'expo';
-import { useVinnoli } from '../context/AppContext';
+import { useVinnoliAppearance } from '../context/AppContext';
 import { buildBackup, parseBackup, restoreBackup, type ParseResult } from '../services/backup';
-import { saveEncryptedFile, selectBackupFile } from '../services/backupFiles';
-import { decryptBackup, encryptBackup } from '../services/encryptedBackup';
 import { Text, TextInput } from './AppText';
 import { ConfirmSheet } from './ConfirmSheet';
 import { Segmented } from './ui';
 
 export function CloudBackupSettings() {
-  const { theme, t } = useVinnoli();
+  const { theme, t } = useVinnoliAppearance();
   const [mode, setMode] = useState<'save' | 'restore'>('save');
   const [passphrase, setPassphrase] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -53,6 +51,9 @@ export function CloudBackupSettings() {
       return;
     }
     void run(async () => {
+      const [{ encryptBackup }, { saveEncryptedFile }] = await Promise.all([
+        import('../services/encryptedBackup'), import('../services/backupFiles'),
+      ]);
       const encrypted = await encryptBackup(JSON.stringify(await buildBackup()), passphrase);
       await saveEncryptedFile(encrypted);
       setPassphrase('');
@@ -62,6 +63,7 @@ export function CloudBackupSettings() {
   };
 
   const pickFile = () => run(async () => {
+    const { selectBackupFile } = await import('../services/backupFiles');
     const selected = await selectBackupFile();
     if (!selected) return;
     setFile(selected);
@@ -73,7 +75,7 @@ export function CloudBackupSettings() {
       setNote({ text: t('கோப்பையும் கடவுச்சொல்லையும் உள்ளிடவும்.', 'Choose a file and enter its passphrase.'), error: true });
       return;
     }
-    const plaintext = file ? await decryptBackup(file.contents, passphrase) : legacy ?? '';
+    const plaintext = file ? await (await import('../services/encryptedBackup')).decryptBackup(file.contents, passphrase) : legacy ?? '';
     const parsed = parseBackup(plaintext);
     if (!parsed.ok) throw new Error(parsed.reason);
     setPreview(parsed);

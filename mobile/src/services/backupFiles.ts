@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import { getDocumentAsync } from 'expo-document-picker';
 import { isAvailableAsync, shareAsync } from 'expo-sharing';
-import { MAX_BACKUP_BYTES } from './encryptedBackup';
+import { MAX_BACKUP_BYTES } from './backup';
 
 export async function saveEncryptedFile(contents: string) {
   const day = new Date().toISOString().slice(0, 10);
