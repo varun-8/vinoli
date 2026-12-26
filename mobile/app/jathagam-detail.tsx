@@ -1,6 +1,8 @@
 import { pageStyles } from '../src/components/pageStyles';
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { printAsync } from 'expo-print';
+import { chartReport } from '../src/services/chartReport';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
@@ -27,6 +29,7 @@ export default function JathagamDetail() {
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>((['overview', 'planets', 'dasha', 'strengths', 'charts'] as string[]).includes(params.tab ?? '') ? (params.tab as Tab) : 'overview');
+  const [printing, setPrinting] = useState(false);
   const [varga, setVarga] = useState('D1');
   const [readingDetailsFor, setReadingDetailsFor] = useState<string | null>(null);
   const readingKey = `${activeInput.id}:${chart.utcIso}:${chart.input.ayanamsa}`;
@@ -309,6 +312,22 @@ export default function JathagamDetail() {
                       </View>
                     ))}
                   </Card>
+                  {Platform.OS !== 'web' && <Pressable accessibilityRole="button" disabled={printing}
+                    style={{ padding: 15, alignItems: 'center', borderRadius: 16, backgroundColor: theme.accentBlueSoft }}
+                    onPress={async () => {
+                      setPrinting(true);
+                      try {
+                        await printAsync({ html: chartReport(chart, lang, birthRows) });
+                      } catch {
+                        Alert.alert(t('அச்சிடுதல் நிறைவடையவில்லை', 'Printing was cancelled or unavailable'));
+                      } finally {
+                        setPrinting(false);
+                      }
+                    }}>
+                    <Text style={{ color: theme.accentBlue, fontWeight: '700' }}>
+                      {printing ? t('தயாராகிறது…', 'Preparing…') : t('ஜாதகத்தை அச்சிடு / PDF', 'Print chart / Save as PDF')}
+                    </Text>
+                  </Pressable>}
                 </View>
               </View>
             ) : null}
