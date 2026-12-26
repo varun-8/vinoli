@@ -13,6 +13,7 @@ import {
   diffDays,
   getMoonrise,
   getSiderealPlanetPosition,
+  formatLocalTime as fmtTime,
   getSunriseSunset,
   getTropicalPlanetLongitude,
   localDateOf,
@@ -57,19 +58,6 @@ export interface PanchangamResult {
   gowriNallaNeram: GowriSlot[];
   gowriNight: GowriSlot[];
   horai: HoraiSlot[];
-}
-
-function fmtTime(date: Date, timezone: string): string {
-  try {
-    return new Intl.DateTimeFormat('en-IN', {
-      timeZone: timezone,
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    }).format(date);
-  } catch {
-    return date.toISOString().slice(11, 16);
-  }
 }
 
 function getLocalWeekday(dateStr: string): number {

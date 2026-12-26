@@ -1,6 +1,7 @@
 import * as Astronomy from 'astronomy-engine';
 import { KARANA_NAMES, NAKSHATRAS, RASIS, TITHI_NAMES, YOGA_NAMES } from './constants';
 import {
+  formatLocalTime,
   getMoonrise,
   getSiderealPlanetPosition,
   getSunriseSunset,
@@ -46,12 +47,7 @@ export interface DayDetails {
 const AMRITA_SIDDHA_NAK = [12, 4, 0, 16, 7, 26, 3];
 
 function fmt(date: Date, tz: string, refDate: string): string {
-  let s: string;
-  try {
-    s = new Intl.DateTimeFormat('en-IN', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: true }).format(date);
-  } catch {
-    s = date.toISOString().slice(11, 16);
-  }
+  const s = formatLocalTime(date, tz);
   return localDateOf(date, tz) > refDate ? `${s} (+1)` : s;
 }
 

@@ -25,7 +25,7 @@ import {
   WandSparkles,
 } from 'lucide-react-native';
 import { RELATION_LABELS, SavedProfile, TileKey, useVinnoli } from '../../src/context/AppContext';
-import { castBirthChart } from '../../src/vedic/chart';
+import { getBirthChartSigns } from '../../src/vedic/chart';
 import { PressScale, Reveal, Skeleton } from '../../src/components/ui';
 import { DailyShieldCard } from '../../src/components/DailyShieldCard';
 import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
@@ -164,7 +164,7 @@ export default function HomeScreen() {
       setRecent(
         (lastOpened ? [lastOpened, ...savedProfiles.filter(p => p.id !== lastOpened.id)] : savedProfiles).slice(0, 6).map((p) => {
           try {
-            const c = castBirthChart({ ...p, ayanamsa });
+            const c = getBirthChartSigns({ ...p, ayanamsa });
             return { p, moon: c.moonSign, lagna: c.ascendant };
           } catch {
             return { p, moon: { ta: '—', en: '—' }, lagna: { ta: '—', en: '—' } };

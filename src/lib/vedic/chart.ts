@@ -83,6 +83,15 @@ export function castBirthChart(input: BirthInput): FullChartResult {
   return chartMemo(JSON.stringify(input), () => castBirthChartRaw(input));
 }
 
+/** The two natal signs shown on a profile card need no house, strength or dasha calculations. */
+export function getBirthChartSigns(input: BirthInput) {
+  const ayanamsa = input.ayanamsa ?? 'lahiri';
+  const utc = localDateTimeToUtc(input.date, input.unknownTime ? '06:00' : input.time, input.timezone);
+  const lagna = getSiderealAscendant(utc, input.lat, input.lng, ayanamsa);
+  const moon = getSiderealPlanetPosition('Mo', utc, ayanamsa).longitude;
+  return { ascendant: RASIS[Math.floor(lagna / 30) % 12], moonSign: RASIS[Math.floor(moon / 30) % 12] };
+}
+
 function castBirthChartRaw(input: BirthInput): FullChartResult {
   const ayanamsaType = input.ayanamsa ?? 'lahiri';
   const effectiveTime = input.unknownTime ? '06:00' : input.time;

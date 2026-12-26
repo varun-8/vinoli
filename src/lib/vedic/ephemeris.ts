@@ -33,6 +33,32 @@ export function getAyanamsa(jd: number, type: AyanamsaType = 'lahiri'): number {
   return 23.8571667 + precessionDeg;
 }
 
+const formatters = new Map<string, Intl.DateTimeFormat>();
+function zoneFormatter(kind: 'clock' | 'date' | 'time', timezone: string) {
+  const key = `${kind}|${timezone}`;
+  const existing = formatters.get(key);
+  if (existing) return existing;
+  const dateFields = { year: 'numeric', month: '2-digit', day: '2-digit' } as const;
+  const timeFields = { hour: '2-digit', minute: '2-digit' } as const;
+  const formatter = kind === 'date' ? new Intl.DateTimeFormat('en-CA', { timeZone: timezone, ...dateFields })
+    : kind === 'time' ? new Intl.DateTimeFormat('en-IN', { timeZone: timezone, ...timeFields, hour12: true })
+    : new Intl.DateTimeFormat('en-US', { timeZone: timezone, ...dateFields, ...timeFields, second: '2-digit', hour12: false });
+  if (formatters.size >= 48) {
+    const oldest = formatters.keys().next().value;
+    if (oldest !== undefined) formatters.delete(oldest);
+  }
+  formatters.set(key, formatter);
+  return formatter;
+}
+
+export function formatLocalTime(date: Date, timezone: string): string {
+  try {
+    return zoneFormatter('time', timezone).format(date);
+  } catch {
+    return date.toISOString().slice(11, 16);
+  }
+}
+
 /**
  * Convert a local wall-clock date ("YYYY-MM-DD") and time ("HH:MM") in an IANA timezone
  * into an exact UTC Date object without external timezone libraries.
@@ -44,16 +70,7 @@ export function localDateTimeToUtc(dateStr: string, timeStr: string, timezone: s
   const wallAsUtc = Date.UTC(y, m - 1, d, hh, mm, 0);
 
   try {
-    const formatter = new Intl.DateTimeFormat('en-US', {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    });
+    const formatter = zoneFormatter('clock', timezone);
     // Offset (ms) of the timezone at a given real instant
     const offsetAt = (instantMs: number): number => {
       const parts = formatter.formatToParts(new Date(instantMs));
@@ -76,12 +93,7 @@ export function localDateTimeToUtc(dateStr: string, timeStr: string, timezone: s
 /** Local calendar date ("YYYY-MM-DD") of an instant in an IANA timezone. */
 export function localDateOf(date: Date, timezone: string): string {
   try {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(date);
+    return zoneFormatter('date', timezone).format(date);
   } catch {
     return date.toISOString().slice(0, 10);
   }
@@ -207,12 +219,18 @@ export function getSiderealAscendant(
 /**
  * Compute exact local Sunrise & Sunset using astronomy-engine
  */
+const solarTimes = new Map<string, { sunrise: number; sunset: number }>();
+
 export function getSunriseSunset(
   dateStr: string,
   lat: number,
   lng: number,
   timezone: string
 ): { sunrise: Date; sunset: Date } {
+  const key = `${dateStr}|${lat}|${lng}|${timezone}`;
+  const cached = solarTimes.get(key);
+  if (cached) return { sunrise: new Date(cached.sunrise), sunset: new Date(cached.sunset) };
+
   const midnightUtc = localDateTimeToUtc(dateStr, '00:00', timezone);
   const observer = new Astronomy.Observer(lat, lng, 0);
 
@@ -226,6 +244,11 @@ export function getSunriseSunset(
     if (nextSet) sunset = nextSet.date;
   }
 
+  if (solarTimes.size >= 256) {
+    const oldest = solarTimes.keys().next().value;
+    if (oldest !== undefined) solarTimes.delete(oldest);
+  }
+  solarTimes.set(key, { sunrise: sunrise.getTime(), sunset: sunset.getTime() });
   return { sunrise, sunset };
 }
 
