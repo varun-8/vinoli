@@ -7,7 +7,7 @@ import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { Href, useRouter } from 'expo-router';
-import { Bell, Bot, Calculator, DatabaseBackup, Check, ChevronDown, ChevronRight, Info, LockKeyhole, MapPin, Palette, Users } from 'lucide-react-native';
+import { Bell, Bot, CalendarDays, Calculator, DatabaseBackup, Check, ChevronDown, ChevronRight, Info, LockKeyhole, MapPin, Palette, Users } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
 import { NavHeader, Reveal, Segmented } from '../src/components/ui';
 import { AYANAMSA_OPTIONS } from '../src/services/ayanamsa';
@@ -474,6 +474,18 @@ export default function SettingsScreen() {
             <Section icon={LockKeyhole} tint={theme.accentBlue} title={t('தனியுரிமை', 'Privacy')}
               summary={t('செயலி பூட்டு', 'App lock')} open={openId === 'privacy'} onToggle={() => toggle('privacy')}>
               <AppLockSetting />
+            </Section>
+          )}
+          {Platform.OS !== 'web' && (
+            <Section icon={CalendarDays} tint={theme.indigo} title={t('நாட்காட்டி விட்ஜெட்', 'Calendar widget')}
+              summary={t('முகப்புத் திரை', 'Home screen')} open={openId === 'widget'} onToggle={() => toggle('widget')}>
+              <Text style={{ color: theme.textMuted }}>
+                {t('விண்ணொளியின் நிறுவப்பட்ட செயலியில், சாதன முகப்புத் திரையின் விட்ஜெட் பட்டியலில் தமிழ் நாட்காட்டியைச் சேர்க்கவும்.',
+                  'In an installed Vinnoli build, add Tamil Calendar from your device’s home-screen widget picker.')}
+              </Text>
+              {Platform.OS === 'android' && <Text style={{ color: theme.textMuted }}>
+                {t('நாட்காட்டியைப் புதுப்பிக்க விண்ணொளியைத் திறக்கவும்.', 'Open Vinnoli to refresh the widget.')}
+              </Text>}
             </Section>
           )}
           <Section icon={DatabaseBackup} tint={theme.green} title={t('காப்புப்பிரதி', 'Backup')} summary={t('ஏற்றுமதி · இறக்குமதி', 'Export · Import')} open={openId === 'backup'} onToggle={() => toggle('backup')}>

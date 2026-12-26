@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { CalendarWidgetSync } from '../src/widgets/CalendarWidgetSync';
 import { AppLock, useAppLocked } from '../src/components/AppLock';
 import { AppLoadingScreen } from '../src/components/AppLoadingScreen';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
@@ -69,6 +70,7 @@ function RootNavigator() {
         <Stack.Screen name="compass" options={{ headerShown: false, animation: 'fade_from_bottom' }} />
       </Stack>
       {!locked && <LocationConfirm />}
+      <CalendarWidgetSync />
     </>
   );
 }

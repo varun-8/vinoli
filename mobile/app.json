@@ -63,7 +63,31 @@
         }
       ],
       "expo-secure-store",
-      ["expo-local-authentication", { "faceIDPermission": "Use Face ID to unlock your Vinnoli charts." }]
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Use Face ID to unlock your Vinnoli charts."
+        }
+      ],
+      ["expo-widgets", {
+        "enableAndroid": true,
+        "widgets": [
+          {
+            "name": "TamilCalendarIOS",
+            "displayName": "தமிழ் நாட்காட்டி",
+            "description": "Tamil date, tithi, nakshatra and Rahu Kalam for your calendar location.",
+            "ios": { "supportedFamilies": ["systemSmall", "systemMedium"], "initialLayout": "src/widgets/CalendarIOS.tsx" },
+            "android": null
+          },
+          {
+            "name": "TamilCalendarAndroid",
+            "displayName": "தமிழ் நாட்காட்டி",
+            "description": "Tamil Panchangam from Vinnoli.",
+            "ios": null,
+            "android": { "targetCellWidth": 3, "targetCellHeight": 2, "initialLayout": "src/widgets/CalendarAndroid.tsx" }
+          }
+        ]
+      }]
     ],
     "experiments": {
       "typedRoutes": true
