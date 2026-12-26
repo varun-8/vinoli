@@ -83,7 +83,12 @@ export async function scheduleShieldAlerts(chart: FullChartResult, timezone: str
   const N = await loadNotifications();
   if (!N) return 0;
   try {
-    await N.cancelAllScheduledNotificationsAsync();
+    const existing = await N.getAllScheduledNotificationsAsync();
+    for (const request of existing) {
+      if (request.identifier.startsWith('shield-') || /^(🛡️ |✨ )/.test(request.content.title ?? '')) {
+        await N.cancelScheduledNotificationAsync(request.identifier);
+      }
+    }
     if (!s.enabled) return 0;
     const perm = await N.getPermissionsAsync();
     if (!perm.granted) return 0;
@@ -103,6 +108,7 @@ export async function scheduleShieldAlerts(chart: FullChartResult, timezone: str
       const ta = lang === 'ta';
       const when = (ta ? sh.windowsTa : sh.windowsEn).join(' · ');
       await N.scheduleNotificationAsync({
+        identifier: `shield-${ds}`,
         content: {
           title: `${sh.level === 'alert' ? '🛡️ ' : '✨ '}${ta ? sh.titleTa : sh.titleEn}`,
           body: `${ta ? sh.bodyTa : sh.bodyEn}${when ? `\n${when}` : ''}`,

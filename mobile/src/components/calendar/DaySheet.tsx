@@ -4,6 +4,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SkyCardBackground, skyColors } from '../jathagam/SkyCardBackground';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, HeartHandshake, MapPin, Share2, X } from 'lucide-react-native';
+import { ReminderButton } from '../ReminderButton';
+import { localDateTimeToUtc } from '../../vedic/ephemeris';
 import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
 import type { GowriSlot, HoraiSlot } from '../../vedic/panchangam';
@@ -172,6 +174,10 @@ export function DaySheet({ visible, onClose, day, details, detailsFailed, onRetr
             </View> : null}
           </LinearGradient>
           <ScrollView ref={scrollRef} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+            <ReminderButton key={dateStr + location.timezone} id={`calendar-${dateStr}-${location.timezone}`}
+              at={localDateTimeToUtc(dateStr, '09:00', location.timezone).getTime()}
+              title={`${highlight?.label ?? t('நாட்காட்டி நினைவூட்டல்', 'Calendar reminder')} · ${localDate}`}
+              label={t('காலை 9 மணிக்கு நினைவூட்டு', 'Remind me at 9 AM local time')} />
             <Group title={t('தமிழ் பஞ்சாங்கம்', 'Tamil Panchangam')} icon="day">
               <View style={factRow}>
                 <Fact label={t('திதி', 'Tithi')} value={t(p.tithi.ta, p.tithi.en)} detail={until(details?.tithiEnd.until)} next={nextLabel(details?.tithiEnd)} />

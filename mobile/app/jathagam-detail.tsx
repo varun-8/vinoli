@@ -14,6 +14,7 @@ import { PlanetsTab } from '../src/components/chart/PlanetsTab';
 import { DashaTab } from '../src/components/chart/DashaTab';
 import { StrengthsTab } from '../src/components/chart/StrengthsTab';
 import { BirthReadingSummary } from '../src/components/jathagam/BirthReadingSummary';
+import { ReminderButton } from '../src/components/ReminderButton';
 import { MobileVedicChart } from '../src/components/MobileVedicChart';
 import { GlowPulse } from '../src/components/chart/GlowPulse';
 import { SwipeDeck, SwipeDeckHandle } from '../src/components/SwipeDeck';
@@ -267,6 +268,11 @@ export default function JathagamDetail() {
                     </Text>
                   </Card>
                 </View>
+
+                {!activeInput.unknownTime && <ReminderButton key={activeInput.id + dm.endIso}
+                  id={`dasha-${activeInput.id}-${dm.endIso}`} at={Date.parse(dm.endIso)}
+                  title={t('மகாதசை மாற்றம்', 'Mahadasha transition')}
+                  label={t('மகாதசை மாற்றத்தை நினைவூட்டு', 'Remind me when Mahadasha changes')} />}
 
                 {presentYogas.length ? (
                   <View style={{ gap: 8 }}>

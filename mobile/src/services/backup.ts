@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export const BACKUP_APP = 'vinnoli-backup';
 export const BACKUP_VERSION = 1;
 /** Rebuildable caches are not worth backing up. */
-const SKIP = new Set(['vinnoli_holidays_v1', 'vinnoli.resources.v1']);
+const SKIP = new Set(['vinnoli_holidays_v1', 'vinnoli.resources.v1', 'vinnoli_device_lock']);
 
 export interface BackupFile {
   app: typeof BACKUP_APP;
@@ -62,7 +62,7 @@ export function parseBackup(text: string): ParseResult {
 
 /** Writes the backup over the matching keys (other keys are left alone). */
 export async function restoreBackup(backup: BackupFile, store: KV = AsyncStorage): Promise<number> {
-  const pairs = Object.entries(backup.data) as [string, string][];
+  const pairs = Object.entries(backup.data).filter(([key]) => isBackupKey(key));
   await store.multiSet(pairs);
   return pairs.length;
 }
