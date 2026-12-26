@@ -1,8 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { recentChart } from '../../src/services/recentChartNavigation';
 import { addDaysStr } from '../../src/vedic/ephemeris';
 import { PAGE_MAX_WIDTH, pageStyles } from '../../src/components/pageStyles';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -68,6 +69,35 @@ export default function HomeScreen() {
   const { lang, theme, t, location, openLocationPicker, activeInput, savedProfiles, lastOpenedChartId, selectProfile, ayanamsa } = useVinnoli();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+
+  const [hiddenTools, setHiddenTools] = useState<string[]>([]);
+  const [toolDraft, setToolDraft] = useState<string[] | null>(null);
+  const [toolsReady, setToolsReady] = useState(false);
+  const [savingTools, setSavingTools] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void AsyncStorage.getItem('vinnoli_home_hidden_tools').then(value => {
+      if (!active || !value) return;
+      const stored: unknown = JSON.parse(value);
+      if (Array.isArray(stored)) setHiddenTools(QUICK.filter(tile => stored.includes(tile.route)).map(tile => tile.route));
+    }).catch(() => {}).finally(() => {
+      if (active) setToolsReady(true);
+    });
+    return () => { active = false; };
+  }, []);
+  async function saveTools() {
+    if (!toolDraft || savingTools) return;
+    setSavingTools(true);
+    try {
+      await AsyncStorage.setItem('vinnoli_home_hidden_tools', JSON.stringify(toolDraft));
+      setHiddenTools(toolDraft);
+      setToolDraft(null);
+    } catch {
+      Alert.alert(t('கருவிகளைச் சேமிக்க முடியவில்லை', 'Could not save dashboard tools'));
+    } finally {
+      setSavingTools(false);
+    }
+  }
 
   const lastOpened = recentChart(savedProfiles, lastOpenedChartId);
   const resumeProfile = lastOpened ?? activeInput;
@@ -300,11 +330,29 @@ export default function HomeScreen() {
 
         {/* Tools */}
         <View style={{ gap: 12 }}>
-          <Reveal delay={140}>
-            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.textMuted }]}>{t('கருவிகள்', 'Explore')}</Text>
-          </Reveal>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.textMuted, flex: 1 }]}>{t('கருவிகள்', 'Explore')}</Text>
+            <Pressable accessibilityRole="button" disabled={!toolsReady || savingTools} onPress={() => toolDraft ? void saveTools() : setToolDraft(hiddenTools)}
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10 }}>
+              <Text style={{ color: theme.accentBlue, fontWeight: '700' }}>{toolDraft ? t('சேமி', 'Save') : t('மாற்று', 'Customize')}</Text>
+            </Pressable>
+          </View>
+          {toolDraft && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {QUICK.map(tile => {
+                const shown = !toolDraft.includes(tile.route);
+                return <Pressable key={tile.route} accessibilityRole="checkbox" accessibilityState={{ checked: shown }} disabled={savingTools}
+                  onPress={() => setToolDraft(previous => previous && (shown ? [...previous, tile.route] : previous.filter(route => route !== tile.route)))}
+                  style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 14, backgroundColor: shown ? theme.accentBlueSoft : theme.bgSubtle }}>
+                  <Text style={{ color: shown ? theme.accentBlue : theme.textMuted, fontWeight: '700' }}>
+                    {shown ? '✓ ' : ''}{t(tile.ta, tile.en)}
+                  </Text>
+                </Pressable>;
+              })}
+            </View>
+          )}
           <View style={[styles.grid, { columnGap: gap, rowGap: gap }]} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
-            {QUICK.map((tile, i) => (
+            {QUICK.filter(tile => !(toolDraft ?? hiddenTools).includes(tile.route)).map((tile, i) => (
               <Reveal key={tile.en} delay={170 + i * 35} distance={10} duration={300}>
                 <PressScale onPress={() => router.push((tile.route === '/ai-prompt' ? aiRoute : tile.route) as Href)} scaleTo={0.95} accessibilityRole="button" accessibilityLabel={t(tile.ta, tile.en)}>
                   <View style={[styles.quick, { width: tileW, backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
