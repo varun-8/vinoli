@@ -33,7 +33,7 @@ import { moonPhaseEmoji, VRATAM_EMOJI, VRATAM_META, VratamType } from '../../src
 import { useToday } from '../../src/components/calendar/useToday';
 import { useNowHours } from '../../src/components/almanac/useNowHours';
 import { isAiEnabled, useAiConfig } from '../../src/services/aiConfig';
-import { describeNow, nowStatus } from '../../src/vedic/nowStatus';
+import { describeNow, nowStatus, toHours } from '../../src/vedic/nowStatus';
 import { dayShareText } from '../../src/vedic/shareToday';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
@@ -117,6 +117,7 @@ export default function HomeScreen() {
   const { config: aiConfig } = useAiConfig();
   const aiRoute = isAiEnabled(aiConfig) ? '/ai-chat' : '/ai-prompt';
   const nowH = useNowHours(location.timezone);
+  const sky = today && (nowH < toHours(today.p.sunrise) || nowH >= toHours(today.p.sunset)) ? 'Mo' : 'Su';
   const nowSt = today ? nowStatus(today.p, nowH, today.prev) : null;
   const now = nowSt ? describeNow(nowSt, lang) : null;
   const nowTone = nowSt?.tone ?? 'neutral';
@@ -189,8 +190,8 @@ export default function HomeScreen() {
         {/* Today */}
         {today ? (
           <Reveal delay={30}>
-              <LinearGradient colors={skyColors('Su')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.today}>
-                <SkyCardBackground planet="Su" />
+              <LinearGradient colors={skyColors(sky)} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.today}>
+                <SkyCardBackground planet={sky} />
                 <View style={styles.todayHead}>
                   <Pressable onPress={() => router.navigate('/(tabs)/panchangam' as Href)}
                     accessibilityRole="button" accessibilityLabel={t('இன்றைய பஞ்சாங்கம்', "Today's almanac")}

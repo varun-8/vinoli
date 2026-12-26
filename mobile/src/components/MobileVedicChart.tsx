@@ -5,7 +5,7 @@ import Svg, { Circle, Line, Polygon, Rect, Text as SvgText } from 'react-native-
 import { LinearGradient } from 'expo-linear-gradient';
 import { GRAHAS, GrahaId, RASIS } from '../vedic/constants';
 import { GrahaPlacement } from '../vedic/strengths';
-import { ThemePalette, useVinnoli } from '../context/AppContext';
+import { ThemePalette, useVinnoli, useVinnoliAppearance } from '../context/AppContext';
 import { PlanetSheet } from './chart/PlanetSheet';
 
 interface Props {
@@ -65,14 +65,18 @@ const dignityMark = (d?: string) => (d === 'Exalted' ? '↑' : d === 'Debilitate
 
 /** Opening effect: the chart gently flips in and fades up. No glow or background layers. */
 function ChartIntro({ children, replayKey }: { children: React.ReactNode; replayKey: string }) {
-  const p = useRef(new Animated.Value(0)).current;
+  const { reduceMotion } = useVinnoliAppearance();
+  const p = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
   useEffect(() => {
+    if (reduceMotion) { p.setValue(1); return; }
     p.setValue(0);
-    Animated.timing(p, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [replayKey, p]);
-  const flip = p.interpolate({ inputRange: [0, 1], outputRange: ['-60deg', '0deg'] });
+    const intro = Animated.timing(p, { toValue: 1, duration: 255, easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false });
+    intro.start();
+    return () => intro.stop();
+  }, [replayKey, p, reduceMotion]);
+  const flip = p.interpolate({ inputRange: [0, 1], outputRange: ['-8deg', '0deg'] });
   const opacity = p.interpolate({ inputRange: [0, 0.4], outputRange: [0, 1], extrapolate: 'clamp' });
-  const scale = p.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] });
+  const scale = p.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] });
   return <Animated.View style={{ opacity, transform: [{ perspective: 900 }, { rotateY: flip }, { scale }] }}>{children}</Animated.View>;
 }
 
