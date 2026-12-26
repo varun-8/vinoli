@@ -299,6 +299,8 @@ export default function PoruthamScreen() {
   const [tab, setTab] = useState<'porutham' | 'dosham' | 'sandhi'>('porutham');
   const [mainView, setMainView] = useState<'match' | 'history'>('match');
   const [history, setHistory] = useState<MatchRecord[]>([]);
+  const [historyQuery, setHistoryQuery] = useState('');
+  const matches = history.filter(rec => [rec.bride.name, rec.groom.name].some(name => name.toLowerCase().includes(historyQuery.trim().toLowerCase())));
   const [histOpen, setHistOpen] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
@@ -497,6 +499,11 @@ export default function PoruthamScreen() {
 
           {mainView === 'history' ? (
             <Reveal key="hist" distance={10} duration={280} style={{ gap: 12 }}>
+              {history.length > 0 && <TextInput value={historyQuery} onChangeText={setHistoryQuery}
+                accessibilityLabel={t('வரலாற்றில் தேடு', 'Search match history')} clearButtonMode="while-editing"
+                placeholder={t('மணமக்கள் பெயரில் தேடு', 'Search either name')} placeholderTextColor={theme.textMuted}
+                style={{ backgroundColor: theme.bgSurface, color: theme.textPrimary, borderRadius: 16, paddingHorizontal: 16, minHeight: 50 }} />}
+              {history.length > 0 && !matches.length && <Text style={{ color: theme.textMuted }}>{t('பதிவுகள் இல்லை', 'No matching records')}</Text>}
               {history.length === 0 ? (
                 <Card style={styles.emptyHist}>
                   <View style={[styles.emptyIcon, { backgroundColor: theme.accentBlueSoft }]}>
@@ -508,7 +515,7 @@ export default function PoruthamScreen() {
                   </Text>
                 </Card>
               ) : (
-                history.map((rec) => {
+                matches.map((rec) => {
                   const open = histOpen === rec.id;
                   const col = rec.isMatched ? theme.green : rec.totalScore >= 5 ? theme.amber : theme.rose;
                   const soft = rec.isMatched ? theme.greenSoft : rec.totalScore >= 5 ? theme.amberSoft : theme.roseSoft;

@@ -69,6 +69,10 @@ function AiPromptScreen() {
   const toggleTopic = (id: AiFocus) =>
     setFocus((cur) => (cur.includes(id) ? (cur.length > 1 ? cur.filter((x) => x !== id) : cur) : [...cur, id]));
   const [question, setQuestion] = useState('');
+  const suggestion = focus.includes('career') ? t('வேலை மாற்றத்திற்கு எப்போது தயாராகலாம்?', 'When should I prepare for a job change?')
+    : focus.includes('marriage') ? t('திருமணத்திற்கு முன் என்ன பேச வேண்டும்?', 'What should we discuss before marriage?')
+    : focus.includes('health') ? t('எந்த தினசரி பழக்கங்களில் கவனம் தேவை?', 'Which daily habits should I focus on?')
+    : t('அடுத்த ஆறு மாதங்களில் எதில் கவனம் தேவை?', 'What deserves attention over the next six months?');
   const [reply, setReply] = useState<AiReplyLang>('ta');
   const [picked, setSections] = useState<AiSections>(DEFAULT_AI_SECTIONS);
   // Sections the chosen topics need are switched on (and locked) automatically.
@@ -245,6 +249,10 @@ function AiPromptScreen() {
                     );
                   })}
                 </View>
+                {!question && <Pressable accessibilityRole="button" onPress={() => setQuestion(suggestion)}
+                  style={{ backgroundColor: theme.accentBlueSoft, padding: 13, borderRadius: 16, minHeight: 46 }}>
+                  <Text style={{ color: theme.accentBlue, fontWeight: '600' }}>＋ {suggestion}</Text>
+                </Pressable>}
                 <TextInput
                   value={question}
                   onChangeText={setQuestion}
