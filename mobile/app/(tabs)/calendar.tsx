@@ -147,10 +147,16 @@ export default function TamilCalendarScreen() {
     });
   };
 
-  const upcoming = useMemo(() => calendarAgenda(rawCells, holidayMap, lang,
+  const [filter, setFilter] = useState<'all' | 'festival' | 'fast'>('all');
+  const agenda = useMemo(() => calendarAgenda(rawCells, holidayMap, lang,
     year === todayYear && month === todayMonth ? today : null,
     (vratam) => ({ label: lang === 'ta' ? VRATAM_META[vratam].nameTa : VRATAM_META[vratam].nameEn, icon: VRATAM_ICON[vratam] }),
   ), [rawCells, holidayMap, year, month, today, todayYear, todayMonth, lang]);
+
+  const upcoming = filter === 'all' ? agenda : agenda.filter(row => {
+    const cell = rawCells.find(day => day?.dateStr === row.date);
+    return filter === 'fast' ? !!cell?.vratamType : !!cell?.festivalNames?.length || !!holidayMap[row.date]?.length;
+  });
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
@@ -206,9 +212,21 @@ export default function TamilCalendarScreen() {
         </Pressable>
 
         {!ready ? <Text accessibilityRole="text" style={[styles.source, { color: theme.textMuted }]}>{t('தமிழ் தேதிகள் கணக்கிடப்படுகின்றன…', 'Calculating Tamil dates…')}</Text> : null}
-        {upcoming.length ? (
+        {agenda.length ? (
           <View style={[styles.section, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
             <Text accessibilityRole="header" style={[styles.sectionName, { color: theme.textPrimary }]}>{year === todayYear && month === todayMonth ? t('வரவிருக்கும் விசேஷங்கள்', 'Coming up this month') : t('மாத விசேஷங்கள்', 'This month’s observances')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: 8 }}>
+              {(['all', 'festival', 'fast'] as const).map(id => (
+                <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: filter === id }}
+                  onPress={() => { setFilter(id); setExpandedAgendaMonth(null); }}
+                  style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 16, backgroundColor: filter === id ? theme.accentBlueSoft : theme.bgSubtle }}>
+                  <Text style={{ color: filter === id ? theme.accentBlue : theme.textMuted, fontWeight: '700' }}>
+                    {id === 'all' ? t('அனைத்தும்', 'All') : id === 'fast' ? t('விரதம்', 'Fasts') : t('விழா / விடுமுறை', 'Festivals & holidays')}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            {!upcoming.length && <Text style={{ color: theme.textMuted }}>{t('இந்தப் பிரிவில் நாட்கள் இல்லை', 'No matching dates in this period')}</Text>}
             {(agendaExpanded ? upcoming : upcoming.slice(0, 4)).map((item) => (
               <Pressable key={item.date} onPress={() => openDay(item.date)} accessibilityRole="button" accessibilityLabel={item.date + ', ' + item.titles.join(', ')} style={[styles.event, { borderTopColor: theme.border }]}>
                 <View style={[styles.eventDate, { backgroundColor: item.date === today ? theme.accentBlue : theme.accentBlueSoft }]}>
