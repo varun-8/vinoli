@@ -1,16 +1,17 @@
-import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { Check, Copy, Sparkles } from 'lucide-react-native';
+import { Bookmark, Check, Copy, Share2, Sparkles } from 'lucide-react-native';
 import { Text } from '../AppText';
 import { useVinnoli } from '../../context/AppContext';
 import { Markdown } from './Markdown';
 
 /** One AI reply, set on a themed card with a small header and a copy action. */
-export const AnswerCard = React.memo(function AnswerCard({ text, label, sample }: { text: string; label?: string; sample?: boolean }) {
+export const AnswerCard = React.memo(function AnswerCard({ text, label, sample, bookmarked, onBookmark }: { text: string; label?: string; sample?: boolean; bookmarked?: boolean; onBookmark?: () => void }) {
   const { theme, t } = useVinnoli();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const copy = async () => {
     await Clipboard.setStringAsync(text);
     setCopied(true);
@@ -27,7 +28,17 @@ export const AnswerCard = React.memo(function AnswerCard({ text, label, sample }
           {label ?? t('AI பலன்', 'AI reading')}
           {sample ? `  ·  ${t('மாதிரி', 'sample')}` : ''}
         </Text>
-        <Pressable onPress={copy} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('நகலெடு', 'Copy')} style={styles.copy}>
+        {onBookmark && (
+          <Pressable onPress={onBookmark} accessibilityRole="button" accessibilityState={{ selected: bookmarked }}
+            accessibilityLabel={bookmarked ? t('சேமிப்பை நீக்கு', 'Remove saved answer') : t('பதிலைச் சேமி', 'Save answer')} style={styles.copy}>
+            <Bookmark size={17} color={theme.accentBlue} fill={bookmarked ? theme.accentBlue : 'none'} />
+          </Pressable>
+        )}
+        <Pressable onPress={() => Share.share({ message: text }).catch(() => Alert.alert(t('பகிர முடியவில்லை', 'Could not share')))}
+          accessibilityRole="button" accessibilityLabel={t('பகிர்', 'Share answer')} style={styles.copy}>
+          <Share2 size={17} color={theme.textMuted} />
+        </Pressable>
+        <Pressable onPress={copy} accessibilityRole="button" accessibilityLabel={t('நகலெடு', 'Copy')} style={styles.copy}>
           {copied ? <Check size={16} color={theme.green} strokeWidth={2.6} /> : <Copy size={16} color={theme.textMuted} />}
         </Pressable>
       </View>
@@ -42,6 +53,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   badge: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   label: { flex: 1, fontSize: 12, fontWeight: '800', letterSpacing: 0.4 },
-  copy: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  copy: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   rule: { height: StyleSheet.hairlineWidth },
 });

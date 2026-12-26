@@ -1,11 +1,12 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { pageStyles } from '../src/components/pageStyles';
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Href, useRouter } from 'expo-router';
-import { ArrowUp, Bot, ChevronLeft, Plus, RotateCcw, Settings2, Square } from 'lucide-react-native';
+import { ArrowUp, Bookmark, Bot, ChevronLeft, Plus, RotateCcw, Settings2, Square } from 'lucide-react-native';
 import { useVinnoli } from '../src/context/AppContext';
 import { isAiEnabled, isAiReady, PROVIDER_DEFAULTS, useAiConfig } from '../src/services/aiConfig';
 import { useAiThread } from '../src/components/ai/useAiThread';
@@ -56,6 +57,11 @@ function sampleReply(topicTitle: string, lang: 'ta' | 'en') {
 
 /** In-app AI astrologer: pick a life area for a full reading, then keep asking, all inside the app. */
 export default function AiChatScreen() {
+  const { activeInput } = useVinnoli();
+  return <AiChatForProfile key={activeInput.id} profileId={activeInput.id} />;
+}
+
+function AiChatForProfile({ profileId }: { profileId: string }) {
   const { theme, t, lang, chart, location } = useVinnoli();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -73,10 +79,44 @@ export default function AiChatScreen() {
   const [draft, setDraft] = useState('');
   const thread = useAiThread(config, (ttl) => sampleReply(ttl, replyLang), replyLang);
   const { turns, busy, error } = thread;
+  const savedKey = `vinnoli_ai_saved_${profileId}`;
+  const [saved, setSaved] = useState<{ text: string; label?: string }[] | null>(null);
+  const [showSaved, setShowSaved] = useState(false);
+  const saving = useRef(false);
+  useEffect(() => {
+    let active = true;
+    void AsyncStorage.getItem(savedKey).then(value => {
+      const stored: unknown = value ? JSON.parse(value) : [];
+      if (active) setSaved(Array.isArray(stored) ? stored.filter(item => typeof item?.text === 'string' &&
+        (item.label === undefined || typeof item.label === 'string')) : []);
+    }).catch(() => {
+      if (active) setSaved(null);
+    });
+    return () => { active = false; };
+  }, [savedKey]);
+
+  async function bookmark(text: string, label?: string) {
+    if (!saved || saving.current) return;
+    const next = saved.some(item => item.text === text)
+      ? saved.filter(item => item.text !== text)
+      : [{ text, label }, ...saved];
+    saving.current = true;
+    try {
+      await AsyncStorage.setItem(savedKey, JSON.stringify(next));
+      setSaved(next);
+    } catch {
+      Alert.alert(t('பதிலைச் சேமிக்க முடியவில்லை', 'Could not save the answer'));
+    } finally {
+      saving.current = false;
+    }
+  }
+
 
   useEffect(() => {
-    setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
-  }, [turns, busy]);
+    if (!turns.length || showSaved) return;
+    const handle = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
+    return () => clearTimeout(handle);
+  }, [turns, busy, showSaved]);
 
   const startTopic = (tp: (typeof TOPICS)[number]) => {
     if (busy) return;
@@ -136,7 +176,13 @@ export default function AiChatScreen() {
             </Text>
           </View>
         </View>
-        {turns.length > 0 ? (
+        {saved && (
+          <Pressable onPress={() => setShowSaved(value => !value)} accessibilityRole="button" accessibilityState={{ selected: showSaved }}
+            accessibilityLabel={showSaved ? t('உரையாடலுக்குத் திரும்பு', 'Return to chat') : t('சேமித்த பதில்கள்', 'Saved answers')} style={styles.barBtn}>
+            <Bookmark size={20} color={showSaved ? theme.accentBlue : theme.textMuted} fill={showSaved ? theme.accentBlue : 'none'} />
+          </Pressable>
+        )}
+        {!showSaved && turns.length > 0 ? (
           <Pressable onPress={reset} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('புதிய பலன்', 'New reading')} style={styles.barBtn}>
             <Plus size={22} color={theme.textPrimary} />
           </Pressable>
@@ -147,7 +193,15 @@ export default function AiChatScreen() {
       </View>
 
       <ScrollView ref={scroll} contentContainerStyle={[pageStyles.column, styles.body]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        {!loaded ? null : !enabled ? (
+        {showSaved ? (
+          <View style={{ gap: 12 }}>
+            <Text accessibilityRole="header" style={{ color: theme.textPrimary, fontWeight: '800', fontSize: 20 }}>{t('சேமித்த பதில்கள்', 'Saved answers')}</Text>
+            {saved?.length === 0 && <Text style={{ color: theme.textMuted }}>{t('இன்னும் பதில்கள் சேமிக்கப்படவில்லை', 'No saved answers yet')}</Text>}
+            {saved?.map(item => (
+              <AnswerCard key={item.text} text={item.text} label={item.label} bookmarked onBookmark={() => bookmark(item.text)} />
+            ))}
+          </View>
+        ) : !loaded ? null : !enabled ? (
           <View style={[styles.empty, { borderColor: theme.border }]}>
             <View style={[styles.emptyBadge, { backgroundColor: theme.accentBlueSoft }]}>
               <Bot size={26} color={theme.accentBlue} strokeWidth={1.9} />
@@ -218,7 +272,9 @@ export default function AiChatScreen() {
                 )
               ) : (
                 <Reveal key={i} distance={10}>
-                  <AnswerCard text={m.content} label={topic && i === 1 ? `${topic.emoji} ${title(topic)}` : undefined} sample={testing} />
+                  <AnswerCard text={m.content} label={topic && i === 1 ? `${topic.emoji} ${title(topic)}` : undefined} sample={testing}
+                    bookmarked={saved?.some(item => item.text === m.content)}
+                    onBookmark={saved && !testing ? () => bookmark(m.content, topic ? title(topic) : undefined) : undefined} />
                 </Reveal>
               )
             )}
@@ -245,7 +301,7 @@ export default function AiChatScreen() {
         )}
       </ScrollView>
 
-      {enabled ? (
+      {enabled && !showSaved ? (
         <View style={[pageStyles.column, styles.composer, { borderTopColor: theme.border, backgroundColor: theme.bgCanvas, paddingBottom: Math.max(insets.bottom, 10) }]}>
           <TextInput
             value={draft}
