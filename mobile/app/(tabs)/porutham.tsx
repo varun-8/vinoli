@@ -405,7 +405,7 @@ export default function PoruthamScreen() {
     deleteMatch(id).then(setHistory).catch(() => {});
     setHistOpen((o) => (o === id ? null : o));
   };
-  const promptFor = (r: PoruthamResult, b: string, g: string) => (q: string) => buildMatchPrompt(r, lang, b, g, { question: q });
+  const promptFor = (r: PoruthamResult) => (q: string) => buildMatchPrompt(r, lang, { question: q });
   const fmtWhen = (ms: number) => {
     const d = new Date(ms);
     return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
@@ -560,7 +560,7 @@ export default function PoruthamScreen() {
                         <Reveal distance={6} duration={240}>
                           <MatchAiSwitch
                             title={`${rec.bride.name} ♥ ${rec.groom.name}`}
-                            build={promptFor(computeFullMarriageMatch(rec.bride, rec.groom), rec.bride.name, rec.groom.name)}
+                            build={promptFor(computeFullMarriageMatch(rec.bride, rec.groom))}
                           />
                         </Reveal>
                       ) : null}
@@ -991,7 +991,7 @@ export default function PoruthamScreen() {
               </SwipeDeck>
 
               <Reveal delay={200} distance={12}>
-                <MatchAiSwitch title={t('உங்கள் எதிர்கால வாழ்க்கை எப்படி இருக்கும்?', 'How will your life together unfold?')} build={promptFor(result, bride, groom)} />
+                <MatchAiSwitch title={t('பொருத்தத்தின் சாதகங்களும் கவனிக்க வேண்டியவையும்', 'Compatibility strengths and cautions')} build={promptFor(result)} />
               </Reveal>
 
               <Text style={[styles.sectionNote, { color: theme.textMuted }]}>

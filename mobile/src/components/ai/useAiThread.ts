@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { parseReadingResponse, READING_RESPONSE_RULES, renderReadingResponse } from './readingResponse';
+import { parseReadingResponse, READING_RESPONSE_RULES, renderGroundedReading } from './readingResponse';
 import { askAi, AiConfig, ChatTurn, isAiReady } from '../../services/aiConfig';
 
 export interface ThreadMsg extends ChatTurn {
@@ -62,17 +62,17 @@ export function useAiThread(config: AiConfig, sample: (title: string) => string,
         answer = sampleRef.current(title.current);
       } else {
         const turns = history.map(({ role, content }) => ({ role, content }));
-        const context = system.current;
+        const context = READING_RESPONSE_RULES + '\nCurrent reply language: ' + (language.current === 'ta' ? 'Tamil' : 'English') + '\n\n' + system.current;
         const includeTiming = allowTiming.current;
         const raw = await askAi(cfg.current, context, turns, ctl.signal);
         try {
-          answer = renderReadingResponse(parseReadingResponse(raw), language.current, includeTiming);
+          answer = renderGroundedReading(parseReadingResponse(raw), language.current, context, includeTiming);
         } catch {
           // Do not display or send back malformed output; request a clean regeneration once.
           if (ctl.signal.aborted) return;
           const retry = await askAi(cfg.current, context + '\nReturn only valid result JSON and keep all chart facts private.', turns, ctl.signal);
           try {
-            answer = renderReadingResponse(parseReadingResponse(retry), language.current, includeTiming);
+            answer = renderGroundedReading(parseReadingResponse(retry), language.current, context, includeTiming);
           } catch {
             throw new Error(language.current === 'ta'
               ? 'பலனை எளிமையான வடிவில் பெற முடியவில்லை. மீண்டும் முயலுங்கள்.'

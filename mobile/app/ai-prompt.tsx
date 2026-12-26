@@ -120,7 +120,8 @@ function AiPromptScreen() {
   const lines = text.split('\n').length;
   const approxTokens = estimateTokens(text);
   const activeRequired = requiredSections([activeTopic]);
-  const onCount = SECTION_ROWS.filter(({ key }) => activeRequired.has(key) || picked[key]).length;
+  const chartEvidence = activeTopic !== 'health' && !activeInput.unknownTime;
+  const onCount = !chartEvidence ? 0 : SECTION_ROWS.filter(({ key }) => activeRequired.has(key) || picked[key]).length;
 
   const toggle = (k: keyof AiSections, v: boolean) => setSections((s) => ({ ...s, [k]: v }));
   const setAll = (v: boolean) =>
@@ -304,7 +305,13 @@ function AiPromptScreen() {
           </Reveal>
         ) : null}
 
-        {tab === 1 ? (
+        {tab === 1 && !chartEvidence ? (
+          <Card style={styles.card}>
+            <Text style={{ color: theme.textPrimary }}>{activeTopic === 'health'
+              ? t('இந்தப் பதில் பொது நல்வாழ்வைப் பற்றியது. ஜாதக விவரங்கள் சேர்க்கப்படாது.', 'Wellbeing guidance uses your question only. Birth chart details are omitted.')
+              : t('பிறந்த நேரம் தெரியாததால், நிலையான தகவல்கள் மட்டுமே சேர்க்கப்படும்.', 'Birth time is unknown, so the prompt includes stable facts only.')}</Text>
+          </Card>
+        ) : tab === 1 ? (
           <Reveal key="t1" distance={10}>
             <View style={{ gap: 14 }}>
               <Card style={styles.card}>
@@ -376,7 +383,7 @@ function AiPromptScreen() {
                   {[
                     { v: String(lines), l: `📄 ${t('வரிகள்', 'Lines')}` },
                     { v: `~${approxTokens}`, l: `🔤 ${t('டோக்கன்', 'Tokens')}` },
-                    { v: `${onCount}/${SECTION_ROWS.length}`, l: `🧩 ${t('பகுதிகள்', 'Sections')}` },
+                    { v: `${onCount}/${chartEvidence ? SECTION_ROWS.length : 0}`, l: `🧩 ${t('பகுதிகள்', 'Sections')}` },
                   ].map((s) => (
                     <View key={s.l} style={styles.readyStat}>
                       <Text style={styles.readyVal}>{s.v}</Text>

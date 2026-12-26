@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert';
-import { parseReadingResponse, renderReadingResponse } from '../mobile/src/components/ai/readingResponse';
+import { parseReadingResponse, renderGroundedReading, renderReadingResponse } from '../mobile/src/components/ai/readingResponse';
 import { computeVimshottariDasha } from '../mobile/src/vedic/dasha';
 import { buildMatchPrompt } from '../mobile/src/vedic/poruthamPrompt';
 import { computeFullMarriageMatch } from '../mobile/src/vedic/porutham';
@@ -47,12 +47,21 @@ const bride: BirthInput = {
   timezone: 'Asia/Kolkata', lat: 13.08, lng: 80.27, place: 'Chennai',
 };
 const groom: BirthInput = { ...bride, name: 'Fixture B', gender: 'male', date: '1995-03-14' };
-const match = buildMatchPrompt(computeFullMarriageMatch(bride, groom), 'ta', bride.name, groom.name);
-assert.match(match, /COMPUTED COMPATIBILITY/);
-assert.match(match, /Do not print a Basis line/);
+const match = buildMatchPrompt(computeFullMarriageMatch(bride, groom), 'ta');
+assert.match(match, /Computed indicators/);
+assert.doesNotMatch(match, /Fixture A|Fixture B|1996-08-22|BIRTH CHARTS/);
+assert.match(match, /Do not show numbers, planetary data/);
 assert.doesNotMatch(match, /ASK FIRST|Suggested questions/);
-const unknown = buildMatchPrompt(computeFullMarriageMatch({ ...bride, unknownTime: true }, groom), 'ta', bride.name, groom.name);
+const unknown = buildMatchPrompt(computeFullMarriageMatch({ ...bride, unknownTime: true }, groom), 'ta');
 assert.match(unknown, /verified birth times are missing/);
 assert.doesNotMatch(unknown, /COMPUTED COMPATIBILITY|BIRTH CHARTS/);
+
+const timingContext = '@window career-1 2027-03 2027-04';
+const grounded = renderGroundedReading({ ...tamil, timing: ['career-1 | மாற்றத்திற்குத் தயாராகலாம்.', 'career-9 | காட்டக்கூடாது.'] }, 'ta', timingContext, true);
+assert.match(grounded, /2027.*மாற்றத்திற்குத் தயாராகலாம்/);
+assert.doesNotMatch(grounded, /காட்டக்கூடாது|career-1/);
+assert.doesNotMatch(renderGroundedReading({ ...tamil, timing: ['career-1 | மாற்றத்திற்குத் தயாராகலாம்.'] }, 'ta', timingContext, false), /2027/);
+assert.throws(() => renderGroundedReading(good, 'ta', timingContext, true));
+assert.throws(() => renderGroundedReading({ ...tamil, summary: '2029ல் வேலை கிடைக்கும்.' }, 'ta', timingContext, true));
 
 console.log('Reading response, compatibility uncertainty, and nested dasha boundary checks passed');

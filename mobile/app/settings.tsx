@@ -132,7 +132,9 @@ function AiSettings() {
       </View>
       <Field label={t('மாடல்', 'Model')} value={draft.model} onChangeText={(v) => set({ model: v })} placeholder={def.model || 'model-name'} />
       <Text style={[styles.hint, { color: theme.textMuted }]}>
-        {t('key இந்தச் சாதனத்தின் பாதுகாப்பான சேமிப்பில் இருக்கும்; நீங்கள் தேர்ந்த சேவைக்கு மட்டுமே அனுப்பப்படும். கேள்விகளுடன் உங்கள் ஜாதக விவரங்களும் செல்லும்.', 'The key is kept in this device’s secure storage and is sent only to the service you chose. Your chart data goes along with each question.')}
+        {Platform.OS === 'web'
+          ? t('உலாவியில் விசை இந்த அமர்வுக்கு மட்டும் இருக்கும். கேள்வியும் தேவையான ஜாதகத் தகவலும் தேர்ந்த சேவைக்குச் செல்லும்.', 'On the web, the key stays in this tab for the session. Your question and relevant chart facts go to the chosen service.')
+          : t('விசை சாதனத்தின் பாதுகாப்பான சேமிப்பில் இருக்கும். கேள்வியும் தேவையான ஜாதகத் தகவலும் தேர்ந்த சேவைக்குச் செல்லும்.', 'The key is stored securely on this device. Your question and relevant chart facts go to the chosen service.')}
       </Text>
       <View style={[styles.testRow, { borderColor: theme.border }]}>
         <View style={{ flex: 1 }}>

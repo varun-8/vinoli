@@ -42,7 +42,10 @@ export function loadAiConfig(): Promise<AiConfig> {
 
 async function readAiConfig(): Promise<AiConfig> {
   try {
-    const [apiKey, meta] = await Promise.all([SecureStore.getItemAsync(KEY_SECRET), AsyncStorage.getItem(KEY_META)]);
+    const [apiKey, meta] = await Promise.all([
+      SecureStore.isAvailableAsync().then(available => available ? SecureStore.getItemAsync(KEY_SECRET) : null).catch(() => null),
+      AsyncStorage.getItem(KEY_META),
+    ]);
     const m = meta ? (JSON.parse(meta) as Partial<AiConfig>) : {};
     return { ...EMPTY_AI_CONFIG, ...m, apiKey: apiKey ?? '' };
   } catch {
@@ -53,8 +56,11 @@ async function readAiConfig(): Promise<AiConfig> {
 export async function saveAiConfig(c: AiConfig): Promise<void> {
   const { apiKey, ...meta } = c;
   await AsyncStorage.setItem(KEY_META, JSON.stringify(meta));
-  if (apiKey.trim()) await SecureStore.setItemAsync(KEY_SECRET, apiKey.trim());
-  else await SecureStore.deleteItemAsync(KEY_SECRET);
+  // Browsers keep the API key in memory for this tab; provider preferences can still persist.
+  if (await SecureStore.isAvailableAsync()) {
+    if (apiKey.trim()) await SecureStore.setItemAsync(KEY_SECRET, apiKey.trim());
+    else await SecureStore.deleteItemAsync(KEY_SECRET);
+  }
   cached = c;
 }
 

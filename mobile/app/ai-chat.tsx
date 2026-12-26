@@ -14,7 +14,7 @@ import { useAiThread, type ThreadSnapshot } from '../src/components/ai/useAiThre
 import { AnswerCard } from '../src/components/ai/AnswerCard';
 import { ConfirmSheet } from '../src/components/ConfirmSheet';
 import { Thinking } from '../src/components/ai/Thinking';
-import { AiFocus, buildTopicReadingPackets, classifyReadingTopics, inferReadingTopics } from '../src/vedic/exportText';
+import { AiFocus, buildChartText, classifyReadingTopics, inferReadingTopics } from '../src/vedic/exportText';
 import { FullChartResult } from '../src/vedic/chart';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { TOPICS } from '../src/components/ai/topics';
@@ -28,13 +28,7 @@ const FOLLOW_UPS: [string, string][] = [
 
 /** The same data the copy-paste prompt carries: the topic's houses, lords, charts, dasha and every section it needs. */
 function promptFor(chart: FullChartResult, focus: AiFocus | AiFocus[], reply: 'ta' | 'en', here: { lat: number; lng: number; timezone: string; label: string }, question = '') {
-  const packets = buildTopicReadingPackets(chart, { focus, reply, question, here });
-  if (packets.length === 1 || chart.input.unknownTime) {
-    if (packets.length === 1) return packets[0].text;
-    return '# VEDIC READING — BIRTH TIME UNKNOWN\n' + packets.map((packet) => packet.text).join('\n\n');
-  }
-  return 'Multiple topics: keep each topic linked only to its own evidence. Answer them in the given order.\n\n'
-    + packets.map((packet) => packet.text.replace(/^- ONLY ONE TOPIC WAS CHOSEN:.*\n/m, '')).join('\n\n');
+  return buildChartText(chart, { focus, reply, question, here });
 }
 
 /** A clearly labelled UI example; never pretend to interpret a real chart in test mode. */

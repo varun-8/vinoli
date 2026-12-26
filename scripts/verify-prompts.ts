@@ -20,6 +20,10 @@ const check = (label: string, focus: AiFocus[], txt: string) => {
   worst = Math.max(worst, tk);
   if (tk >= PROMPT_TOKEN_LIMIT) fail(`${label}: ${tk} tokens`);
   if (/ASK FIRST|Please answer these|reply with only a short list of questions/i.test(txt) || !txt.includes('Do NOT ask the user any questions')) fail(`${label}: question rule`);
+  if (focus.length === 1 && focus[0] === 'health') {
+    if (!txt.startsWith('# WELLNESS GUIDANCE ONLY') || /D1 PLANETS|@window|DOSHA CHECKS|birth star/i.test(txt)) fail(`${label}: wellness prompt contains chart evidence`);
+    return;
+  }
   if (txt.includes('BIRTH TIME UNKNOWN')) {
     for (const hidden of ['D1 PLANETS', '## TOPIC TIMELINE', 'Lagna ', 'Age today', '06:00']) {
       if (txt.includes(hidden)) fail(label + ': estimated-time chart leaked ' + hidden);
@@ -61,7 +65,7 @@ for (const [ci, c] of charts.entries()) {
   for (const { focus, text } of packs) {
     check('topic packet ' + ci + ' ' + focus, [focus], text);
     if (text !== buildChartText(c, { focus, today })) fail('topic packet differs from independent reading');
-    if (!c.input.unknownTime && !text.includes('## COMPUTED FACTS — ' + TOPIC_SPECS[focus].title.toUpperCase())) {
+    if (focus !== 'health' && !c.input.unknownTime && !text.includes('## COMPUTED FACTS — ' + TOPIC_SPECS[focus].title.toUpperCase())) {
       fail('topic packet omitted computed facts: ' + focus);
     }
   }

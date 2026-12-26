@@ -11,7 +11,7 @@ export const TOPICS: { id: AiFocus; emoji: string; tone: TileKey; ta: string; en
   { id: 'marriage', emoji: '💍', tone: 'pink', ta: 'திருமணம்', en: 'Marriage', subTa: 'துணை, காலம்', subEn: 'Spouse & timing' },
   { id: 'children', emoji: '👶', tone: 'sky', ta: 'குழந்தைகள்', en: 'Children', subTa: 'புத்திர பாக்கியம்', subEn: 'Progeny' },
   { id: 'family', emoji: '👨‍👩‍👧', tone: 'cyan', ta: 'குடும்பம்', en: 'Family', subTa: 'பெற்றோர், உடன்பிறப்பு', subEn: 'Parents & siblings' },
-  { id: 'health', emoji: '🩺', tone: 'red', ta: 'ஆரோக்கியம்', en: 'Health', subTa: 'உடல் நலம்', subEn: 'Weak areas' },
+  { id: 'health', emoji: '🩺', tone: 'red', ta: 'ஆரோக்கியம்', en: 'Health', subTa: 'உடல் நலம்', subEn: 'Everyday wellbeing' },
   { id: 'education', emoji: '🎓', tone: 'purple', ta: 'கல்வி', en: 'Education', subTa: 'படிப்பு, தேர்வு', subEn: 'Studies & exams' },
   { id: 'property', emoji: '🏠', tone: 'green', ta: 'சொத்து & வீடு', en: 'Property', subTa: 'நிலம், வாகனம்', subEn: 'Home & vehicle' },
   { id: 'foreign', emoji: '✈️', tone: 'cyan', ta: 'வெளிநாடு', en: 'Foreign', subTa: 'பயணம், குடியேற்றம்', subEn: 'Travel & settle' },
