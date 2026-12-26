@@ -23,7 +23,8 @@ import {
   X as XIcon,
 } from 'lucide-react-native';
 import { useVinnoli } from '../../src/context/AppContext';
-import { CheckStatus, computeFullMarriageMatch, DoshamPerson, PoruthamResult } from '../../src/vedic/porutham';
+import { localDateOf } from '../../src/vedic/ephemeris';
+import { CheckStatus, computeFullMarriageMatch, DASHA_SANDHI_MIN_MONTHS, DASHA_SANDHI_PREFERRED_MONTHS, DoshamPerson, PoruthamResult } from '../../src/vedic/porutham';
 import { DatePickerField, TimePickerField } from '../../src/components/DateTimePickerField';
 import { PlaceAutocomplete, PlaceOption } from '../../src/components/PlaceAutocomplete';
 import { Card, PressScale, Reveal, Segmented, StateView } from '../../src/components/ui';
@@ -325,6 +326,10 @@ export default function PoruthamScreen() {
   const toTop = () => scrollRef.current?.scrollTo({ y: 0, animated: true });
 
   const fillFrom = (p: (typeof savedProfiles)[number]) => {
+    if (p.unknownTime) {
+      setErrorMsg(t('இந்த ஜாதகத்தின் பிறந்த நேரம் தெரியவில்லை. சரியான நேரத்தை உள்ளிடவும்.', 'This saved chart has no birth time. Enter the known birth time to compare it.'));
+      return;
+    }
     const place = { label: p.place, lat: p.lat, lng: p.lng, timezone: p.timezone };
     if (active === 'bride') {
       setBrideName(p.name);
@@ -929,10 +934,15 @@ export default function PoruthamScreen() {
                         </View>
                       </View>
                       <Text style={[styles.doshaMain, { color: theme.textPrimary }]}>{lang === 'ta' ? result.dashaSandhi.noteTa : result.dashaSandhi.noteEn}</Text>
-                      <Text style={[styles.doshaTxt, { color: theme.textMuted }]}>{lang === 'ta' ? result.dashaSandhi.lordsNoteTa : result.dashaSandhi.lordsNoteEn}</Text>
+                      {result.dashaSandhi.transitionGapMonths !== null && (
+                        <Text style={[styles.doshaTxt, { color: theme.textMuted }]}>
+                          {t(`இடைவெளி ${result.dashaSandhi.transitionGapMonths.toFixed(1)} மாதங்கள் · குறைந்தது ${DASHA_SANDHI_MIN_MONTHS}, சிறந்தது ${DASHA_SANDHI_PREFERRED_MONTHS}`,
+                            `${result.dashaSandhi.transitionGapMonths.toFixed(1)} months apart · minimum ${DASHA_SANDHI_MIN_MONTHS}, preferred ${DASHA_SANDHI_PREFERRED_MONTHS}`)}
+                        </Text>
+                      )}
                     </Card>
 
-                    {([['bride', bride, result.dashaSandhi.bride], ['groom', groom, result.dashaSandhi.groom]] as const).map(([k, who, d]) => {
+                    {result.dashaSandhi.transitionGapMonths !== null && ([['bride', bride, result.dashaSandhi.bride], ['groom', groom, result.dashaSandhi.groom]] as const).map(([k, who, d]) => {
                       const col = d.state === 'sandhi' ? theme.rose : d.state === 'approaching' ? theme.amber : theme.green;
                       const soft = d.state === 'sandhi' ? theme.roseSoft : d.state === 'approaching' ? theme.amberSoft : theme.greenSoft;
                       const frac = Math.min(1, d.monthsSince / Math.max(d.monthsSince + d.monthsLeft, 1));
@@ -968,7 +978,7 @@ export default function PoruthamScreen() {
                             <Text style={[styles.doshaTxt, { color: col, fontWeight: '800' }]}>
                               {t(`${Math.round(d.monthsLeft)} மாதம் மீதம்`, `${Math.round(d.monthsLeft)} months left`)}
                             </Text>
-                            <Text style={[styles.doshaTxt, { color: theme.textMuted }]}>{d.endIso.slice(0, 7)}</Text>
+                            <Text style={[styles.doshaTxt, { color: theme.textMuted }]}>{localDateOf(new Date(d.endIso), (k === 'bride' ? result.brideChart : result.groomChart)?.input.timezone ?? 'Asia/Kolkata')}</Text>
                           </View>
                           <Text style={[styles.doshaTxt, { color: theme.textMuted }]}>{lang === 'ta' ? d.noteTa : d.noteEn}</Text>
                         </Card>
@@ -987,7 +997,7 @@ export default function PoruthamScreen() {
               <Text style={[styles.sectionNote, { color: theme.textMuted }]}>
                 {t(
                   '10 பொருத்தங்களில் குறைந்தது 6 வேண்டும்; ரஜ்ஜு, வேதை கட்டாயம்; 8+ உத்தமம். இது வழிகாட்டி மட்டுமே — இறுதி முடிவுக்கு அனுபவமுள்ள ஜோதிடரை அணுகவும்.',
-                  'At least 6 of 10 should match; Rajju & Vedhai are mandatory; 8+ is highly recommended. Guidance only — consult an experienced astrologer for the final decision.'
+                  'This score uses the strict Rajju and Vedhai rules. A score of 6 or more passes if both are clear. Some schools review opposite Rajju directions separately.'
                 )}
               </Text>
 

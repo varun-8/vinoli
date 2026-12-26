@@ -1,5 +1,6 @@
 import { BirthInput, castBirthChart, FullChartResult } from './chart';
 import { GRAHAS, NAKSHATRAS, RASIS, YONI_TA } from './constants';
+import { vimshottariAt } from './dasha';
 import { KUJA_HOUSES, kujaDoshaException } from './strengths';
 
 export interface PoruthamItem {
@@ -11,6 +12,7 @@ export interface PoruthamItem {
   noteEn: string;
   noteTa: string;
   critical?: boolean;
+  review?: 'rajju-direction';
 }
 
 export interface SevvaiDoshaCheck {
@@ -61,6 +63,7 @@ export interface DashaSandhiCheck {
   status: CheckStatus;
   noteEn: string;
   noteTa: string;
+  transitionGapMonths: number | null;
   lordsNoteEn: string;
   lordsNoteTa: string;
 }
@@ -100,14 +103,8 @@ const RAJJU_GROUP: Record<number, 'Siro' | 'Kanta' | 'Nabhi' | 'Kati' | 'Pada'> 
   0: 'Pada', 8: 'Pada', 9: 'Pada', 17: 'Pada', 18: 'Pada', 26: 'Pada',
 };
 
-// What a shared Rajju is said to harm (classical Tamil reading).
-const RAJJU_HARM: Record<string, { en: string; ta: string }> = {
-  Siro: { en: "the husband's life", ta: 'கணவன் ஆயுள்' },
-  Kanta: { en: "the wife's life", ta: 'மனைவி ஆயுள்' },
-  Nabhi: { en: 'children and family line', ta: 'குழந்தை பாக்கியம்' },
-  Kati: { en: 'wealth and prosperity', ta: 'செல்வ வளம்' },
-  Pada: { en: 'stability — wandering and separation', ta: 'நிலைத்தன்மை — அலைச்சல், பிரிவு' },
-};
+// In each nine-star cycle the fifth star is head Rajju and has no opposite direction.
+const rajjuDirection = (nakshatra: number) => Math.sign(4 - (nakshatra % 9));
 
 const RAJJU_TA: Record<string, string> = {
   Siro: 'சிரோ ரஜ்ஜு (தலை)',
@@ -316,15 +313,21 @@ export function computeTenPorutham(
   const bRajju = RAJJU_GROUP[brideNakIdx];
   const gRajju = RAJJU_GROUP[groomNakIdx];
   const rajjuOk = bRajju !== gRajju;
+  const directionReview = !rajjuOk && rajjuDirection(brideNakIdx) * rajjuDirection(groomNakIdx) === -1;
   items.push({
     id: 'rajju',
-    nameEn: 'Rajju (Longevity · Critical)',
+    nameEn: 'Rajju (Critical)',
     nameTa: 'ரஜ்ஜுப் பொருத்தம் (மிக முக்கியம்)',
     critical: true,
     status: rajjuOk ? 'match' : 'mismatch',
     score: rajjuOk ? 1 : 0,
-    noteEn: rajjuOk ? `${bRajju} vs ${gRajju} Rajju — different, auspicious.` : `Both in ${bRajju} Rajju — Rajju Dosham, said to harm ${RAJJU_HARM[bRajju].en}.`,
-    noteTa: rajjuOk ? `${RAJJU_TA[bRajju]} ≠ ${RAJJU_TA[gRajju]} — உத்தமம்.` : `இருவரும் ${RAJJU_TA[bRajju]} — ரஜ்ஜு தோஷம்; ${RAJJU_HARM[bRajju].ta} பாதிக்கும் என்பர்.`,
+    ...(directionReview ? { review: 'rajju-direction' as const } : {}),
+    noteEn: rajjuOk ? `${bRajju} and ${gRajju} are different Rajju groups.`
+      : directionReview ? 'Strict Rajju fails. The stars have opposite directions, which some schools review as an exception.'
+      : `Both stars share ${bRajju} Rajju. The strict rule flags this pair.`,
+    noteTa: rajjuOk ? `${RAJJU_TA[bRajju]}, ${RAJJU_TA[gRajju]} வெவ்வேறு பிரிவுகள்.`
+      : directionReview ? 'கடுமையான ரஜ்ஜு விதியில் பொருத்தமில்லை. ஆரோகணம்–அவரோகணம் வேறுபடுவதால் சில மரபுகள் இதை விதிவிலக்காகப் பார்க்கின்றன.'
+      : `இருவரும் ${RAJJU_TA[bRajju]} பிரிவில் உள்ளனர். கடுமையான விதியில் பொருத்தமில்லை.`,
   });
 
   // 10. Vedhai (Critical)
@@ -412,6 +415,8 @@ export function evaluateSevvaiDosha(chart: FullChartResult): SevvaiDoshaCheck {
 }
 
 const MONTH_MS = 30.4375 * 86400 * 1000;
+export const DASHA_SANDHI_MIN_MONTHS = 6;
+export const DASHA_SANDHI_PREFERRED_MONTHS = 12;
 
 function personDosham(c: SevvaiDoshaCheck): DoshamPerson {
   return {
@@ -479,12 +484,12 @@ function compareDosham(
 /** Running Mahadasha of one partner and how close it is to a changeover (Dasa Sandhi ≈ ±6 months). */
 function dashaSandhiPerson(chart: FullChartResult, now: number): DashaSandhiPerson {
   const d = chart.dasha;
-  const cur = d.currentMahadasha;
+  const cur = vimshottariAt(d.mahadashas, new Date(now)).currentMahadasha;
   const idx = d.mahadashas.findIndex((m) => m.startIso === cur.startIso);
   const next = d.mahadashas[idx + 1];
   const monthsLeft = Math.max(0, (Date.parse(cur.endIso) - now) / MONTH_MS);
   const monthsSince = Math.max(0, (now - Date.parse(cur.startIso)) / MONTH_MS);
-  const state: DashaSandhiPerson['state'] = monthsLeft <= 6 || monthsSince <= 6 ? 'sandhi' : monthsLeft <= 18 ? 'approaching' : 'clear';
+  const state: DashaSandhiPerson['state'] = monthsLeft <= 6 || (idx > 0 && monthsSince <= 6) ? 'sandhi' : monthsLeft <= 18 ? 'approaching' : 'clear';
   const left = Math.round(monthsLeft);
   const nextEn = next?.lordEn ?? '—';
   const nextTa = next?.lordTa ?? '—';
@@ -518,39 +523,33 @@ function dashaSandhiPerson(chart: FullChartResult, now: number): DashaSandhiPers
   };
 }
 
-function evaluateDashaSandhi(brideChart: FullChartResult, groomChart: FullChartResult, now: number): DashaSandhiCheck {
+export function evaluateDashaSandhi(brideChart: FullChartResult, groomChart: FullChartResult, now: number): DashaSandhiCheck {
   const bride = dashaSandhiPerson(brideChart, now);
   const groom = dashaSandhiPerson(groomChart, now);
-  const bL = brideChart.dasha.currentMahadasha.lord;
-  const gL = groomChart.dasha.currentMahadasha.lord;
-  const lordsEnemy = bL !== gL && (GRAHAS[bL].enemies.includes(gL) || GRAHAS[gL].enemies.includes(bL));
-  const gapMonths = Math.abs(Date.parse(brideChart.dasha.currentMahadasha.endIso) - Date.parse(groomChart.dasha.currentMahadasha.endIso)) / MONTH_MS;
+  const datesAvailable = !brideChart.input.unknownTime && !groomChart.input.unknownTime &&
+    bride.nextLordEn !== '—' && groom.nextLordEn !== '—' &&
+    Date.parse(bride.endIso) > now && Date.parse(groom.endIso) > now;
+  const transitionGapMonths = datesAvailable
+    ? Math.abs(Date.parse(bride.endIso) - Date.parse(groom.endIso)) / MONTH_MS : null;
+  const status: CheckStatus = transitionGapMonths === null ? 'partial'
+    : transitionGapMonths < DASHA_SANDHI_MIN_MONTHS ? 'mismatch'
+    : transitionGapMonths < DASHA_SANDHI_PREFERRED_MONTHS ? 'partial' : 'match';
 
-  let status: CheckStatus = 'match';
-  let noteEn = 'Neither partner is at a dasha changeover — a steady time to marry.';
-  let noteTa = 'இருவருக்கும் தசா சந்தி இல்லை — திருமணத்திற்கு நிலையான காலம்.';
-  if (bride.state === 'sandhi' && groom.state === 'sandhi') {
-    status = 'mismatch';
-    noteEn = 'Both partners are in Dasa Sandhi at the same time — better to wait for the dashas to settle.';
-    noteTa = 'இருவரும் ஒரே நேரத்தில் தசா சந்தியில் உள்ளனர் — தசைகள் நிலைபெறும் வரை காத்திருப்பது நல்லது.';
-  } else if (bride.state === 'sandhi' || groom.state === 'sandhi') {
-    status = 'partial';
-    const who = bride.state === 'sandhi' ? 'bride' : 'groom';
-    noteEn = `The ${who} is in Dasa Sandhi — marriage is possible, but avoid rushing the date and consider a pariharam.`;
-    noteTa = `${who === 'bride' ? 'மணமகள்' : 'மணமகன்'} தசா சந்தியில் உள்ளார் — திருமணம் செய்யலாம்; அவசரம் வேண்டாம், பரிகாரம் நல்லது.`;
-  } else if (bride.state === 'approaching' || groom.state === 'approaching' || gapMonths < 12) {
-    status = 'partial';
-    noteEn = 'A dasha change is near for at least one partner — plan the wedding date with an astrologer.';
-    noteTa = 'ஒருவருக்கு தசை மாற்றம் நெருங்குகிறது — திருமண நாளை ஜோதிடருடன் தீர்மானிக்கவும்.';
-  }
-  const lordsNoteEn = lordsEnemy
-    ? `Running dasha lords ${bride.lordEn} (bride) and ${groom.lordEn} (groom) are natural enemies — expect friction until one changes.`
-    : `Running dasha lords ${bride.lordEn} (bride) and ${groom.lordEn} (groom) are not enemies.`;
-  const lordsNoteTa = lordsEnemy
-    ? `நடப்பு தசை அதிபதிகள் ${bride.lordTa} (மணமகள்), ${groom.lordTa} (மணமகன்) பகை — ஒரு தசை மாறும் வரை உரசல் இருக்கலாம்.`
-    : `நடப்பு தசை அதிபதிகள் ${bride.lordTa} (மணமகள்), ${groom.lordTa} (மணமகன்) பகை அல்ல.`;
-  if (lordsEnemy && status === 'match') status = 'partial';
-  return { bride, groom, status, noteEn, noteTa, lordsNoteEn, lordsNoteTa };
+  const noteEn = transitionGapMonths === null ? 'Reliable transition dates are unavailable for this comparison.'
+    : status === 'mismatch' ? 'The next transitions are under six months apart under this traditional rule.'
+    : status === 'partial' ? 'The next transitions meet the six-month minimum. This rule prefers at least twelve months.'
+    : 'The next transitions meet the preferred twelve-month gap.';
+  const noteTa = transitionGapMonths === null ? 'ஒப்பிட நம்பகமான தசை மாற்றத் தேதிகள் இல்லை.'
+    : status === 'mismatch' ? 'அடுத்த தசை மாற்றங்களுக்கு இடையில் ஆறு மாதங்களுக்கும் குறைவான இடைவெளி உள்ளது.'
+    : status === 'partial' ? 'ஆறு மாத இடைவெளி உள்ளது. இந்த மரபில் பன்னிரண்டு மாத இடைவெளி சிறந்ததாகக் கருதப்படுகிறது.'
+    : 'அடுத்த தசை மாற்றங்களுக்கு இடையில் குறைந்தது பன்னிரண்டு மாத இடைவெளி உள்ளது.';
+
+  return {
+    bride, groom, status, noteEn, noteTa, transitionGapMonths,
+    // Retained for saved clients. A comparison of dates makes no claim about relationship outcomes.
+    lordsNoteEn: 'This check compares the next Mahadasha transitions.',
+    lordsNoteTa: 'இது இருவரின் அடுத்த மகாதசை மாற்றத் தேதிகளை ஒப்பிடுகிறது.',
+  };
 }
 
 /**
@@ -588,12 +587,6 @@ export function computeFullMarriageMatch(brideInput: BirthInput, groomInput: Bir
       : 'Sevvai Dosham alignment is clear.'
     : 'One-sided Sevvai Dosham detected — consult an astrologer.';
 
-  // Dasha Sandhi check (Mahadasha ends within 18 months of each other)
-  const bEnd = new Date(brideChart.dasha.currentMahadasha.endIso).getTime();
-  const gEnd = new Date(groomChart.dasha.currentMahadasha.endIso).getTime();
-  const diffMonths = Math.abs(bEnd - gEnd) / (30.4375 * 86400 * 1000);
-  const dashaSandhi = diffMonths < 18;
-
   const sevvaiCheck = compareDosham('sevvai', 'Sevvai Dosham (Kuja)', 'செவ்வாய் தோஷம்', personDosham(brideSevvai), personDosham(groomSevvai), 'mismatch');
   const sarpaCheck = compareDosham('sarpa', 'Rahu–Ketu Dosham (Sarpa)', 'ராகு–கேது (சர்ப்ப) தோஷம்', evaluateSarpaDosha(brideChart), evaluateSarpaDosha(groomChart), 'partial');
   const kalaCheck = compareDosham('kalasarpa', 'Kala Sarpa Dosham', 'காலசர்ப்ப தோஷம்', evaluateKalaSarpa(brideChart), evaluateKalaSarpa(groomChart), 'partial');
@@ -615,11 +608,7 @@ export function computeFullMarriageMatch(brideInput: BirthInput, groomInput: Bir
     },
     dosham: [sevvaiCheck, sarpaCheck, kalaCheck],
     dashaSandhi: dashaSandhi2,
-    dashaSandhiNoteEn: dashaSandhi
-      ? `Advisory: both current Mahadashas end within ${Math.round(diffMonths)} months of each other — a period of change for the couple.`
-      : 'Current Mahadasha changeovers are well apart.',
-    dashaSandhiNoteTa: dashaSandhi
-      ? `குறிப்பு: இருவரின் நடப்பு மகா தசைகள் ${Math.round(diffMonths)} மாத இடைவெளியில் மாறுகின்றன — மாற்றக் காலம்.`
-      : 'நடப்பு தசை மாற்றங்கள் நெருக்கமாக இல்லை.',
+    dashaSandhiNoteEn: dashaSandhi2.noteEn,
+    dashaSandhiNoteTa: dashaSandhi2.noteTa,
   };
 }

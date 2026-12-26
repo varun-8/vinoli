@@ -5,7 +5,9 @@ const chk = (name: string, ok: boolean) => { if (!ok) { bad++; console.log('FAIL
 const get = (r: ReturnType<typeof computeTenPorutham>, id: string) => r.items.find((i) => i.id === id)!;
 const nk = (en: string) => NAKSHATRAS.findIndex((n) => n.en.startsWith(en));
 // Same star -> same Rajju -> mandatory failure, never "matched"
+const directionPair = computeTenPorutham(3, 1, 5, 2); // Rohini and Ardra, same Kanta group, opposite directions.
 const same = computeTenPorutham(nk('Rohini'), 1, nk('Rohini'), 1);
+chk('opposite Rajju directions flag review and preserve strict result', get(directionPair, 'rajju').review === 'rajju-direction' && !directionPair.isMatched);
 chk('same star fails rajju', get(same, 'rajju').status === 'mismatch' && !same.isMatched);
 // Vedhai pair Ashwini-Jyeshtha (both directions)
 chk('vedhai Ashwini-Jyeshtha', get(computeTenPorutham(nk('Ashwini'), 0, nk('Jyeshtha'), 7), 'vedhai').status === 'mismatch');
@@ -35,11 +37,21 @@ chk('10 items', r.items.length === 10 && r.items.filter((i) => i.critical).map((
 console.log(bad ? bad + ' failures' : 'porutham rules: all checks pass');
 
 // ---- Dosham + Dasa Sandhi on a real couple ----
-import { computeFullMarriageMatch } from '../mobile/src/vedic/porutham';
+import { computeFullMarriageMatch, evaluateDashaSandhi } from '../mobile/src/vedic/porutham';
 const full = computeFullMarriageMatch(
   { name: 'B', date: '1996-08-22', time: '09:15', timezone: 'Asia/Kolkata', lat: 13.08, lng: 80.27, place: 'Chennai', ayanamsa: 'lahiri', gender: 'female' } as any,
   { name: 'G', date: '1993-04-12', time: '06:40', timezone: 'Asia/Kolkata', lat: 9.92, lng: 78.12, place: 'Madurai', ayanamsa: 'lahiri', gender: 'male' } as any
 );
+if (full.brideChart && full.groomChart) {
+  const at = Date.parse('2026-12-06T00:00:00Z');
+  const comparison = evaluateDashaSandhi(full.brideChart, full.groomChart, at);
+  const gap = Math.abs(Date.parse(comparison.bride.endIso) - Date.parse(comparison.groom.endIso)) / (30.4375 * 86400_000);
+  chk('date gap agrees with transition dates', gap === comparison.transitionGapMonths);
+  chk('same date transitions fall below the minimum', evaluateDashaSandhi(full.brideChart, full.brideChart, at).status === 'mismatch');
+  const unknown = { ...full.groomChart, input: { ...full.groomChart.input, unknownTime: true } };
+  chk('unknown birth time blocks comparison', evaluateDashaSandhi(full.brideChart, unknown, at).transitionGapMonths === null);
+}
+if (bad) process.exitCode = 1;
 const ok = (n: string, c: boolean) => { if (!c) { console.log('FAIL', n); process.exitCode = 1; } };
 ok('3 dosham checks', full.dosham?.map((d) => d.id).join() === 'sevvai,sarpa,kalasarpa');
 ok('dasha sandhi present', !!full.dashaSandhi && full.dashaSandhi.bride.monthsLeft >= 0);
