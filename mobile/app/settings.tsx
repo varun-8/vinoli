@@ -5,7 +5,7 @@ import { Text, TextInput } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { Href, useRouter } from 'expo-router';
-import { Bell, Bot, CalendarDays, Calculator, DatabaseBackup, Check, ChevronDown, ChevronRight, Info, LockKeyhole, MapPin, Palette, Users } from 'lucide-react-native';
+import { Bell, Bot, Calculator, DatabaseBackup, Check, ChevronDown, ChevronRight, Info, LockKeyhole, MapPin, Palette, Users } from 'lucide-react-native';
 import { RELATION_LABELS, useVinnoli } from '../src/context/AppContext';
 import { NavHeader, Reveal, Segmented } from '../src/components/ui';
 import { AYANAMSA_OPTIONS } from '../src/services/ayanamsa';
@@ -14,7 +14,6 @@ import { AppLockSetting } from '../src/components/AppLock';
 import { CloudBackupSettings } from '../src/components/CloudBackupSettings';
 import { requestShieldPermission, scheduleShieldAlerts, SHIELD_TIMES, useShieldSettings } from '../src/services/dailyShieldNotify';
 import { ensureResourcesInstalled, getResourceStatus, InstalledResourceState } from '../src/services/resources';
-import { CalendarWidgetSettings } from '../src/components/CalendarWidgetSettings';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -361,10 +360,6 @@ export default function SettingsScreen() {
               <AppLockSetting />
             </Section>
           )}
-          <Section icon={CalendarDays} tint={theme.indigo} title={t('நாட்காட்டி விட்ஜெட்', 'Calendar widget')}
-            summary={t('முகப்புத் திரை', 'Home screen')} open={openId === 'widget'} onToggle={() => toggle('widget')}>
-            <CalendarWidgetSettings />
-          </Section>
           <Section icon={DatabaseBackup} tint={theme.green} title={t('காப்புப்பிரதி', 'Backup')} summary={t('மறைகுறியாக்கப்பட்ட கோப்பு', 'Encrypted file')} open={openId === 'backup'} onToggle={() => toggle('backup')}>
             <CloudBackupSettings />
           </Section>

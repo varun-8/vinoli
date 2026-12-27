@@ -5,7 +5,6 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-naviga
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { CalendarWidgetSync } from '../src/widgets/CalendarWidgetSync';
 import { AppLock, useAppLocked } from '../src/components/AppLock';
 import { AppLoadingScreen } from '../src/components/AppLoadingScreen';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
@@ -87,7 +86,6 @@ function RootNavigator() {
         <Stack.Screen name="compass" options={{ headerShown: false, animation: reduceMotion ? 'none' : 'fade_from_bottom' }} />
       </Stack>
       {!locked && <LocationConfirm />}
-      <CalendarWidgetSync />
     </ThemeProvider>
   );
 }
