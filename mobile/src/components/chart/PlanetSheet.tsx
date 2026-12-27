@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import React from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { DetailSheet } from '../DetailSheet';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowUpRight, Eye, Flame, Home, RotateCcw, Sparkles, Star, X } from 'lucide-react-native';
@@ -46,16 +47,7 @@ export function PlanetSheet({ id, onClose, placements, varga }: Props) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const p = id ? placements.find((x) => x.id === id) : undefined;
-  const open = !!id && !!p;
-
-  const prog = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!open) return;
-    prog.setValue(0);
-    Animated.timing(prog, { toValue: 1, duration: 360, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [open, id, prog]);
-
-  if (!p || !id) return <Modal visible={false} transparent />;
+  if (!p || !id) return null;
 
   const L = (ta: string, en: string) => (lang === 'ta' ? ta : en);
   const g = GRAHAS[p.id];
@@ -76,7 +68,6 @@ export function PlanetSheet({ id, onClose, placements, varga }: Props) {
   const scoreColor = p.score >= 45 ? theme.green : p.score >= 20 ? theme.accentBlue : p.score < 0 ? theme.rose : theme.textMuted;
   const pct = Math.max(4, Math.min(100, ((p.score + 30) / 110) * 100));
 
-  const sheetY = prog.interpolate({ inputRange: [0, 1], outputRange: [60, 0] });
   const chips: { label: string; icon?: React.ReactNode }[] = [
     { label: L(p.dignityTa, p.dignity) },
     ...(p.retrograde && !isNode ? [{ label: L('வக்ரம்', 'Retrograde'), icon: <RotateCcw size={11} color="#FFF" /> }] : []),
@@ -84,15 +75,8 @@ export function PlanetSheet({ id, onClose, placements, varga }: Props) {
   ];
 
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.root}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('மூடு', 'Close')} />
-        <Animated.View
-          style={[
-            styles.sheet,
-            { backgroundColor: theme.bgSurface, maxHeight: height * 0.78, opacity: prog, transform: [{ translateY: sheetY }] },
-          ]}
-        >
+    <DetailSheet onClose={onClose} style={[styles.sheet, { backgroundColor: theme.bgSurface, maxHeight: height * 0.78 }]}>
+      {close => <>
           <LinearGradient colors={[g.color, shade(g.color)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
             <View style={styles.headGlow} pointerEvents="none" />
             <SheetGrabber onDark style={{ marginBottom: 4 }} />
@@ -109,7 +93,7 @@ export function PlanetSheet({ id, onClose, placements, varga }: Props) {
                 </Text>
                 {note ? <Text style={styles.nick} numberOfLines={1}>{L(note.nick[0], note.nick[1])}</Text> : null}
               </View>
-              <Pressable onPress={onClose} hitSlop={10} style={styles.close} accessibilityRole="button" accessibilityLabel={t('மூடு', 'Close')}>
+              <Pressable onPress={close} hitSlop={10} style={styles.close} accessibilityRole="button" accessibilityLabel={t('மூடு', 'Close')}>
                 <X size={18} color="#FFF" />
               </Pressable>
             </View>
@@ -212,15 +196,12 @@ export function PlanetSheet({ id, onClose, placements, varga }: Props) {
               </View>
             ) : null}
           </ScrollView>
-        </Animated.View>
-      </View>
-    </Modal>
+      </>}
+    </DetailSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(6,8,20,0.55)' },
   sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden' },
   head: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 16, gap: 12, overflow: 'hidden' },
   headGlow: { position: 'absolute', top: -70, right: -50, width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(255,255,255,0.16)' },

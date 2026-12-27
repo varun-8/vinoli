@@ -7,10 +7,11 @@ const ORBIT = 15;
 
 /** One shimmering placeholder line: a soft highlight sweeps across it. */
 function Shimmer({ width, delay }: { width: `${number}%`; delay: number }) {
-  const { theme } = useVinnoliAppearance();
+  const { theme, reduceMotion } = useVinnoliAppearance();
   const x = useRef(new Animated.Value(0)).current;
   const [w, setW] = useState(240);
   useEffect(() => {
+    if (reduceMotion) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.delay(delay),
@@ -19,7 +20,8 @@ function Shimmer({ width, delay }: { width: `${number}%`; delay: number }) {
     );
     loop.start();
     return () => loop.stop();
-  }, [x, delay]);
+  }, [x, delay, reduceMotion]);
+  if (reduceMotion) return <View style={[styles.line, { width, backgroundColor: theme.bgSubtle }]} />;
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[styles.line, { width, backgroundColor: theme.bgSubtle }]}>
       <Animated.View style={{ ...StyleSheet.absoluteFill, width: w * 0.5, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-w * 0.5, w] }) }] }}>
@@ -31,13 +33,14 @@ function Shimmer({ width, delay }: { width: `${number}%`; delay: number }) {
 
 /** "Reading your chart" loader: three lights orbit a pulsing star while the status line cycles, over shimmering text lines. */
 export function Thinking({ phrases }: { phrases: string[] }) {
-  const { theme } = useVinnoliAppearance();
+  const { theme, reduceMotion, t } = useVinnoliAppearance();
   const spin = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0)).current;
   const swap = useRef(new Animated.Value(1)).current;
   const [i, setI] = useState(0);
 
   useEffect(() => {
+    if (reduceMotion) return;
     const a = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 2200, easing: Easing.linear, useNativeDriver: true }));
     const b = Animated.loop(
       Animated.sequence([
@@ -51,9 +54,10 @@ export function Thinking({ phrases }: { phrases: string[] }) {
       a.stop();
       b.stop();
     };
-  }, [spin, pulse]);
+  }, [spin, pulse, reduceMotion]);
 
   useEffect(() => {
+    if (reduceMotion || !phrases.length) return;
     let alive = true;
     const id = setInterval(() => {
       Animated.timing(swap, { toValue: 0, duration: 180, useNativeDriver: true }).start(() => {
@@ -67,7 +71,7 @@ export function Thinking({ phrases }: { phrases: string[] }) {
       clearInterval(id);
       swap.stopAnimation();
     };
-  }, [swap, phrases.length]);
+  }, [swap, phrases.length, reduceMotion]);
 
   const dots = [0, 120, 240].map((deg, k) => (
     <Animated.View
@@ -83,11 +87,11 @@ export function Thinking({ phrases }: { phrases: string[] }) {
       <View style={styles.row}>
         <View style={styles.orb}>
           <View style={[styles.ring, { borderColor: theme.border }]} />
-          {dots}
-          <Animated.Text style={[styles.star, { color: theme.accentBlue, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.15] }) }] }]}>✦</Animated.Text>
+          {!reduceMotion && dots}
+          <Animated.Text style={[styles.star, { color: theme.accentBlue }, !reduceMotion && { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.15] }) }] }]}>✦</Animated.Text>
         </View>
-        <Animated.Text style={[styles.phrase, { color: theme.textPrimary, opacity: swap, transform: [{ translateY: swap.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) }] }]} numberOfLines={1}>
-          {phrases[i % phrases.length]}
+        <Animated.Text accessibilityLiveRegion="polite" style={[styles.phrase, { color: theme.textPrimary }, !reduceMotion && { opacity: swap, transform: [{ translateY: swap.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) }] }]} numberOfLines={1}>
+          {reduceMotion ? t('பதில் தயாராகிறது…', 'Preparing the answer…') : phrases[i % phrases.length]}
         </Animated.Text>
       </View>
       <View style={{ gap: 7 }}>

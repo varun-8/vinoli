@@ -8,7 +8,7 @@ import { AppLock, useAppLocked } from '../src/components/AppLock';
 import { AppLoadingScreen } from '../src/components/AppLoadingScreen';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { LocationConfirm } from '../src/components/LocationConfirm';
-import { AppProvider, useVinnoli } from '../src/context/AppContext';
+import { AppProvider, useVinnoli, useVinnoliAppearance } from '../src/context/AppContext';
 import { ensureResourcesInstalled, subscribeFontsReady } from '../src/services/resources';
 import { isChartScreen } from '../src/services/recentChartNavigation';
 import { useWebTypefaces } from '../src/services/useWebTypefaces';
@@ -18,6 +18,7 @@ void SplashScreen.preventAutoHideAsync().catch(() => {});
 function RootNavigator() {
   useWebTypefaces();
   const locked = useAppLocked();
+  const { reduceMotion } = useVinnoliAppearance();
   const { ready, onboarded, theme, initError, retryInit, activeInput, markChartOpened } = useVinnoli();
   const router = useRouter();
   const segments = useSegments();
@@ -49,25 +50,25 @@ function RootNavigator() {
       <Stack
         screenOptions={{
           headerShown: false,
-          animation: 'ios_from_right',
+          animation: reduceMotion ? 'none' : 'ios_from_right',
           animationDuration: 220,
           gestureEnabled: true,
           freezeOnBlur: true,
           contentStyle: { backgroundColor: theme.bgCanvas },
         }}
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
-        <Stack.Screen name="onboarding" options={{ headerShown: false, animation: 'fade' }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: reduceMotion ? 'none' : 'fade' }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false, animation: reduceMotion ? 'none' : 'fade' }} />
         <Stack.Screen name="charts" options={{ headerShown: false }} />
         <Stack.Screen name="notes" options={{ headerShown: false }} />
         <Stack.Screen name="canvas" options={{ headerShown: false }} />
-        <Stack.Screen name="newchart" options={{ headerShown: false, animation: 'fade_from_bottom' }} />
+        <Stack.Screen name="newchart" options={{ headerShown: false, animation: reduceMotion ? 'none' : 'fade_from_bottom' }} />
         <Stack.Screen name="muhurtham" options={{ headerShown: false }} />
-        <Stack.Screen name="ai-prompt" options={{ headerShown: false, animation: 'fade_from_bottom' }} />
-        <Stack.Screen name="ai-chat" options={{ headerShown: false, animation: 'fade_from_bottom' }} />
+        <Stack.Screen name="ai-prompt" options={{ headerShown: false, animation: reduceMotion ? 'none' : 'fade_from_bottom' }} />
+        <Stack.Screen name="ai-chat" options={{ headerShown: false, animation: reduceMotion ? 'none' : 'fade_from_bottom' }} />
         <Stack.Screen name="jathagam-detail" options={{ headerShown: false }} />
         <Stack.Screen name="settings" options={{ headerShown: false }} />
-        <Stack.Screen name="compass" options={{ headerShown: false, animation: 'fade_from_bottom' }} />
+        <Stack.Screen name="compass" options={{ headerShown: false, animation: reduceMotion ? 'none' : 'fade_from_bottom' }} />
       </Stack>
       {!locked && <LocationConfirm />}
       <CalendarWidgetSync />

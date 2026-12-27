@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DetailSheet } from './DetailSheet';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AlertTriangle, Ban, CalendarDays, CheckCircle2, Clock, Sparkles, X } from 'lucide-react-native';
 import { Text } from './AppText';
@@ -73,7 +74,7 @@ export function MuhurthamDetail({
   );
   const rule = MUHURTHAM_RULES[activity];
 
-  if (!day || !p || !rating) return <Modal visible={false} transparent />;
+  if (!day || !p || !rating) return null;
 
   const mo = Number(day.dateStr.slice(5, 7)) - 1;
   const dayNum = Number(day.dateStr.slice(8));
@@ -84,10 +85,8 @@ export function MuhurthamDetail({
   const wk = (n: number) => (lang === 'ta' ? WEEKDAYS_TA : WEEKDAYS_EN)[n];
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('மூடு', 'Close')} />
-        <View style={[styles.sheet, { backgroundColor: theme.bgCanvas }]}>
+    <DetailSheet onClose={onClose} style={[styles.sheet, { backgroundColor: theme.bgCanvas }]}>
+      {close => <>
           <LinearGradient colors={tone} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
             <SheetGrabber onDark style={{ marginBottom: 6 }} />
             <View style={styles.heroTop}>
@@ -100,7 +99,7 @@ export function MuhurthamDetail({
                   {lang === 'ta' ? day.weekdayTa : day.weekdayEn} · {TAMIL_MONTHS[day.tamilMonthIdx]}
                 </Text>
               </View>
-              <Pressable onPress={onClose} style={styles.close} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('மூடு', 'Close')}>
+              <Pressable onPress={close} style={styles.close} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('மூடு', 'Close')}>
                 <X size={22} color="#FFF" />
               </Pressable>
             </View>
@@ -180,14 +179,12 @@ export function MuhurthamDetail({
               </Text>
             </Section>
           </ScrollView>
-        </View>
-      </View>
-    </Modal>
+      </>}
+    </DetailSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   sheet: { height: '90%', borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden' },
   hero: { paddingHorizontal: 20, paddingBottom: 18, paddingTop: 10, gap: 12 },
   heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { DetailSheet } from '../DetailSheet';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SkyCardBackground, skyColors } from '../jathagam/SkyCardBackground';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -149,10 +150,8 @@ export function DaySheet({ visible, onClose, day, details, detailsFailed, onRetr
         ? { icon: 'caution', label: t('சந்திராஷ்டமம்', 'Chandrashtamam') }
         : null;
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('நாள் விவரங்களை மூடு', 'Close day details')} />
-        <View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: theme.bgCanvas, paddingBottom: insets.bottom }]}>
+    <DetailSheet visible={visible} onClose={onClose} style={[styles.sheet, { backgroundColor: theme.bgCanvas, paddingBottom: insets.bottom }]}>
+      {close => <>
           <LinearGradient colors={skyColors(p.vara.lord)} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.header}>
             <SkyCardBackground planet={p.vara.lord} />
             <View style={styles.row}>
@@ -160,7 +159,7 @@ export function DaySheet({ visible, onClose, day, details, detailsFailed, onRetr
               <Pressable onPress={() => onShift(1)} disabled={nextDisabled} accessibilityState={{ disabled: nextDisabled }} accessibilityRole="button" accessibilityLabel={t('அடுத்த நாள்', 'Next day')} style={[styles.button, nextDisabled && styles.disabled]}><ChevronRight size={19} color="#FFF" /></Pressable>
               <View style={styles.fill} />
               <Pressable onPress={share} accessibilityRole="button" accessibilityLabel={t('பகிர்', 'Share')} style={styles.button}><Share2 size={18} color="#FDE68A" /></Pressable>
-              <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('மூடு', 'Close')} style={styles.button}><X size={19} color="#FFF" /></Pressable>
+              <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={t('மூடு', 'Close')} style={styles.button}><X size={19} color="#FFF" /></Pressable>
             </View>
             <View style={styles.place}>
               <MapPin size={13} color="#FDE68A" />
@@ -262,14 +261,12 @@ export function DaySheet({ visible, onClose, day, details, detailsFailed, onRetr
             <TimingTable key={dateStr + '-hora-night'} title={t('ஓரை · இரவு', 'Horai · Night')} entries={horaiEntries(p.horai.filter((slot) => !slot.isDay))} />
             <Text style={[styles.muted, { color: theme.textMuted }]}>{t('நேரங்கள் தேர்ந்தெடுத்த இடத்திற்கானவை. வழக்கங்கள் மாறலாம்.', 'Times use the selected location. Observance conventions may vary.')}</Text>
           </ScrollView>
-        </View>
-      </View>
-    </Modal>
+      </>}
+    </DetailSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' },
   sheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, maxHeight: '92%', overflow: 'hidden' },
   header: { paddingVertical: 15, paddingHorizontal: 17, gap: 4, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
