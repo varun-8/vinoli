@@ -489,8 +489,8 @@ function limitedBirthTimePrompt(chart: FullChartResult, opts: ExportOptions, sen
       ? 'A variation of five minutes changes a key placement. State the limited confidence up front. Use only the optional stable facts below.'
       : 'This is a limited traditional interpretation, not a reliable forecast. Use only the optional stable facts below; an assumed time is not evidence.',
     'Do NOT ask the user any questions. Do not infer personal circumstances or mention placements, degrees, chart names, houses, stars, or calculation steps in your answer.',
-    'Do not give event dates, time windows, or definite predictions. If the facts are insufficient, say so plainly. Do not fill missing evidence with praise, reassurance, or invented warnings.',
-    'ANSWER FORMAT: Start with the short bottom line, then optional short headings for favourable tendencies and cautions. Do not print evidence, basis, or unrelated advice.',
+    'The limited facts cannot support a topic-specific prediction. Do not give event dates or time windows. Do not fill missing evidence with praise, reassurance, or invented warnings.',
+    'ANSWER FORMAT: State the limitation once in one short sentence. Only add a second sentence if the question asks about timing. Skip headings, evidence and unrelated advice.',
     'Requested topics: ' + topics,
     'Stable Moon sign in tested interval: ' + (sign === null ? 'uncertain' : RASIS[sign].en),
     'Stable birth star in tested interval: ' + (star === null ? 'uncertain' : NAKSHATRAS[star].en),
@@ -585,6 +585,7 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
     '',
     'RULES',
     '- Do NOT ask the user any questions. Do not assume marital status, employment, health, or any other life fact. If the user gives relevant facts, use only those.',
+    ...(opts.question?.trim() ? ['- Answer the specific question only. Use the topic checklist to identify evidence. Skip checklist items that the question did not ask about.'] : []),
     '- State a tendency only when at least two distinct supplied factors agree. Do not count different views of the same fact twice. If they disagree or evidence is thin, say mixed or not clear.',
     '- Use only the named topic’s APPROVED TIMING windows. An overlap signals activity under the selected rules. It does not tell whether the result is good or bad. Without a window, say timing is unclear.',
     '- For health, offer general wellbeing habits only. Never forecast disease, accidents, fertility, procedures, or health risk periods, regardless of the selected topic.',
@@ -595,7 +596,7 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
     `- Fit everything to the person's age (${Math.floor(age)}); never predict what does not fit that stage of life.`,
     '',
     'ANSWER FORMAT (Markdown for phone; use headings in the requested language)',
-    '- Begin with the bottom line. Put material cautions before secondary positives. Cover only supported tendencies and relevant timing.',
+    '- Begin with the bottom line. Put material cautions before secondary positives. Cover each supported point once, including across topic sections. Use details that add to your opening instead of repeating it.',
     '- Keep all chart evidence private: do not print a Basis section, raw planetary positions, degrees, house numbers, yoga names, technical timing labels, or scores. Say the life implication directly in ordinary language.',
     '- Use at most two short bullets per section. Mention broad timing only when the supplied data supports it. Omit empty sections; do not add a table or repeat a summary.',
     single

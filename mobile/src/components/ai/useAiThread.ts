@@ -69,7 +69,7 @@ export function useAiThread(config: AiConfig, sample: (title: string) => string,
         } catch {
           // Do not display or send back malformed output; request a clean regeneration once.
           if (ctl.signal.aborted) return;
-          const retry = await askAi(cfg.current, context + '\nReturn only valid result JSON and keep all chart facts private.', turns, ctl.signal);
+          const retry = await askAi(cfg.current, context + '\nReturn valid JSON. Make each bullet distinct from the summary and other bullets. Use only the supplied topic evidence and approved window IDs.', turns, ctl.signal);
           try {
             answer = renderGroundedReading(parseReadingResponse(retry), language.current, context, includeTiming);
           } catch {

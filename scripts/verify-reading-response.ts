@@ -79,6 +79,19 @@ assert.doesNotMatch(renderGroundedReading({ ...tamil, timing: ['career-1 | ம�
 assert.throws(() => renderGroundedReading(good, 'ta', timingContext, true));
 assert.throws(() => renderGroundedReading({ ...tamil, summary: '2029ல் வேலை கிடைக்கும்.' }, 'ta', timingContext, true));
 assert.throws(() => renderGroundedReading({ ...tamil, summary: 'அடுத்த மூன்று மாதங்களில் வேலை கிடைக்கும்.' }, 'ta', timingContext, false));
+assert.throws(() => renderGroundedReading({ ...tamil, summary: 'மார்ச் 15 அன்று வேலை கிடைக்கும்.' }, 'ta', timingContext, true));
+assert.throws(() => renderGroundedReading({ ...tamil, summary: '35 வயதில் வேலை மாறும்.' }, 'ta', timingContext, true));
+assert.throws(() => renderGroundedReading(tamil, 'ta', '# VEDIC READING — BIRTH TIME UNKNOWN', false));
+const cautious = { ...tamil, assessment: 'mixed' as const, summary: 'முன்னேற்றம் மெதுவாக இருக்கலாம். முன்னேற்றம் மெதுவாக இருக்கலாம்!',
+  cautions: ['முன்னேற்றம் மெதுவாக இருக்கலாம்!', 'பொறுப்புகளை எழுத்தில் தெளிவுபடுத்துங்கள்.'],
+  positives: ['பொறுப்புகளை எழுத்தில் தெளிவுபடுத்துங்கள்!', 'நிலையான முயற்சி உதவும்.'],
+  timing: ['career-1 | நிலையான முயற்சி உதவும்.'] };
+const distinct = renderGroundedReading(cautious, 'ta', timingContext, true);
+assert.equal(distinct.match(/முன்னேற்றம் மெதுவாக இருக்கலாம்/g)?.length, 1);
+assert.equal(distinct.match(/பொறுப்புகளை எழுத்தில் தெளிவுபடுத்துங்கள்/g)?.length, 1);
+assert.equal(distinct.match(/நிலையான முயற்சி உதவும்/g)?.length, 1);
+assert.doesNotMatch(distinct, /2027/);
+assert.throws(() => renderGroundedReading({ ...cautious, cautions: ['முன்னேற்றம் மெதுவாக இருக்கலாம்'] }, 'ta', timingContext, true));
 assert.throws(() => renderGroundedReading(tamil, 'ta', '@caution strict-match', true));
 const strictAnswer = renderGroundedReading(adverse, 'ta', '@caution strict-match', true);
 assert.ok(strictAnswer.indexOf('கவனிக்க வேண்டியவை') < strictAnswer.indexOf('சாதகமானவை'));
