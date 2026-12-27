@@ -47,28 +47,29 @@ export function PlanetsTab() {
           const retro = p.retrograde && !isLagna && p.id !== 'Ra' && p.id !== 'Ke';
           return (
             <Reveal key={p.id} delay={Math.min(i, 9) * 45} distance={10} duration={320} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
-              <Text style={[styles.glyph, { color: p.color }]}>{L(p.taShort, p.id)}</Text>
+              <View style={[styles.glyphBadge, { backgroundColor: theme.accentBlueSoft }]}>
+                <Text style={[styles.glyph, { color: theme.accentBlue }]}>{L(p.taShort, p.id)}</Text>
+              </View>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[styles.name, { color: theme.textPrimary }]} numberOfLines={1}>
+                <Text style={[styles.name, { color: theme.textPrimary }]}>
                   {L(p.ta, p.en)}
                   {retro ? <Text style={{ color: theme.amber }}>  ℞</Text> : null}
                   {p.combust ? <Text style={{ color: theme.rose, fontSize: 12 }}>  {t('அஸ்தமனம்', 'combust')}</Text> : null}
                 </Text>
-                <Text style={[styles.sub, { color: theme.textMuted }]} numberOfLines={1}>
+                <Text style={[styles.sub, { color: theme.textMuted }]}>
                   {L(p.signTa, p.signEn)} · {dms(p.degInSign)}
                 </Text>
-                <Text style={[styles.sub, { color: theme.textMuted }]} numberOfLines={1}>
-                  {L(nak.ta, nak.en)} · {t('பாதம்', 'pada')} {p.pada} · <Text style={{ color: lord.color, fontWeight: '800' }}>{L(lord.ta, lord.en)}</Text>
+                <Text style={[styles.sub, { color: theme.textMuted }]}>
+                  {L(nak.ta, nak.en)} · {t('பாதம்', 'pada')} {p.pada} · <Text style={{ color: theme.textPrimary, fontWeight: '700' }}>{L(lord.ta, lord.en)}</Text>
                 </Text>
-              </View>
-              <View style={styles.right}>
-                <Text style={[styles.house, { color: theme.textPrimary }]}>
-                  <Text style={[styles.houseCap, { color: theme.textMuted }]}>{t('பாவம் ', 'House ')}</Text>
-                  {isLagna ? 1 : p.house}
-                </Text>
-                <Text style={{ color: isLagna ? theme.textMuted : dignityColor(p.dignity), fontSize: 12, fontWeight: '800' }} numberOfLines={1}>
-                  {isLagna ? t('லக்னம்', 'Ascendant') : L(p.dignityTa, p.dignity)}
-                </Text>
+                <View style={styles.metadata}>
+                  <Text style={[styles.pill, { color: theme.textPrimary, backgroundColor: theme.bgSubtle }]}>
+                    {t('பாவம்', 'House')} {isLagna ? 1 : p.house}
+                  </Text>
+                  <Text style={[styles.pill, { color: isLagna ? theme.textMuted : dignityColor(p.dignity), backgroundColor: theme.bgSubtle }]}>
+                    {isLagna ? t('லக்னம்', 'Ascendant') : L(p.dignityTa, p.dignity)}
+                  </Text>
+                </View>
               </View>
             </Reveal>
           );
@@ -83,11 +84,11 @@ const styles = StyleSheet.create({
   h: { fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
   sum: { fontSize: 12.5, lineHeight: 20 },
   list: { padding: 0, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 14 },
-  glyph: { width: 34, fontSize: 22, fontWeight: '900', textAlign: 'center' },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 14, paddingVertical: 13 },
+  glyphBadge: { minWidth: 40, minHeight: 40, borderRadius: 13, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  glyph: { fontSize: 18, fontWeight: '900', textAlign: 'center' },
   name: { fontSize: 15.5, fontWeight: '800' },
   sub: { fontSize: 12.5, fontWeight: '500', lineHeight: 18 },
-  right: { alignItems: 'flex-end', gap: 3, maxWidth: 110 },
-  house: { fontSize: 18, fontWeight: '800' },
-  houseCap: { fontSize: 11.5, fontWeight: '600' },
+  metadata: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  pill: { fontSize: 11.5, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, overflow: 'hidden' },
 });

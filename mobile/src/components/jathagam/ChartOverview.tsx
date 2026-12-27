@@ -22,13 +22,17 @@ const MAXH = 112;
 
 /** One isometric column: lit top, shaded side, gradient front. Grows up on mount. */
 function Column({ p, ratio, delay }: { p: GrahaPlacement; ratio: number; delay: number }) {
-  const { theme, t, lang } = useVinnoliAppearance();
+  const { theme, t, lang, reduceMotion } = useVinnoliAppearance();
   const grow = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(grow, { toValue: 1, duration: 700, delay, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
-  }, [grow, delay]);
+    if (reduceMotion) return;
+    const animation = Animated.timing(grow, { toValue: 1, duration: 550, delay, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+    animation.start();
+    return () => animation.stop();
+  }, [grow, delay, reduceMotion]);
   const f = FACES[toneOf(p.verdict)];
-  const h = grow.interpolate({ inputRange: [0, 1], outputRange: [6, Math.max(14, ratio * MAXH)] });
+  const height = Math.max(14, ratio * MAXH);
+  const h = reduceMotion ? height : grow.interpolate({ inputRange: [0, 1], outputRange: [6, height] });
   const name = lang === 'ta' ? p.taShort || p.ta.slice(0, 2) : p.en.slice(0, 3);
   return (
     <View style={styles.colWrap}>
@@ -56,12 +60,13 @@ function Column({ p, ratio, delay }: { p: GrahaPlacement; ratio: number; delay: 
 
 function Point({ emoji, title, text, tone }: { emoji: string; title: string; text: string; tone?: Tone }) {
   const { theme } = useVinnoliAppearance();
+  const colors = { green: theme.green, blue: theme.accentBlue, gold: theme.gold, rose: theme.rose };
   return (
     <View style={[styles.point, { backgroundColor: theme.bgSubtle, borderColor: theme.border }]}>
       <Text style={styles.pointEmoji}>{emoji}</Text>
       <View style={{ flex: 1 }}>
         <Text style={[styles.pointTitle, { color: theme.textMuted }]}>{title}</Text>
-        <Text style={[styles.pointText, { color: tone ? FACES[tone].front[1] : theme.textPrimary }]}>{text}</Text>
+        <Text style={[styles.pointText, { color: tone ? colors[tone] : theme.textPrimary }]}>{text}</Text>
       </View>
     </View>
   );

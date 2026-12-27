@@ -32,6 +32,7 @@ import { ActionSheet } from '../../src/components/ActionSheet';
 import { castBirthChart } from '../../src/vedic/chart';
 import { ChartOverview } from '../../src/components/jathagam/ChartOverview';
 import { SkyCardBackground } from '../../src/components/jathagam/SkyCardBackground';
+import { fmtDate } from '../../src/components/chart/parts';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -182,15 +183,15 @@ export default function JathagamScreen() {
                   accessibilityHint={t('திருத்த அல்லது நீக்க நீண்ட நேரம் அழுத்தவும்', 'Hold for edit and delete')}
                   style={styles.switchItem}
                 >
-                  <LinearGradient colors={owner ? ['#F1CC91', '#9B66D8', '#555AC3'] : active ? theme.gradientPrimary : [theme.border, theme.border]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ring}>
+                  <LinearGradient colors={owner ? [theme.gold, ...theme.gradientPrimary] : active ? theme.gradientPrimary : [theme.border, theme.border]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.ring}>
                     <View style={[styles.ringGap, { backgroundColor: theme.bgSurface }]}>
-                      <LinearGradient colors={owner ? ['#372254', '#5C3580'] : active ? theme.gradientPrimary : [theme.bgSubtle, theme.bgSubtle]}
+                      <LinearGradient colors={owner || active ? theme.gradientPrimary : [theme.bgSubtle, theme.bgSubtle]}
                         style={styles.switchAvatar}>
                         <Text style={[styles.switchInitial, { color: owner || active ? '#FFF' : theme.textPrimary }]}>{p.name.trim().charAt(0).toUpperCase() || '?'}</Text>
                       </LinearGradient>
                     </View>
                   </LinearGradient>
-                  {owner || p.favourite ? <View pointerEvents="none" style={styles.ownerStar}><Star size={10} color="#4D2A65" fill="#4D2A65" /></View> : null}
+                  {owner || p.favourite ? <View pointerEvents="none" style={[styles.ownerStar, { backgroundColor: theme.goldSoft }]}><Star size={10} color={theme.gold} fill={theme.gold} /></View> : null}
                   {active ? <View pointerEvents="none" style={[styles.activeCheck, { backgroundColor: theme.accentBlue, borderColor: theme.bgSurface }]}><Check size={10} color="#FFF" strokeWidth={3} /></View> : null}
                   <Text
                     style={[styles.switchName, { color: active ? theme.textPrimary : theme.textMuted, fontWeight: active ? '800' : '600' }]}
@@ -204,7 +205,7 @@ export default function JathagamScreen() {
                 </Pressable>
               );
             })}
-            <Pressable onPress={() => router.push('/newchart' as Href)} style={styles.switchItem}>
+            <Pressable onPress={() => router.push('/newchart' as Href)} accessibilityRole="button" accessibilityLabel={t('புதிய ஜாதகம் சேர்', 'Add new chart')} style={styles.switchItem}>
               <View style={[styles.ring, { borderColor: 'transparent' }]}>
                 <View style={[styles.switchAvatar, { backgroundColor: 'transparent', borderWidth: 1.5, borderStyle: 'dashed', borderColor: theme.textMuted }]}>
                   <Plus size={20} color={theme.textMuted} />
@@ -221,7 +222,7 @@ export default function JathagamScreen() {
         {/* Active chart hero */}
         <Reveal key={activeInput.id} delay={60} distance={14}>
           <PressScale onPress={() => router.push('/jathagam-detail' as Href)} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={t('முழு விவரங்கள்', 'Full details')}>
-            <LinearGradient colors={['#17122E', '#2C2460', '#14102B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+            <LinearGradient colors={theme.gradientHero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
               <SkyCardBackground />
               <View style={styles.topRow}>
                 <View style={styles.heroTag}>
@@ -241,8 +242,8 @@ export default function JathagamScreen() {
                 </Text>
                 <View style={styles.metaRow}>
                   {[
-                    { Icon: CalendarDays, text: activeInput.date },
-                    { Icon: Clock, text: activeInput.time },
+                    { Icon: CalendarDays, text: fmtDate(activeInput.date, lang === 'ta') },
+                    { Icon: Clock, text: activeInput.unknownTime ? t('நேரம் தெரியவில்லை', 'Time unknown') : activeInput.time },
                     { Icon: MapPin, text: placeShort },
                   ].map(({ Icon, text }) => (
                     <View key={text} style={styles.metaChip}>
@@ -260,7 +261,7 @@ export default function JathagamScreen() {
                   <React.Fragment key={f.label}>
                     {i > 0 ? <View style={styles.factSep} /> : null}
                     <View style={styles.fact}>
-                      <f.icon size={18} color={theme.accentBlue} strokeWidth={1.8} />
+                      <f.icon size={18} color="#FFE9A8" strokeWidth={1.8} />
                       <Text style={styles.factLabel}>{f.label}</Text>
                       <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                         {f.value}
@@ -272,6 +273,9 @@ export default function JathagamScreen() {
                   </React.Fragment>
                 ))}
               </View>
+              {activeInput.unknownTime && <Text style={styles.factSub}>{t(
+                'பிறந்த நேரம் இல்லாததால் இவை மதிப்பீடுகள்.', 'Chart placements are estimates without a birth time.',
+              )}</Text>}
 
               <View style={styles.openRow}>
                 <Text style={styles.openTxt}>{t('முழு ஜாதகம் காண', 'Open full Jathagam')}</Text>
@@ -282,7 +286,7 @@ export default function JathagamScreen() {
         </Reveal>
 
         {/* Running dasha, on its own */}
-        <Reveal key={`d-${activeInput.id}`} delay={90} distance={12}>
+        {!activeInput.unknownTime && <Reveal key={`d-${activeInput.id}`} delay={90} distance={12}>
           <Card style={[styles.dashaCard, { borderLeftWidth: 4, borderLeftColor: theme.accentBlue }]}>
             <View style={styles.dashaHead}>
               <View style={[styles.dashaIcon, { backgroundColor: theme.accentBlueSoft }]}>
@@ -305,7 +309,7 @@ export default function JathagamScreen() {
                   <Text style={[styles.dashaLevelVal, { color: theme.textPrimary }]} numberOfLines={1}>
                     {lv.val}
                   </Text>
-                  <Text style={[styles.dashaLevelUntil, { color: theme.textMuted }]} numberOfLines={1}>
+                  <Text style={[styles.dashaLevelUntil, { color: theme.textMuted }]}>
                     {t('வரை', 'until')} {lv.until}
                   </Text>
                 </View>
@@ -328,7 +332,7 @@ export default function JathagamScreen() {
               </View>
             ) : null}
           </Card>
-        </Reveal>
+        </Reveal>}
 
         {/* Quick tools */}
         <Reveal key={`a-${activeInput.id}`} delay={130} distance={12} style={{ gap: 10 }}>
@@ -355,9 +359,9 @@ export default function JathagamScreen() {
         </Reveal>
 
         {/* Overview + 3D strength map */}
-        <Reveal key={`ov-${activeInput.id}`} delay={170} distance={12}>
+        {!activeInput.unknownTime && <Reveal key={`ov-${activeInput.id}`} delay={170} distance={12}>
           <ChartOverview />
-        </Reveal>
+        </Reveal>}
 
         {/* AI prompt */}
         <Reveal key={`ai-${activeInput.id}`} delay={210} distance={12} style={{ gap: 10 }}>
@@ -465,7 +469,7 @@ const styles = StyleSheet.create({
   nextRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   nextTxt: { fontSize: 12.5, fontWeight: '600' },
   factLabel: { color: 'rgba(255,255,255,0.65)', fontSize: 10.5, fontWeight: '700', letterSpacing: 0.4 },
-  factValue: { color: '#FFF', fontSize: 16, fontWeight: '800' },
+  factValue: { color: '#FFF', fontSize: 16, fontWeight: '800', textAlign: 'center' },
   factSub: { color: 'rgba(255,255,255,0.72)', fontSize: 10.5, fontWeight: '600' },
   dashaCard: { padding: 18, gap: 14 },
   dashaHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -493,7 +497,7 @@ const styles = StyleSheet.create({
   switcher: { paddingHorizontal: 12, gap: 9 },
   switchItem: { alignItems: 'center', gap: 6, width: 76 },
   activeCheck: { position: 'absolute', left: 5, top: 43, width: 21, height: 21, borderWidth: 2, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  ownerStar: { position: 'absolute', right: 6, top: 44, width: 21, height: 21, borderRadius: 11, backgroundColor: '#F3CF94', alignItems: 'center', justifyContent: 'center' },
+  ownerStar: { position: 'absolute', right: 6, top: 44, width: 21, height: 21, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   ring: { width: 64, height: 64, borderRadius: 32, padding: 2.5 },
   ringGap: { flex: 1, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
   switchRel: { fontSize: 10.5, fontWeight: '700', marginTop: -2, textAlign: 'center' },

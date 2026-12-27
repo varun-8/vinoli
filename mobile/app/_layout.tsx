@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
+import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CalendarWidgetSync } from '../src/widgets/CalendarWidgetSync';
 import { AppLock, useAppLocked } from '../src/components/AppLock';
@@ -18,8 +20,19 @@ void SplashScreen.preventAutoHideAsync().catch(() => {});
 function RootNavigator() {
   useWebTypefaces();
   const locked = useAppLocked();
-  const { reduceMotion } = useVinnoliAppearance();
+  const { dark, reduceMotion } = useVinnoliAppearance();
   const { ready, onboarded, theme, initError, retryInit, activeInput, markChartOpened } = useVinnoli();
+  const navigationTheme = useMemo(() => ({
+    ...(dark ? DarkTheme : DefaultTheme),
+    colors: {
+      primary: theme.accentBlue,
+      background: theme.bgCanvas,
+      card: theme.bgSurface,
+      text: theme.textPrimary,
+      border: theme.border,
+      notification: theme.rose,
+    },
+  }), [dark, theme]);
   const router = useRouter();
   const segments = useSegments();
 
@@ -46,7 +59,8 @@ function RootNavigator() {
   }
 
   return (
-    <>
+    <ThemeProvider value={navigationTheme}>
+      <StatusBar style={dark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -72,7 +86,7 @@ function RootNavigator() {
       </Stack>
       {!locked && <LocationConfirm />}
       <CalendarWidgetSync />
-    </>
+    </ThemeProvider>
   );
 }
 
