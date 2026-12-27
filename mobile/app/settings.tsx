@@ -14,7 +14,7 @@ import { AppLockSetting } from '../src/components/AppLock';
 import { CloudBackupSettings } from '../src/components/CloudBackupSettings';
 import { requestShieldPermission, scheduleShieldAlerts, SHIELD_TIMES, useShieldSettings } from '../src/services/dailyShieldNotify';
 import { ensureResourcesInstalled, getResourceStatus, InstalledResourceState } from '../src/services/resources';
-import { calendarWidgetAvailable, refreshCalendarWidget } from '../src/widgets/CalendarWidgetSync';
+import { CalendarWidgetSettings } from '../src/components/CalendarWidgetSettings';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -76,49 +76,6 @@ function Field({ label, hint, ...p }: { label: string; hint?: string } & React.C
       />
       {hint ? <Text style={[styles.hint, { color: theme.textMuted }]}>{hint}</Text> : null}
     </View>
-  );
-}
-
-function CalendarWidgetSettings() {
-  const { theme, t, location } = useVinnoli();
-  const [status, setStatus] = useState<'idle' | 'refreshing' | 'saved' | 'error'>('idle');
-
-  async function refresh() {
-    setStatus('refreshing');
-    try {
-      await refreshCalendarWidget(location);
-      setStatus('saved');
-    } catch {
-      setStatus('error');
-    }
-  }
-
-  if (!calendarWidgetAvailable) {
-    return <Text style={{ color: theme.textMuted }}>{t(
-      'முகப்புத் திரை விட்ஜெட்டைப் பயன்படுத்த, விண்ணொளியின் தனிச் செயலியை நிறுவவும்.',
-      'Install the standalone Vinnoli app to use the home-screen widget.',
-    )}</Text>;
-  }
-
-  return (
-    <>
-      <Text style={{ color: theme.textMuted }}>{t(
-        'சாதன முகப்புத் திரையின் விட்ஜெட் பட்டியலில் தமிழ் நாட்காட்டியைச் சேர்க்கவும்.',
-        'Add Tamil Calendar from your device’s home-screen widget picker.',
-      )}</Text>
-      {Platform.OS === 'android' && <Text style={{ color: theme.textMuted }}>{t(
-        'நாட்காட்டியைப் புதுப்பிக்க விண்ணொளியைத் திறக்கவும்.', 'Open Vinnoli to refresh the widget.',
-      )}</Text>}
-      <Line label={status === 'refreshing' ? t('புதுப்பிக்கிறது…', 'Refreshing…') : t('விட்ஜெட்டைப் புதுப்பி', 'Refresh widget')}
-        onPress={status === 'refreshing' ? undefined : refresh} />
-      {status === 'saved' && <Text accessibilityLiveRegion="polite" style={{ color: theme.green }}>{t(
-        'விட்ஜெட் தரவு புதுப்பிக்கப்பட்டது.', 'Widget data updated.',
-      )}</Text>}
-      {status === 'error' && <Text accessibilityLiveRegion="polite" style={{ color: theme.rose }}>{t(
-        'புதுப்பிக்க முடியவில்லை. மீண்டும் முயலவும். சிக்கல் தொடர்ந்தால் செயலியைப் புதுப்பிக்கவும்.',
-        'Refresh failed. Try again. If it persists, update Vinnoli to the latest installed build.',
-      )}</Text>}
-    </>
   );
 }
 
@@ -404,12 +361,10 @@ export default function SettingsScreen() {
               <AppLockSetting />
             </Section>
           )}
-          {Platform.OS !== 'web' && (
-            <Section icon={CalendarDays} tint={theme.indigo} title={t('நாட்காட்டி விட்ஜெட்', 'Calendar widget')}
-              summary={t('முகப்புத் திரை', 'Home screen')} open={openId === 'widget'} onToggle={() => toggle('widget')}>
-              <CalendarWidgetSettings />
-            </Section>
-          )}
+          <Section icon={CalendarDays} tint={theme.indigo} title={t('நாட்காட்டி விட்ஜெட்', 'Calendar widget')}
+            summary={t('முகப்புத் திரை', 'Home screen')} open={openId === 'widget'} onToggle={() => toggle('widget')}>
+            <CalendarWidgetSettings />
+          </Section>
           <Section icon={DatabaseBackup} tint={theme.green} title={t('காப்புப்பிரதி', 'Backup')} summary={t('மறைகுறியாக்கப்பட்ட கோப்பு', 'Encrypted file')} open={openId === 'backup'} onToggle={() => toggle('backup')}>
             <CloudBackupSettings />
           </Section>

@@ -3,26 +3,28 @@ import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useVinnoli, type AppLocation } from '../context/AppContext';
 import { localDateOf } from '../vedic/ephemeris';
-import { calendarWidgetTimeline } from './calendarData';
+import { calendarWidgetTimeline, type CalendarWidgetMode } from './calendarData';
+import { useCalendarWidgetMode } from './widgetPreferences';
 
 export const calendarWidgetAvailable = Constants.executionEnvironment !== ExecutionEnvironment.StoreClient &&
   (Platform.OS === 'ios' || Platform.OS === 'android');
 
-export async function refreshCalendarWidget(location: AppLocation, isCurrent = () => true) {
+export async function refreshCalendarWidget(location: AppLocation, mode: CalendarWidgetMode, isCurrent = () => true) {
   if (!calendarWidgetAvailable) return;
   if (Platform.OS === 'ios') {
     const { default: widget } = await import('./CalendarIOS');
-    if (isCurrent()) widget.updateTimeline(calendarWidgetTimeline(new Date(), location, 14));
+    if (isCurrent()) widget.updateTimeline(calendarWidgetTimeline(new Date(), location, 14, mode));
   } else {
     const { default: widget } = await import('./CalendarAndroid');
-    if (isCurrent()) widget.updateSnapshot(calendarWidgetTimeline(new Date(), location, 1)[0].props);
+    if (isCurrent()) widget.updateSnapshot(calendarWidgetTimeline(new Date(), location, 1, mode)[0].props);
   }
 }
 
 export function CalendarWidgetSync() {
   const { location, ready, onboarded } = useVinnoli();
+  const mode = useCalendarWidgetMode();
   useEffect(() => {
-    if (!ready || !onboarded || !calendarWidgetAvailable) return;
+    if (!ready || !onboarded || !calendarWidgetAvailable || !mode) return;
 
     let disposed = false;
     let lastUpdated = '';
@@ -35,7 +37,7 @@ export function CalendarWidgetSync() {
       if (day === lastUpdated) return;
       scheduled = setTimeout(async () => {
         try {
-          await refreshCalendarWidget(location, () => !disposed);
+          await refreshCalendarWidget(location, mode, () => !disposed);
           if (!disposed) lastUpdated = day;
         } catch {
           // A widget refresh failure must not interrupt the app.
@@ -53,6 +55,6 @@ export function CalendarWidgetSync() {
       clearInterval(timer);
       clearTimeout(scheduled);
     };
-  }, [location, onboarded, ready]);
+  }, [location, mode, onboarded, ready]);
   return null;
 }

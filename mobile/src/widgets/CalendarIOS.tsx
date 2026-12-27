@@ -1,17 +1,20 @@
 import { Text, VStack } from '@expo/ui/swift-ui';
-import { containerBackground, font, foregroundStyle, widgetURL } from '@expo/ui/swift-ui/modifiers';
-import { createWidget } from 'expo-widgets';
+import { containerBackground, font, foregroundStyle, lineLimit, widgetURL } from '@expo/ui/swift-ui/modifiers';
+import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 import type { CalendarWidgetData } from './calendarData';
 
-function TamilCalendar(props: CalendarWidgetData) {
+function TamilCalendar(props: CalendarWidgetData, environment: WidgetEnvironment) {
   'widget';
+  const light = environment.colorScheme === 'light';
+  const primary = light ? '#19172E' : '#F3F4FB';
+  const muted = light ? '#545772' : '#A9B1C7';
   return (
-    <VStack alignment="leading" spacing={4} modifiers={[containerBackground('#101624', 'widget'), widgetURL('vinnoli://calendar')]}>
-      <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle('#FFD38A')]}>விண்ணொளி</Text>
-      <Text modifiers={[font({ size: 20, weight: 'bold' }), foregroundStyle('#FFFFFF')]}>{props.tamilDate ?? 'செயலியைத் திறக்கவும்'}</Text>
-      {props.panchangam ? <Text modifiers={[font({ size: 12 }), foregroundStyle('#E0E8FA')]}>{props.panchangam}</Text> : null}
-      {props.rahu ? <Text modifiers={[font({ size: 12 }), foregroundStyle('#E0E8FA')]}>{props.rahu}</Text> : null}
-      {props.date ? <Text modifiers={[font({ size: 11 }), foregroundStyle('#BEC8E0')]}>{[props.city, props.date].filter(Boolean).join(' · ')}</Text> : null}
+    <VStack alignment="leading" spacing={4} modifiers={[containerBackground(light ? '#F7F6FC' : '#191C2D', 'widget'), widgetURL('vinnoli://calendar')]}>
+      <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(light ? '#8A570C' : '#FFC35E'), lineLimit(1)]}>{props.heading ?? 'விண்ணொளி'}</Text>
+      <Text modifiers={[font({ size: 19, weight: 'bold' }), foregroundStyle(primary), lineLimit(2)]}>{props.tamilDate ?? 'செயலியைத் திறக்கவும்'}</Text>
+      {props.panchangam ? <Text modifiers={[font({ size: 12 }), foregroundStyle(primary), lineLimit(2)]}>{props.panchangam}</Text> : null}
+      {props.rahu ? <Text modifiers={[font({ size: 12 }), foregroundStyle(primary), lineLimit(1)]}>{props.rahu}</Text> : null}
+      {props.city ? <Text modifiers={[font({ size: 11 }), foregroundStyle(muted), lineLimit(1)]}>{[props.city, props.date].filter(Boolean).join(' · ')}</Text> : null}
     </VStack>
   );
 }
