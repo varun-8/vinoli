@@ -1,12 +1,11 @@
 import { pageStyles } from '../../src/components/pageStyles';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { FeatureSkyArt } from '../../src/components/jathagam/FeatureSkyArt';
-import { SkyCardBackground, skyColors } from '../../src/components/jathagam/SkyCardBackground';
+import Svg, { Circle } from 'react-native-svg';
+import { SkyCardBackground } from '../../src/components/jathagam/SkyCardBackground';
 import {
   ArrowRight,
   Check,
@@ -22,7 +21,7 @@ import {
   Trash2,
   X as XIcon,
 } from 'lucide-react-native';
-import { useVinnoli } from '../../src/context/AppContext';
+import { useVinnoli, useVinnoliAppearance } from '../../src/context/AppContext';
 import { localDateOf } from '../../src/vedic/ephemeris';
 import { CheckStatus, computeFullMarriageMatch, DASHA_SANDHI_MIN_MONTHS, DASHA_SANDHI_PREFERRED_MONTHS, DoshamPerson, PoruthamResult } from '../../src/vedic/porutham';
 import { DatePickerField, TimePickerField } from '../../src/components/DateTimePickerField';
@@ -59,129 +58,56 @@ const splitName = (full: string) => {
 
 /* ---------- Animated pieces ---------- */
 
-/** A soft glowing orb (radial gradient) used by the loader. */
-function Halo({ color, size, opacity = 1 }: { color: string; size: number; opacity?: number }) {
-  return (
-    <Svg width={size} height={size} style={{ opacity }}>
-      <Defs>
-        <RadialGradient id={`h${color.replace('#', '')}`} cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={color} stopOpacity="1" />
-          <Stop offset="0.35" stopColor={color} stopOpacity="0.55" />
-          <Stop offset="1" stopColor={color} stopOpacity="0" />
-        </RadialGradient>
-      </Defs>
-      <Rect x="0" y="0" width={size} height={size} fill={`url(#h${color.replace('#', '')})`} />
-    </Svg>
-  );
-}
-
-/**
- * Two glowing lights, one rose and one violet, circle each other leaving soft comet trails, spiral inward
- * and fuse into a beating heart of light. The ten poruthams are named one by one beneath, as ten small lights.
- */
-function MatchingLoader({ names, bride, groom }: { names: string[]; bride: string; groom: string }) {
-  const { t } = useVinnoli();
+/** A quiet orbit indicates active calculation, with no simulated progress. */
+function MatchingLoader({ bride, groom }: { bride: string; groom: string }) {
+  const { t, reduceMotion } = useVinnoliAppearance();
   const spin = useRef(new Animated.Value(0)).current;
-  const conv = useRef(new Animated.Value(0)).current;
-  const beat = useRef(new Animated.Value(1)).current;
-  const fade = useRef(new Animated.Value(1)).current;
-  const [done, setDone] = useState(0);
 
   useEffect(() => {
-    const orbit = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 2600, easing: Easing.linear, useNativeDriver: true }));
-    const close = Animated.timing(conv, { toValue: 1, duration: 2500, easing: Easing.inOut(Easing.cubic), useNativeDriver: true });
-    const pulse = Animated.loop(
-      Animated.sequence([
-        Animated.timing(beat, { toValue: 1.22, duration: 340, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(beat, { toValue: 1, duration: 460, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-      ])
-    );
+    if (reduceMotion) return;
+    const orbit = Animated.loop(Animated.timing(spin, {
+      toValue: 1, duration: 1600, easing: Easing.linear, useNativeDriver: true, isInteraction: false,
+    }));
     orbit.start();
-    close.start();
-    pulse.start();
-    const id = setInterval(() => {
-      setDone((d) => Math.min(d + 1, names.length));
-      fade.setValue(0);
-      Animated.timing(fade, { toValue: 1, duration: 260, useNativeDriver: true }).start();
-    }, 300);
-    return () => {
-      orbit.stop();
-      close.stop();
-      pulse.stop();
-      clearInterval(id);
-    };
-  }, [spin, conv, beat, fade, names.length]);
+    return () => orbit.stop();
+  }, [spin, reduceMotion]);
 
-  const radius = conv.interpolate({ inputRange: [0, 1], outputRange: [74, 10] });
-  const TRAIL = 6;
-  /** One light plus its fading trail; `phase` offsets the two lights by half a turn. */
-  const light = (color: string, phase: number, key: string) =>
-    Array.from({ length: TRAIL }, (_, k) => {
-      const lag = k * 16;
-      const rot = spin.interpolate({ inputRange: [0, 1], outputRange: [`${phase - lag}deg`, `${phase + 360 - lag}deg`] });
-      const size = 46 - k * 6;
-      return (
-        <Animated.View key={`${key}${k}`} pointerEvents="none" style={[styles.orbitHost, { transform: [{ rotate: rot }] }]}>
-          <Animated.View style={{ transform: [{ translateX: radius }] }}>
-            <View style={{ marginLeft: -size / 2, marginTop: -size / 2, opacity: 1 - k * 0.15 }}>
-              <Halo color={color} size={size} />
-            </View>
-          </Animated.View>
-        </Animated.View>
-      );
-    });
-
-  const heartOp = conv.interpolate({ inputRange: [0, 0.75, 1], outputRange: [0, 0, 1] });
-  const coreScale = conv.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
-  const idx = Math.min(done, Math.max(names.length - 1, 0));
-
+  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   return (
-    <LinearGradient colors={skyColors('Ve')} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.loaderCard}>
-      <SkyCardBackground planet="Ve" side="left" />
-      <View style={styles.stage}>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.center, { opacity: heartOp, transform: [{ scale: Animated.multiply(beat, coreScale) }] }]}>
-          <Halo color="#FF7AA8" size={150} opacity={0.9} />
+    <LinearGradient colors={['#322344', '#21172B']} style={styles.loaderCard}>
+      <View style={styles.stage} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Animated.View style={[styles.orbit, !reduceMotion && { transform: [{ rotate }] }]}>
+          <View style={[styles.orbitDot, { left: -4, backgroundColor: '#F6BBCE' }]} />
+          <View style={[styles.orbitDot, { right: -4, backgroundColor: '#FDE2AD' }]} />
         </Animated.View>
-        {light('#FF7AA8', 0, 'b')}
-        {light('#8E7CFF', 180, 'g')}
-        <Animated.View style={[styles.center, { opacity: heartOp, transform: [{ scale: beat }] }]}>
-          <Heart size={30} color="#FFFFFF" fill="#FFFFFF" />
-        </Animated.View>
+        <Heart size={24} color="#FDE2AD" strokeWidth={1.6} />
       </View>
-
-      <Text style={styles.loaderTitle} numberOfLines={1}>
-        {bride}  ✦  {groom}
+      <Text style={styles.loaderTitle} numberOfLines={2}>{bride} · {groom}</Text>
+      <Text accessibilityRole="progressbar" accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={styles.loaderSub}>
+        {t('பொருத்தம் கணக்கிடப்படுகிறது…', 'Calculating compatibility…')}
       </Text>
-      <Animated.Text style={[styles.loaderWord, { opacity: fade }]} numberOfLines={1}>
-        {names[idx] ?? ''}
-      </Animated.Text>
-      <View style={styles.dots}>
-        {names.map((n, i) => (
-          <View key={n} style={[styles.dotLight, { backgroundColor: i < done ? '#FF9FC0' : 'rgba(255,255,255,0.22)', transform: [{ scale: i === done - 1 ? 1.5 : 1 }] }]} />
-        ))}
-      </View>
-      <Text style={styles.loaderSub}>{t('இரு நட்சத்திரங்கள் இணைகின்றன…', 'Two stars finding each other…')}</Text>
     </LinearGradient>
   );
 }
 
-/** Circular score gauge that fills and counts up. */
+/** Keep the final score readable while the arc sweeps into place. */
 function ScoreRing({ score, total, color, track, size = 150, textColor }: { score: number; total: number; color: string; track: string; size?: number; textColor: string }) {
+  const { reduceMotion } = useVinnoliAppearance();
   const r = size * 0.41;
   const sw = size * 0.075;
   const circ = 2 * Math.PI * r;
   const prog = useRef(new Animated.Value(0)).current;
-  const [shown, setShown] = useState(0);
-
   useEffect(() => {
-    prog.setValue(0);
-    const id = prog.addListener(({ value }) => setShown(value * score));
-    Animated.timing(prog, { toValue: 1, duration: 1500, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
-    return () => prog.removeListener(id);
-  }, [score, prog]);
+    prog.setValue(reduceMotion ? 1 : 0);
+    if (reduceMotion) return;
+    const sweep = Animated.timing(prog, { toValue: 1, duration: 430, easing: Easing.out(Easing.cubic), useNativeDriver: false, isInteraction: false });
+    sweep.start();
+    return () => sweep.stop();
+  }, [score, prog, reduceMotion]);
 
-  const offset = prog.interpolate({ inputRange: [0, 1], outputRange: [circ, circ * (1 - Math.min(score / total, 1))] });
-  const text = Number.isInteger(score) ? Math.round(shown).toString() : shown.toFixed(1);
+  const end = circ * (1 - Math.min(score / total, 1));
+  const offset = reduceMotion ? end : prog.interpolate({ inputRange: [0, 1], outputRange: [circ, end] });
+  const text = String(score);
 
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
@@ -207,64 +133,6 @@ function ScoreRing({ score, total, color, track, size = 150, textColor }: { scor
       </View>
     </View>
   );
-}
-
-/** A few hearts that drift upward — only for a good match. */
-function FloatingHearts({ color }: { color: string }) {
-  const items = useRef(
-    [0, 1, 2, 3, 4, 5].map((i) => ({
-      v: new Animated.Value(0),
-      left: 8 + i * 15 + (i % 2) * 4,
-      size: 12 + (i % 3) * 4,
-      delay: i * 320,
-    }))
-  ).current;
-
-  useEffect(() => {
-    const loops = items.map((it) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.delay(it.delay),
-          Animated.timing(it.v, { toValue: 1, duration: 2600, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-          Animated.timing(it.v, { toValue: 0, duration: 0, useNativeDriver: true }),
-        ])
-      )
-    );
-    loops.forEach((l) => l.start());
-    return () => loops.forEach((l) => l.stop());
-  }, [items]);
-
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {items.map((it, i) => (
-        <Animated.View
-          key={i}
-          style={{
-            position: 'absolute',
-            bottom: 10,
-            left: `${it.left}%`,
-            opacity: it.v.interpolate({ inputRange: [0, 0.15, 0.8, 1], outputRange: [0, 0.8, 0.5, 0] }),
-            transform: [
-              { translateY: it.v.interpolate({ inputRange: [0, 1], outputRange: [0, -150] }) },
-              { translateX: it.v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, i % 2 ? 10 : -10, 0] }) },
-              { scale: it.v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.1] }) },
-            ],
-          }}
-        >
-          <Heart size={it.size} color={color} fill={color} />
-        </Animated.View>
-      ))}
-    </View>
-  );
-}
-
-/** Pops in with a spring after its delay. */
-function Pop({ delay, children }: { delay: number; children: React.ReactNode }) {
-  const s = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.sequence([Animated.delay(delay), Animated.spring(s, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true })]).start();
-  }, [delay, s]);
-  return <Animated.View style={{ transform: [{ scale: s }] }}>{children}</Animated.View>;
 }
 
 /* ---------- Screen ---------- */
@@ -359,26 +227,28 @@ export default function PoruthamScreen() {
     setErrorMsg('');
     const bIn: BirthInput = { name: bride, gender: 'female', date: brideDate, time: brideTime, place: bridePlace.label, lat: bridePlace.lat, lng: bridePlace.lng, timezone: bridePlace.timezone, ayanamsa };
     const gIn: BirthInput = { name: groom, gender: 'male', date: groomDate, time: groomTime, place: groomPlace.label, lat: groomPlace.lat, lng: groomPlace.lng, timezone: groomPlace.timezone, ayanamsa };
-    const res = computeFullMarriageMatch(bIn, gIn);
-    saveMatch({
-      bride: bIn,
-      groom: gIn,
-      totalScore: res.totalScore,
-      verdictEn: res.verdictEn,
-      verdictTa: res.verdictTa,
-      isMatched: res.isMatched,
-    }).then(setHistory).catch(() => {});
-    setResult(res);
-    setOpenId(null); // the attention card already lists the weak points; mandatory failures open themselves
-    setTab('porutham');
+    if (timer.current !== null) return;
     setPhase('calculating');
     toTop();
-    if (timer.current) clearTimeout(timer.current);
+    // Yield to the first paint, then publish the result as soon as calculation finishes.
     timer.current = setTimeout(() => {
-      setRunId((n) => n + 1);
-      setPhase('result');
-      toTop();
-    }, 3300);
+      timer.current = null;
+      try {
+        const res = computeFullMarriageMatch(bIn, gIn);
+        setResult(res);
+        setOpenId(null);
+        setTab('porutham');
+        setRunId(n => n + 1);
+        setPhase('result');
+        void saveMatch({
+          bride: bIn, groom: gIn, totalScore: res.totalScore,
+          verdictEn: res.verdictEn, verdictTa: res.verdictTa, isMatched: res.isMatched,
+        }).then(setHistory).catch(() => {});
+      } catch {
+        setErrorMsg(t('பொருத்தத்தை கணக்கிட முடியவில்லை. பிறப்பு விவரங்களைச் சரிபார்க்கவும்.', 'Could not calculate compatibility. Check the birth details.'));
+        setPhase('form');
+      }
+    }, 32);
   };
 
   /** Re-open a saved match: refill both forms and show its result straight away. */
@@ -446,7 +316,6 @@ export default function PoruthamScreen() {
     if (result) Share.share({ message: matchShareText(result, bride, groom, lang) }).catch(() => {});
   };
   const nm = (it: { nameTa: string; nameEn: string }) => splitName(lang === 'ta' ? it.nameTa : it.nameEn);
-  const loaderNames = (result?.items ?? []).map((i) => nm(i).main);
   const meta = (id: string) => PORUTHAM_META[id];
 
   const personChip = (c: DoshamPerson) =>
@@ -480,9 +349,12 @@ export default function PoruthamScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.body, isTablet && styles.bodyWide, { paddingTop: insets.top + 12 }]}>
-          <LinearGradient colors={skyColors('Ve')} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pageHero}>
-            <SkyCardBackground planet="Ve" side="right" />
-            <FeatureSkyArt kind="pair" compact={isCompact} />
+          <View style={styles.pageHero}>
+            <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
+              <Image accessible={false} source={require('../../assets/images/porutham-rings.webp')} style={styles.heroImage} resizeMode="cover" />
+              <LinearGradient colors={['#20172D', '#20172DC4', '#20172D18']} locations={[0, 0.51, 1]}
+                start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+            </View>
             <View style={[styles.pageCopy, isCompact && styles.pageCopyCompact]}>
               <View style={styles.pageKicker}>
                 <Sparkles size={13} color="#FDE2AD" />
@@ -491,7 +363,7 @@ export default function PoruthamScreen() {
               <Text accessibilityRole="header" style={styles.pageTitle}>{t('திருமணப் பொருத்தம்', 'Marriage Porutham')}</Text>
               <Text style={styles.pageSubtitle}>{t('10 பொருத்தம் · தோஷம் · தசா சந்தி', '10 poruthams · dosham · dasa sandhi')}</Text>
             </View>
-          </LinearGradient>
+          </View>
 
           <Segmented<'match' | 'history'>
             value={mainView}
@@ -701,7 +573,7 @@ export default function PoruthamScreen() {
 
           {mainView === 'match' && phase === 'calculating' ? (
             <Reveal distance={16}>
-              <MatchingLoader names={loaderNames} bride={bride} groom={groom} />
+              <MatchingLoader bride={bride} groom={groom} />
             </Reveal>
           ) : null}
 
@@ -711,7 +583,6 @@ export default function PoruthamScreen() {
               <Reveal distance={18} duration={480}>
                 <LinearGradient colors={result.isMatched ? theme.verdictMatch : theme.verdictCaution} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.verdictCard}>
                   <SkyCardBackground planet="Ve" side="left" />
-                  {result.isMatched ? <FloatingHearts color="rgba(255,255,255,0.65)" /> : null}
                   <View style={[styles.vTop, isCompact && styles.vTopCompact]}>
                     <ScoreRing size={ringSize} score={result.totalScore} total={10} color="#FFFFFF" track="rgba(255,255,255,0.22)" textColor="#FFFFFF" />
                     <View style={[styles.verdictCopy, isCompact && styles.verdictCopyCompact]}>
@@ -739,7 +610,7 @@ export default function PoruthamScreen() {
                   <View style={styles.mapGrid}>
                     {result.items.map((it, i) => (
                       <View key={it.id} style={styles.mapCell}>
-                      <Pop delay={380 + i * 55}>
+                      <Reveal delay={i * 18} distance={5} duration={195}>
                         <View
                           style={[
                             styles.mapDot,
@@ -752,7 +623,7 @@ export default function PoruthamScreen() {
                         >
                           <Text style={{ fontSize: 15, opacity: it.status === 'mismatch' ? 0.55 : 1 }}>{meta(it.id).emoji}</Text>
                         </View>
-                      </Pop>
+                      </Reveal>
                       </View>
                     ))}
                   </View>
@@ -1021,13 +892,10 @@ export default function PoruthamScreen() {
 
 const styles = StyleSheet.create({
   loaderCard: { borderRadius: 28, paddingVertical: 26, paddingHorizontal: 20, alignItems: 'center', gap: 12, overflow: 'hidden' },
-  stage: { width: 200, height: 200, alignItems: 'center', justifyContent: 'center' },
-  center: { alignItems: 'center', justifyContent: 'center' },
-  orbitHost: { position: 'absolute', left: 100, top: 100, width: 0, height: 0, alignItems: 'flex-start', justifyContent: 'flex-start' },
+  stage: { width: 76, height: 76, alignItems: 'center', justifyContent: 'center' },
+  orbit: { position: 'absolute', width: 64, height: 64, borderRadius: 32, borderWidth: 1, borderColor: 'rgba(253,226,173,0.32)', justifyContent: 'center' },
+  orbitDot: { position: 'absolute', width: 8, height: 8, borderRadius: 4 },
   loaderTitle: { color: '#FFF', fontSize: 16, fontWeight: '800', maxWidth: '100%', letterSpacing: -0.2 },
-  loaderWord: { color: 'rgba(255,255,255,0.92)', fontSize: 20, fontWeight: '800', letterSpacing: -0.3, minHeight: 28 },
-  dots: { flexDirection: 'row', gap: 7, alignItems: 'center', height: 14 },
-  dotLight: { width: 6, height: 6, borderRadius: 3 },
   loaderSub: { color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '600' },
   progTrack: { alignSelf: 'stretch', height: 6, borderRadius: 3, overflow: 'hidden' },
   progFill: { height: 6, borderRadius: 3 },
@@ -1041,7 +909,8 @@ const styles = StyleSheet.create({
   histActions: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth },
   histBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10 },
   body: { padding: 16, gap: 14 },
-  pageHero: { position: 'relative', minHeight: 150, borderRadius: 26, borderWidth: 1, borderColor: 'rgba(253,226,173,0.32)', overflow: 'hidden', justifyContent: 'center' },
+  heroImage: { width: '100%', height: '100%' },
+  pageHero: { position: 'relative', backgroundColor: '#20172D', minHeight: 150, borderRadius: 26, borderWidth: 1, borderColor: 'rgba(253,226,173,0.32)', overflow: 'hidden', justifyContent: 'center' },
   pageCopy: { paddingVertical: 20, paddingLeft: 20, paddingRight: 114, gap: 6 },
   pageCopyCompact: { paddingLeft: 15, paddingRight: 76 },
   pageKicker: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, backgroundColor: 'rgba(255,243,194,0.10)' },

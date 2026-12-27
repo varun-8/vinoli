@@ -86,44 +86,44 @@ export type TileKey = 'blue' | 'orange' | 'purple' | 'green' | 'pink' | 'sky' | 
 
 // Light: clean cool-white canvas with a vivid indigo-violet primary and saffron-gold accent
 export const LIGHT_THEME: ThemePalette = {
-  bgCanvas: '#F5F7FC',
+  bgCanvas: '#F7F6FC',
   bgSurface: '#FFFFFF',
-  bgSubtle: '#EDF1F8',
-  border: '#E1E6F0',
-  textPrimary: '#14172B',
-  textMuted: '#585F78',
+  bgSubtle: '#EEEDF7',
+  border: '#E0DDED',
+  textPrimary: '#19172E',
+  textMuted: '#545772',
   accentBlue: '#245DAF', // readable on both porcelain and pale blue surfaces
-  accentBlueSoft: '#E8EFFC',
-  gold: '#D98E0B', // saffron-gold secondary accent
+  accentBlueSoft: '#E9ECFA',
+  gold: '#8A570C', // saffron-gold secondary accent
   goldSoft: '#FDF1D6',
-  green: '#16A36B',
+  green: '#16664E',
   greenSoft: '#DCF4EA',
-  amber: '#D98200',
+  amber: '#8A4A08',
   amberSoft: '#FDEFD2',
-  rose: '#E23D4B',
+  rose: '#A72E55',
   roseSoft: '#FDE4E7',
-  indigo: '#5B8FE6',
+  indigo: '#5250A3',
   gradientPrimary: ['#3864C8', '#4946AB'],
   gradientCard: ['#FFFFFF', '#F7F8FD'],
-  gradientSuccess: ['#2EBE86', '#1A9A87'],
-  gradientHero: ['#559DEB', '#3A84DC', '#2D6BC2'],
+  gradientSuccess: ['#227358', '#17635E'],
+  gradientHero: ['#354982', '#393975', '#3D315F'],
   tiles: {
     blue: ['#1E8CFF', '#1569C4'], orange: ['#FF9A1F', '#C9740F'], purple: ['#B455E0', '#8A33B5'],
     green: ['#2FC25B', '#1F9244'], pink: ['#FF7FC8', '#D9559F'], sky: ['#5B9BF8', '#3F78D0'],
     red: ['#E8613A', '#B5441F'], cyan: ['#1DB1F2', '#1384B8'], violet: ['#8F7CF5', '#6C58D0'],
   },
-  brideTone: ['#E5527E', '#B02A5C'],
-  groomTone: ['#2FA37A', '#1B7C7C'],
-  verdictMatch: ['#1F9D6B', '#127A74'],
-  verdictCaution: ['#E0910F', '#C2570F'],
+  brideTone: ['#A74370', '#773252'],
+  groomTone: ['#227457', '#245B65'],
+  verdictMatch: ['#227358', '#17635E'],
+  verdictCaution: ['#8A531C', '#773653'],
 };
 
 // Dark: deep midnight blue with luminous violet and warm gold
 export const DARK_THEME: ThemePalette = {
-  bgCanvas: '#101624',
-  bgSurface: '#171B26',
-  bgSubtle: '#212734',
-  border: '#2D3344',
+  bgCanvas: '#111421',
+  bgSurface: '#191C2D',
+  bgSubtle: '#24283C',
+  border: '#343851',
   textPrimary: '#F3F4FB',
   textMuted: '#A9B1C7',
   accentBlue: '#5AA5F4',
@@ -139,17 +139,17 @@ export const DARK_THEME: ThemePalette = {
   indigo: '#7AA9EE',
   gradientPrimary: ['#3764BD', '#504AB1'],
   gradientCard: ['#171B26', '#121620'],
-  gradientSuccess: ['#3DD598', '#2BA6A0'],
-  gradientHero: ['#3F85DA', '#3472C4', '#2A5FA8'],
+  gradientSuccess: ['#24765A', '#166762'],
+  gradientHero: ['#324575', '#35366C', '#3C2C58'],
   tiles: {
     blue: ['#2F7FD6', '#1F5CA0'], orange: ['#D9822A', '#9C5A14'], purple: ['#9547BD', '#6C2D8C'],
     green: ['#2A9F52', '#1B7038'], pink: ['#D96AA8', '#A44580'], sky: ['#4C86D6', '#335FA0'],
     red: ['#C85430', '#8F3515'], cyan: ['#1E96CC', '#14688F'], violet: ['#7664D4', '#5446A6'],
   },
   brideTone: ['#B8456B', '#7E2848'],
-  groomTone: ['#238A68', '#175E5E'],
+  groomTone: ['#21765D', '#175E5E'],
   verdictMatch: ['#1C7F58', '#0F5F5B'],
-  verdictCaution: ['#B7740C', '#8F430C'],
+  verdictCaution: ['#8C571F', '#713A52'],
 };
 
 interface AppContextValue {
