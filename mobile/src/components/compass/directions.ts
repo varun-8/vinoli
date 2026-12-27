@@ -24,4 +24,6 @@ export const DIRS: Dir[] = [
   { ta: 'வடமேற்கு', en: 'North-West', godTa: 'வாயு', godEn: 'Vayu', useTa: 'விருந்தினர் அறை · வாகனம்', useEn: 'Guest room · vehicle', shortTa: 'வாயு', shortEn: 'NW' },
 ];
 
-export const dirIndex = (heading: number) => Math.round((((heading % 360) + 360) % 360) / 45) % 8;
+export const normalizeBearing = (value: number) => ((value % 360) + 360) % 360;
+export const bearingDelta = (target: number, current: number) => normalizeBearing(target - current + 180) - 180;
+export const dirIndex = (heading: number) => Math.round(normalizeBearing(heading) / 45) % 8;

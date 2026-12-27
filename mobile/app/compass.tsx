@@ -1,486 +1,227 @@
-import { pageStyles } from '../src/components/pageStyles';
-import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Text } from '../src/components/AppText';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Location from 'expo-location';
-import { LockKeyhole, LockKeyholeOpen, Moon, Sun } from 'lucide-react-native';
+import { ChevronDown, Compass, LockKeyhole, Moon, Sun, Unlock } from 'lucide-react-native';
+import { Text } from '../src/components/AppText';
+import { pageStyles } from '../src/components/pageStyles';
 import { useVinnoli } from '../src/context/AppContext';
-import { Card, NavHeader, PressScale, Reveal, Segmented } from '../src/components/ui';
+import { Card, NavHeader, Segmented } from '../src/components/ui';
 import { TamilCompass } from '../src/components/compass/TamilCompass';
-import { DIRS, dirIndex } from '../src/components/compass/directions';
-import { SunBearings, sunBearings } from '../src/components/compass/sun';
+import { bearingDelta, DIRS, dirIndex, normalizeBearing } from '../src/components/compass/directions';
+import { sunBearings, type SunBearings } from '../src/components/compass/sun';
+import { useCompassHeading } from '../src/components/compass/useCompassHeading';
 import { VastuWheel } from '../src/components/compass/VastuWheel';
-import { FIT_COLOR, FIT_LABEL, VASTU_ITEMS, VastuItemId, ZONES, fitOf, zoneIndex } from '../src/components/compass/vastu';
+import { FIT_LABEL, VASTU_ITEMS, type VastuItemId, ZONES, fitOf, zoneIndex } from '../src/components/compass/vastu';
 
-type Status = 'init' | 'live' | 'denied' | 'unavailable';
-type Mode = 'true' | 'mag';
-
-const norm = (d: number) => ((d % 360) + 360) % 360;
+type Reference = 'true' | 'magnetic';
 
 export default function CompassScreen() {
   const { theme, t, lang, location } = useVinnoli();
-  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const size = Math.min(width - 56, 340);
-  const tamil = lang === 'ta';
-  const L = (a: string, b: string) => (tamil ? a : b);
-
-  const [raw, setRaw] = useState({ trueH: 0, magH: 0 });
-  const [accuracy, setAccuracy] = useState<number | null>(null);
-  const [status, setStatus] = useState<Status>('init');
-  const [mode, setMode] = useState<Mode>('true');
-  const [lock, setLock] = useState<number | null>(null);
+  const insets = useSafeAreaInsets();
+  const size = Math.max(112, Math.min(width - 68, 270));
+  const { active, reading, status, supportsSensor, retry } = useCompassHeading();
+  const [view, setView] = useState<'compass' | 'vastu'>('compass');
+  const [mode, setMode] = useState<Reference>('true');
+  const [locked, setLocked] = useState<{ angle: number; mode: Reference } | null>(null);
   const [showSun, setShowSun] = useState(true);
   const [showMoon, setShowMoon] = useState(true);
-  const [sun, setSun] = useState<SunBearings | null>(null);
-  const [view, setView] = useState<'compass' | 'vastu'>('compass');
+  const [sky, setSky] = useState<SunBearings | null>(null);
   const [itemId, setItemId] = useState<VastuItemId>('pooja');
+  const [browsingZones, setBrowsingZones] = useState(false);
+  const [manualZone, setManualZone] = useState<number | null>(null);
 
+  const { lat, lng, timezone, label } = location;
   useEffect(() => {
-    let sub: Location.LocationSubscription | null = null;
-    let alive = true;
-    (async () => {
-      try {
-        const perm = await Location.requestForegroundPermissionsAsync();
-        if (!alive) return;
-        if (perm.status !== 'granted') {
-          setStatus('denied');
-          return;
-        }
-        sub = await Location.watchHeadingAsync((h) => {
-          setAccuracy(h.accuracy);
-          setRaw((p) => {
-            const trueH = h.trueHeading >= 0 ? h.trueHeading : h.magHeading;
-            return Math.abs(trueH - p.trueH) < 1 && Math.abs(h.magHeading - p.magH) < 1 ? p : { trueH, magH: h.magHeading };
-          });
-        });
-        if (alive) setStatus('live');
-        else sub.remove();
-      } catch {
-        if (alive) setStatus('unavailable');
-      }
-    })();
-    return () => {
-      alive = false;
-      sub?.remove();
+    if (!active || view !== 'compass') return;
+    const refresh = () => {
+      try { setSky(sunBearings(lat, lng, new Date(), timezone)); }
+      catch { setSky(null); }
     };
-  }, []);
+    refresh();
+    const timer = setInterval(refresh, 60_000);
+    return () => clearInterval(timer);
+  }, [active, lat, lng, timezone, view]);
 
-  useEffect(() => {
-    const calc = () => {
-      try {
-        setSun(sunBearings(location.lat, location.lng, new Date()));
-      } catch {
-        setSun(null);
-      }
-    };
-    calc();
-    const id = setInterval(calc, 60000);
-    return () => clearInterval(id);
-  }, [location.lat, location.lng]);
-
-  const heading = norm(mode === 'true' ? raw.trueH : raw.magH);
-  const idx = dirIndex(heading);
-  const dir = DIRS[idx];
-  const delta = lock === null ? 0 : ((lock - heading + 540) % 360) - 180;
-  const sunUp = !!sun && sun.alt > -2;
-  const moonUp = !!sun && sun.moonAlt > -2;
-  const lowAccuracy = status === 'live' && accuracy !== null && accuracy < 2;
-  const vastu = view === 'vastu';
-  const item = VASTU_ITEMS.find((i) => i.id === itemId) ?? VASTU_ITEMS[0];
-  const zi = zoneIndex(heading);
-  const zone = ZONES[zi];
-  const fits = ZONES.map((_, i) => fitOf(item, i));
-  const fit = fits[zi];
-  const zName = (i: number) => (tamil ? ZONES[i].ta : ZONES[i].en);
-  const idealList = item.ideal.map(zName).join(' · ');
-  const avoidList = item.avoid.map(zName).join(' · ');
-  const dName = (deg: number | null | undefined) => (deg == null ? '—' : L(DIRS[dirIndex(deg)].ta, DIRS[dirIndex(deg)].en));
-
-  const statusText =
-    status === 'live'
-      ? t('நேரடி திசை உணரி', 'Live sensor')
-      : status === 'init'
-        ? t('தயாராகிறது…', 'Starting…')
-        : status === 'denied'
-          ? t('இட அனுமதி தேவை', 'Permission needed')
-          : t('உணரி இல்லை', 'No sensor');
-  const dotColor = status === 'live' ? '#34D399' : status === 'init' ? '#FBBF24' : '#F87171';
-
-
-  const renderVastu = () => {
-    const col = FIT_COLOR[fit];
-    return (
-      <>
-        <Reveal delay={60}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.itemRow}>
-            {VASTU_ITEMS.map((it) => {
-              const on = it.id === itemId;
-              return (
-                <Pressable key={it.id} onPress={() => setItemId(it.id)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.itemChip, { borderColor: on ? theme.accentBlue : theme.border, backgroundColor: on ? theme.accentBlueSoft : theme.bgSurface }]}>
-                  <Text style={{ fontSize: 17 }}>{it.emoji}</Text>
-                  <Text style={{ color: on ? theme.accentBlue : theme.textPrimary, fontSize: 13, fontWeight: '800' }}>{L(it.ta, it.en)}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </Reveal>
-
-        <Reveal delay={100}>
-          <Card style={[styles.card, { borderLeftWidth: 5, borderLeftColor: col }]}>
-            <Text style={[styles.cap, { color: theme.textMuted }]}>{item.emoji} {L(item.ta, item.en).toUpperCase()} · {t('இந்தத் திசையில்', 'IN THIS ZONE')}</Text>
-            <View style={styles.nameRow}>
-              <Text style={[styles.dirName, { color: theme.textPrimary, fontSize: 24 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{zName(zi)}</Text>
-              <View style={[styles.verdict, { backgroundColor: col + '24' }]}>
-                <Text style={{ color: col, fontSize: 12.5, fontWeight: '900' }}>{L(FIT_LABEL[fit].ta, FIT_LABEL[fit].en)}</Text>
-              </View>
-            </View>
-            <Text style={[styles.zoneFor, { color: theme.textMuted }]}>
-              {zone.godTa ? `${L(zone.godTa, zone.godEn!)} · ` : ''}{L(zone.forTa, zone.forEn)}
-            </Text>
-            <View style={[styles.rule, { backgroundColor: theme.border }]} />
-            <View style={{ gap: 8 }}>
-              <View style={styles.fitRow}>
-                <View style={[styles.fitDot, { backgroundColor: FIT_COLOR.ideal }]} />
-                <Text style={[styles.fitTxt, { color: theme.textPrimary }]}><Text style={{ fontWeight: '800' }}>{t('சிறந்த இடம்: ', 'Best: ')}</Text>{idealList}</Text>
-              </View>
-              <View style={styles.fitRow}>
-                <View style={[styles.fitDot, { backgroundColor: FIT_COLOR.avoid }]} />
-                <Text style={[styles.fitTxt, { color: theme.textPrimary }]}><Text style={{ fontWeight: '800' }}>{t('தவிர்க்க: ', 'Avoid: ')}</Text>{avoidList}</Text>
-              </View>
-            </View>
-            <View style={[styles.tipBox, { backgroundColor: theme.bgSubtle }]}>
-              <Text style={[styles.tipTxt, { color: theme.textPrimary }]}>🧭 {L(item.faceTa, item.faceEn)}</Text>
-              <Text style={[styles.tipTxt, { color: theme.textMuted }]}>{L(item.whyTa, item.whyEn)}</Text>
-            </View>
-          </Card>
-        </Reveal>
-
-        <Reveal delay={140}>
-          <Card style={styles.card}>
-            <Text style={[styles.cap, { color: theme.textMuted }]}>{t('16 மண்டலங்கள்', 'ALL 16 ZONES')}</Text>
-            <View style={{ gap: 2 }}>
-              {ZONES.map((z, i) => (
-                <View key={z.en} style={[styles.zRow, i === zi && { backgroundColor: theme.bgSubtle }]}>
-                  <View style={[styles.fitDot, { backgroundColor: FIT_COLOR[fits[i]] }]} />
-                  <Text style={[styles.zName, { color: theme.textPrimary }]} numberOfLines={1}>{L(z.ta, z.en)}</Text>
-                  <Text style={[styles.zFor, { color: theme.textMuted }]} numberOfLines={1}>{z.godTa ? L(z.godTa, z.godEn!) : L(z.forTa, z.forEn)}</Text>
-                </View>
-              ))}
-            </View>
-          </Card>
-        </Reveal>
-
-        <Text style={[styles.disclaimer, { color: theme.textMuted }]}>
-          {t('வாஸ்து மரபுகளுக்கு ஏற்ப மாறுபடும்; இது ஒரு வழிகாட்டி மட்டுமே. கட்டமைப்பு மாற்றங்களுக்கு முன் வாஸ்து நிபுணரை அணுகவும். உலோகப் பொருட்கள் அருகில் இருந்தால் ஃபோன் திசை சற்று மாறலாம்.', 'Vastu traditions differ, so treat this as a guide, not a rule. Consult a Vastu practitioner before structural changes. Metal or electronics nearby can skew the phone compass.')}
-        </Text>
-      </>
-    );
-  };
+  const trueHeading = reading && Number.isFinite(reading.trueHeading) && reading.trueHeading >= 0 ? reading.trueHeading : null;
+  const reference = mode === 'true' && trueHeading !== null ? 'true' : 'magnetic';
+  const heading = reading ? normalizeBearing(reference === 'true' ? trueHeading! : reading.magHeading) : null;
+  const declination = reference === 'true' ? 0 : reading && trueHeading !== null ? bearingDelta(reading.magHeading, trueHeading) : null;
+  const dialBearing = (azimuth: number) => declination === null ? null : normalizeBearing(azimuth + declination);
+  const activeLock = locked?.mode === reference && heading !== null ? locked.angle : null;
+  const delta = activeLock !== null && heading !== null ? bearingDelta(activeLock, heading) : null;
+  const degrees = (angle: number) => String(Math.round(angle) % 360) + '°';
+  const turn = delta === null ? '' : Math.abs(delta) < 3 ? t('சரியான திசை', 'On course') : delta > 0
+    ? t('வலப்புறம் திரும்பவும்', 'Turn right') + ' ' + degrees(delta)
+    : t('இடப்புறம் திரும்பவும்', 'Turn left') + ' ' + degrees(-delta);
+  const dir = heading === null ? null : DIRS[dirIndex(heading)];
+  const directionName = (az: number) => t(DIRS[dirIndex(az)].ta, DIRS[dirIndex(az)].en);
+  const inVastu = view === 'vastu';
+  const manual = inVastu && manualZone !== null;
+  const item = VASTU_ITEMS.find(candidate => candidate.id === itemId) ?? VASTU_ITEMS[0];
+  const fits = useMemo(() => ZONES.map((_, index) => fitOf(item, index)), [item]);
+  const zoneId = manualZone ?? (heading === null ? null : zoneIndex(heading));
+  const zone = zoneId === null ? null : ZONES[zoneId];
+  const fit = zoneId === null ? null : fits[zoneId];
+  const fitTone = fit === 'ideal' ? theme.green : fit === 'avoid' ? theme.rose : theme.accentBlue;
+  const busy = heading === null && status === 'starting';
+  const referenceLabel = reference === 'true' ? t('உண்மை வடக்கு', 'True north') : t('காந்த வடக்கு', 'Magnetic north');
+  const zoneNames = (indices: number[]) => indices.map(index => t(ZONES[index].ta, ZONES[index].en)).join(' · ');
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
-      <NavHeader title={t('திசைகாட்டி', 'Compass')} backLabel={t('முகப்பு', 'Home')} />
-
-      <ScrollView contentContainerStyle={[pageStyles.column, styles.container, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
-        <Segmented
-          options={[
-            { id: 'compass', label: t('திசைகாட்டி', 'Compass') },
-            { id: 'vastu', label: t('வாஸ்து முறை', 'Vastu mode') },
-          ]}
-          value={view}
-          onChange={setView}
-        />
-
-        {/* Instrument stage */}
-        <Reveal>
-          <LinearGradient colors={['#0C1330', '#18265A', '#0C1330']} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.stage}>
-            <View pointerEvents="none" style={styles.stageGlow} />
-            <View style={styles.stageTop}>
-              <View style={styles.pill}>
-                <View style={[styles.dot, { backgroundColor: dotColor }]} />
-                <Text style={styles.pillTxt}>{statusText}</Text>
-              </View>
-              <View style={styles.toggle}>
-                {(['true', 'mag'] as Mode[]).map((m) => {
-                  const on = mode === m;
-                  return (
-                    <Pressable key={m} onPress={() => setMode(m)} style={[styles.toggleBtn, on && styles.toggleOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
-                      <Text style={[styles.toggleTxt, on && { color: '#0C1330' }]}>
-                        {m === 'true' ? t('உண்மை வடக்கு', 'True') : t('காந்த வடக்கு', 'Magnetic')}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View style={styles.dialWrap}>
-              {vastu ? (
-                <VastuWheel size={size} heading={heading} fits={fits} current={zi} tamil={tamil} />
-              ) : (
-                <TamilCompass size={size} heading={heading} sun={showSun && sunUp ? sun!.az : null} moon={showMoon && moonUp ? { az: sun!.moonAz, waxing: sun!.moonWaxing } : null} lock={lock} tamil={tamil} />
-              )}
-            </View>
-
-            <View style={styles.readout}>
-              <Text style={styles.degTxt}>{Math.round(heading) % 360}°</Text>
-              <Text style={styles.dirTxt}>{vastu ? L(zone.ta, zone.en) : L(dir.ta, dir.en)}</Text>
-            </View>
-
-            {vastu ? null : <View style={styles.bodyChips}>
-              {[
-                { key: 'sun', on: showSun, set: setShowSun, Icon: Sun, color: '#FFD36E', name: t('சூரியன்', 'Sun'), az: sun?.az ?? null, up: sunUp },
-                { key: 'moon', on: showMoon, set: setShowMoon, Icon: Moon, color: '#BBD0FF', name: t('சந்திரன்', 'Moon'), az: sun?.moonAz ?? null, up: moonUp },
-              ].map(({ key, on, set, Icon, color, name, az, up }) => (
-                <Pressable
-                  key={key}
-                  onPress={() => set(!on)}
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: on }}
-                  accessibilityLabel={name}
-                  style={[styles.bodyChip, on && { borderColor: color, backgroundColor: 'rgba(255,255,255,0.1)' }]}
-                >
-                  <View style={[styles.bodyIcon, { backgroundColor: on ? color : 'rgba(255,255,255,0.12)' }]}>
-                    <Icon size={12} color={on ? '#0C1330' : 'rgba(255,255,255,0.6)'} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.bodyName, !on && { opacity: 0.55 }]} numberOfLines={1}>{name}</Text>
-                    <Text style={[styles.bodyWhere, !on && { opacity: 0.55 }]} numberOfLines={1}>
-                      {az == null ? '—' : up ? `${dName(az)} ${Math.round(az)}°` : t('கீழே', 'Below')}
-                    </Text>
-                  </View>
-                  <View style={[styles.sw, on && { backgroundColor: color }]}>
-                    <View style={[styles.swKnob, on && { alignSelf: 'flex-end' }]} />
-                  </View>
-                </Pressable>
-              ))}
-            </View>}
-
-            {vastu ? null : lock === null ? (
-              <PressScale onPress={() => setLock(Math.round(heading) % 360)} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={t('திசையைப் பூட்டு', 'Lock bearing')} style={styles.lockWrap}>
-                <LinearGradient colors={['#FFF1C2', '#F2B84B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.lockBtn}>
-                  <View style={styles.lockIcon}>
-                    <LockKeyholeOpen size={18} color="#FFE9A8" strokeWidth={2.2} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.lockTitle} numberOfLines={1}>{t('திசையைப் பூட்டு', 'Lock this bearing')}</Text>
-                    <Text style={styles.lockSub} numberOfLines={1}>{t('இடம்/வலம் வழிகாட்டும்', 'Get left / right guidance')}</Text>
-                  </View>
-                  <Text style={styles.lockDeg}>{Math.round(heading) % 360}°</Text>
-                </LinearGradient>
-              </PressScale>
-            ) : (
-              <View style={styles.lockedRow}>
-                <View style={styles.deltaBox}>
-                  <View style={styles.lockedHead}>
-                    <LockKeyhole size={13} color="#4FD1C5" strokeWidth={2.6} />
-                    <Text style={styles.deltaCap}>{t('பூட்டிய திசை', 'LOCKED')} · {lock}°</Text>
-                  </View>
-                  <Text style={styles.deltaTxt}>
-                    {Math.abs(delta) < 3 ? t('சரியான திசை ✓', 'On course ✓') : delta > 0 ? t(`வலப்புறம் ${Math.round(delta)}° திரும்புங்கள்`, `Turn right ${Math.round(delta)}°`) : t(`இடப்புறம் ${Math.round(-delta)}° திரும்புங்கள்`, `Turn left ${Math.round(-delta)}°`)}
-                  </Text>
-                </View>
-                <PressScale onPress={() => setLock(null)} scaleTo={0.92} accessibilityRole="button" accessibilityLabel={t('பூட்டை நீக்கு', 'Clear lock')}>
-                  <View style={styles.unlockBtn}>
-                    <LockKeyholeOpen size={18} color="#4FD1C5" strokeWidth={2.2} />
-                    <Text style={styles.unlockTxt}>{t('நீக்கு', 'Clear')}</Text>
-                  </View>
-                </PressScale>
-              </View>
-            )}
-            {vastu ? (
-              <Text style={styles.vastuHint}>
-                {t('அறையின் நடுவில் நின்று, ஃபோனின் மேற்பகுதியை நீங்கள் சோதிக்கும் பக்கம் நோக்கிப் பிடியுங்கள்.', 'Stand in the middle of the room and point the top of the phone at the wall, corner or door you want to check.')}
-              </Text>
-            ) : null}
-          </LinearGradient>
-        </Reveal>
-
-        {status !== 'live' && status !== 'init' ? (
-          <Text style={[styles.warn, { color: theme.rose }]}>
-            {status === 'denied'
-              ? t('திசை உணர இட அனுமதியை அமைப்புகளில் இயக்கவும்.', 'Enable location permission in Settings to read the compass.')
-              : t('இந்தச் சாதனத்தில் திசை உணரி கிடைக்கவில்லை.', 'This device has no compass sensor.')}
-          </Text>
-        ) : null}
-        {lowAccuracy ? (
-          <View style={[styles.calib, { backgroundColor: theme.amber + '1F' }]}>
-            <Text style={{ fontSize: 16 }}>⚠️</Text>
-            <Text style={[styles.calibTxt, { color: theme.textPrimary }]}>
-              {t('துல்லியம் குறைவு. ஃபோனை காற்றில் 8 வடிவில் சுழற்றி சரிசெய்யவும்.', 'Low accuracy. Move the phone in a figure-8 to calibrate.')}
-            </Text>
+    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: theme.bgCanvas }}>
+      <NavHeader title={t('திசைகாட்டி', 'Compass')} />
+      <ScrollView contentContainerStyle={[pageStyles.column, styles.page, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
+        <LinearGradient colors={theme.gradientHero} style={styles.hero}>
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Image accessible={false} source={require('../assets/images/compass-coast.webp')} style={styles.art} resizeMode="cover" />
+            <LinearGradient colors={['#19152D', '#19152D00']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
           </View>
-        ) : null}
+          <Compass size={18} color="#FFE7AB" />
+          <Text accessibilityRole="header" style={styles.heroTitle}>{t('திசையும் வானமும்', 'Direction & sky')}</Text>
+          <Text style={styles.heroSubtitle}>{label.split(',')[0]}</Text>
+        </LinearGradient>
 
-        {vastu ? renderVastu() : null}
+        <Segmented<'compass' | 'vastu'> value={view} onChange={setView} options={[
+          { id: 'compass', label: t('திசைகாட்டி', 'Compass') }, { id: 'vastu', label: t('வாஸ்து', 'Vastu') },
+        ]} />
 
-        {/* Facing */}
-        {vastu ? null : <Reveal delay={100}>
-          <Card style={styles.card}>
-            <Text style={[styles.cap, { color: theme.textMuted }]}>🧭 {t('நீங்கள் நோக்கும் திசை', 'YOU ARE FACING')}</Text>
-            <View style={styles.nameRow}>
-              <Text style={[styles.dirName, { color: theme.accentBlue }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                {L(dir.ta, dir.en)}
-              </Text>
-              <Text style={[styles.dirSub, { color: theme.textMuted }]}>{L(dir.en, dir.ta)}</Text>
-            </View>
-            <View style={styles.tiles}>
-              <View style={[styles.tile, { backgroundColor: theme.bgSubtle }]}>
-                <View style={[styles.tileIcon, { backgroundColor: theme.gold + '26' }]}>
-                  <Text style={styles.emo}>🧿</Text>
-                </View>
-                <Text style={[styles.tileCap, { color: theme.textMuted }]}>{t('திசை அதிபதி', 'GUARDIAN')}</Text>
-                <Text style={[styles.tileVal, { color: theme.textPrimary }]} numberOfLines={1}>
-                  {L(dir.godTa, dir.godEn)}
-                </Text>
-              </View>
-              <View style={[styles.tile, { backgroundColor: theme.bgSubtle }]}>
-                <View style={[styles.tileIcon, { backgroundColor: theme.accentBlueSoft }]}>
-                  <Text style={styles.emo}>🏠</Text>
-                </View>
-                <Text style={[styles.tileCap, { color: theme.textMuted }]}>{t('வாஸ்து', 'VASTU')}</Text>
-                <Text style={[styles.tileVal, { color: theme.textPrimary }]} numberOfLines={2}>
-                  {L(dir.useTa, dir.useEn)}
-                </Text>
-              </View>
-            </View>
-          </Card>
-        </Reveal>}
+        <Card style={styles.instrument}>
+          <View style={styles.status}>
+            <View style={[styles.dot, { backgroundColor: manual ? theme.accentBlue : heading !== null ? theme.green : theme.amber }]} />
+            <Text style={[styles.small, { color: theme.textMuted }]}>{manual ? t('தேர்ந்தெடுத்த மண்டலம்', 'Manual zone') : heading !== null ? (mode === 'true' && reference === 'magnetic'
+              ? t('உண்மை வடக்கு கிடைக்கவில்லை · காந்த வடக்கு', 'Magnetic north · true north unavailable') : referenceLabel) : busy
+              ? t('உணரி தொடங்குகிறது…', 'Starting sensor…') : t('நேரடி திசை கிடைக்கவில்லை', 'Live bearing unavailable')}</Text>
+          </View>
 
-        {/* Sky now */}
-        {vastu ? null : <Reveal delay={140}>
-          <Card style={styles.card}>
-            <View style={styles.sunHead}>
-              <Text style={[styles.cap, { color: theme.textMuted }]}>✨ {t('வானில் இப்போது', 'IN THE SKY NOW')}</Text>
-              <View style={styles.locRow}>
-                <Text style={{ fontSize: 12 }}>📍</Text>
-                <Text style={[styles.locTxt, { color: theme.textMuted }]} numberOfLines={1}>
-                  {location.label.split(',')[0]} · {Math.abs(location.lat).toFixed(2)}°{location.lat >= 0 ? 'N' : 'S'} {Math.abs(location.lng).toFixed(2)}°{location.lng >= 0 ? 'E' : 'W'}
-                </Text>
-              </View>
-            </View>
+          <View style={styles.dial}>
+            {inVastu ? (
+              <VastuWheel size={size} heading={manualZone !== null ? manualZone * 22.5 : heading} fits={fits} current={zoneId ?? -1} tamil={lang === 'ta'} />
+            ) : (
+              <TamilCompass size={size} heading={heading ?? 0} tamil={lang === 'ta'} lock={activeLock}
+                sun={heading !== null && showSun && sky && sky.alt > 0 ? dialBearing(sky.az) : null}
+                moon={heading !== null && showMoon && sky && sky.moonAlt > 0 ? dialBearing(sky.moonAz) : null} />
+            )}
+          </View>
 
-            {[
-              { key: 'sun', emoji: '☀️', color: '#F5A524', name: t('சூரியன்', 'Sun'), az: sun?.az, alt: sun?.alt },
-              { key: 'moon', emoji: '🌙', color: '#7C93E8', name: t('சந்திரன்', 'Moon'), az: sun?.moonAz, alt: sun?.moonAlt },
-            ].map(({ key, emoji, color, name, az, alt }) => (
-              <View key={key} style={[styles.skyRow, { backgroundColor: theme.bgSubtle }]}>
-                <View style={[styles.skyIcon, { backgroundColor: color + '26' }]}>
-                  <Text style={{ fontSize: 24 }}>{emoji}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.tileCap, { color: theme.textMuted }]}>{name.toUpperCase()}</Text>
-                  <Text style={[styles.skyDir, { color: theme.textPrimary }]} numberOfLines={1}>
-                    {az == null ? '—' : dName(az)}
-                  </Text>
-                  <Text style={[styles.skyAlt, { color: alt != null && alt > 0 ? theme.green : theme.textMuted }]}>
-                    {alt == null ? '' : alt > 0 ? t(`வானில் ${Math.round(alt)}° உயரத்தில்`, `${Math.round(alt)}° above the horizon`) : t('அடிவானுக்குக் கீழ்', 'Below the horizon')}
-                  </Text>
-                </View>
-                <Text style={[styles.skyDeg, { color: theme.textPrimary }]}>{az == null ? '—' : `${Math.round(az)}°`}</Text>
-              </View>
+          <Text accessibilityRole="header" style={[styles.bearing, { color: theme.textPrimary }]}>
+            {inVastu && manualZone !== null ? degrees(manualZone * 22.5) : heading === null ? '—' : degrees(heading)}
+          </Text>
+          <Text style={[styles.direction, { color: theme.accentBlue }]}>{inVastu && zone ? t(zone.ta, zone.en) : dir ? t(dir.ta, dir.en) : t('திசை நிலுவையில்', 'Awaiting bearing')}</Text>
+
+          {heading !== null && !manual && <Segmented<Reference> value={mode} onChange={next => { setMode(next); setLocked(null); }} options={[
+            { id: 'true', label: t('உண்மை வடக்கு', 'True north') }, { id: 'magnetic', label: t('காந்த வடக்கு', 'Magnetic north') },
+          ]} />}
+
+          {!inVastu && heading !== null && <Pressable accessibilityRole="button" onPress={() => setLocked(activeLock === null ? { angle: normalizeBearing(Math.round(heading)), mode: reference } : null)}
+            style={[styles.action, { backgroundColor: theme.accentBlueSoft }]}>
+            {activeLock === null ? <LockKeyhole size={16} color={theme.accentBlue} /> : <Unlock size={16} color={theme.accentBlue} />}
+            <Text style={[styles.controlText, { color: theme.accentBlue }]}>{activeLock === null ? t('திசையைப் பூட்டு', 'Lock bearing') : t('பூட்டை நீக்கு', 'Clear lock')}</Text>
+          </Pressable>}
+          {!inVastu && delta !== null && <Text style={[styles.small, { color: theme.textPrimary, textAlign: 'center' }]}>{activeLock}° · {turn}</Text>}
+          {supportsSensor && heading === null && !busy && !manual && <Pressable accessibilityRole="button" accessibilityLabel={t('மீண்டும் முயல்', 'Retry sensor')}
+            onPress={retry} style={[styles.action, { backgroundColor: theme.accentBlueSoft }]}>
+            <Text style={[styles.controlText, { color: theme.accentBlue }]}>{status === 'denied'
+              ? t('இட அனுமதியை மீண்டும் கோரு', 'Retry location permission') : t('உணரியை மீண்டும் முயல்', 'Retry sensor')}</Text>
+          </Pressable>}
+          {!manual && heading !== null && reading && reading.accuracy < 2 && <Text style={[styles.small, { color: theme.amber }]}>{t(
+            'துல்லியம் குறைவு. ஃபோனை 8 வடிவில் சுழற்றி சரிசெய்யவும்.', 'Low accuracy. Move the phone in a figure eight to calibrate.',
+          )}</Text>}
+        </Card>
+
+        {inVastu ? <Card style={styles.section}>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.textPrimary }]}>{t('அறை வழிகாட்டி', 'Room guidance')}</Text>
+          <View style={styles.chips}>
+            {VASTU_ITEMS.map(option => (
+              <Pressable key={option.id} accessibilityRole="button" aria-pressed={option.id === itemId} onPress={() => setItemId(option.id)}
+                style={[styles.chip, { backgroundColor: option.id === itemId ? theme.accentBlueSoft : theme.bgSubtle }]}>
+                <Text style={{ color: option.id === itemId ? theme.accentBlue : theme.textPrimary, fontWeight: '700' }}>{t(option.ta, option.en)}</Text>
+              </Pressable>
             ))}
-
-            <View style={styles.tiles}>
-              {[
-                { emoji: '🌅', cap: t('சூரிய உதயம்', 'SUNRISE'), deg: sun?.rise ?? null, color: theme.amber },
-                { emoji: '🌇', cap: t('சூரிய அஸ்தமனம்', 'SUNSET'), deg: sun?.set ?? null, color: theme.rose },
-              ].map(({ emoji, cap, deg }) => (
-                <View key={cap} style={[styles.sunTile, { backgroundColor: theme.bgSubtle }]}>
-                  <Text style={{ fontSize: 22 }}>{emoji}</Text>
-                  <Text style={[styles.tileCap, { color: theme.textMuted }]}>{cap}</Text>
-                  <Text style={[styles.sunDeg, { color: theme.textPrimary }]}>{deg == null ? '—' : `${Math.round(deg)}°`}</Text>
-                  <Text style={[styles.sunDir, { color: theme.textMuted }]} numberOfLines={1}>
-                    {dName(deg)}
-                  </Text>
+          </View>
+          {zone && fit ? <Text style={[styles.direction, { color: fitTone }]}>{t(zone.ta, zone.en)} · {t(FIT_LABEL[fit].ta, FIT_LABEL[fit].en)}</Text> : null}
+          {zone ? <Text style={[styles.small, { color: theme.textMuted }]}>{t(zone.forTa, zone.forEn)}</Text> : null}
+          <View style={[styles.placementGuide, { backgroundColor: theme.bgSubtle }]}>
+            <Text style={[styles.small, { color: theme.green }]}>{t('உகந்த திசைகள்', 'Suggested zones')} · {zoneNames(item.ideal)}</Text>
+            {item.avoid.length > 0 && <Text style={[styles.small, { color: theme.rose }]}>{t('தவிர்க்கும் திசைகள்', 'Zones to avoid')} · {zoneNames(item.avoid)}</Text>}
+          </View>
+          <Text style={[styles.small, { color: theme.textPrimary }]}>{t(item.faceTa, item.faceEn)}</Text>
+          <Text style={[styles.small, { color: theme.textMuted }]}>{t(item.whyTa, item.whyEn)}</Text>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: browsingZones }} onPress={() => setBrowsingZones(value => !value)} style={styles.row}>
+            <Text style={[styles.controlText, { color: theme.accentBlue }]}>{t('16 திசை மண்டலங்கள்', 'Browse 16 zones')}</Text>
+            <ChevronDown size={17} color={theme.accentBlue} />
+          </Pressable>
+          {manualZone !== null && <Pressable accessibilityRole="button" onPress={() => setManualZone(null)} style={styles.row}>
+            <Text style={[styles.controlText, { color: theme.accentBlue }]}>{t('நேரடி திசைக்குத் திரும்பு', 'Use live bearing')}</Text>
+          </Pressable>}
+          {browsingZones && <View style={styles.chips}>{ZONES.map((candidate, index) => (
+            <Pressable key={candidate.en} accessibilityRole="button" aria-pressed={zoneId === index} onPress={() => setManualZone(index)}
+              style={[styles.chip, { backgroundColor: zoneId === index ? theme.accentBlueSoft : theme.bgSubtle }]}>
+              <Text style={{ color: theme.textPrimary }}>{t(candidate.ta, candidate.en)}</Text>
+            </Pressable>
+          ))}</View>}
+          <Text style={[styles.small, { color: theme.textMuted }]}>{t('இது மரபு சார்ந்த வாஸ்து வழிகாட்டி.', 'This is traditional Vastu guidance.')}</Text>
+        </Card> : <>
+          {dir && <Card style={styles.section}>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.textPrimary }]}>{t(dir.ta, dir.en)}</Text>
+            <Text style={[styles.small, { color: theme.textMuted }]}>{t('திசை அதிபதி', 'Direction guardian')} · {t(dir.godTa, dir.godEn)}</Text>
+            <Text style={[styles.small, { color: theme.textMuted }]}>{t(dir.useTa, dir.useEn)}</Text>
+          </Card>}
+          <Card style={styles.section}>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.textPrimary }]}>{t('வான திசைகள்', 'Sky directions')}</Text>
+            {([
+              [Sun, t('சூரியன்', 'Sun'), sky?.az, sky?.alt, showSun, setShowSun, theme.gold],
+              [Moon, t('சந்திரன்', 'Moon'), sky?.moonAz, sky?.moonAlt, showMoon, setShowMoon, theme.indigo],
+            ] as const).map(([Icon, name, az, altitude, visible, setVisible, color]) => (
+              <Pressable key={name} accessibilityRole="switch" aria-checked={visible} accessibilityLabel={name} onPress={() => setVisible(!visible)}
+                style={[styles.skyLine, { backgroundColor: visible ? theme.accentBlueSoft : theme.bgSubtle }]}>
+                <Icon size={19} color={color} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.controlText, { color: theme.textPrimary }]}>{name}</Text>
+                  <Text style={[styles.small, { color: theme.textMuted }]}>{az === undefined ? '—' : (altitude ?? 0) <= 0
+                    ? t('அடிவானுக்குக் கீழ்', 'Below the horizon') : directionName(az) + ' · ' + degrees(az)}</Text>
+                </View>
+                <Text style={[styles.small, { color: theme.textMuted }]}>{visible ? t('காட்டு', 'Shown') : t('மறை', 'Hidden')}</Text>
+              </Pressable>
+            ))}
+            <View style={styles.sunEvents}>
+              {[{ title: t('சூரிய உதயம்', 'Sunrise'), angle: sky?.rise }, { title: t('சூரிய அஸ்தமனம்', 'Sunset'), angle: sky?.set }].map(({ title, angle }) => (
+                <View key={title} style={[styles.sunEvent, { backgroundColor: theme.bgSubtle }]}>
+                  <Text style={[styles.small, { color: theme.textMuted }]}>{title}</Text>
+                  <Text style={[styles.controlText, { color: theme.textPrimary }]}>{angle == null ? '—' : directionName(angle) + ' · ' + degrees(angle)}</Text>
                 </View>
               ))}
             </View>
           </Card>
-        </Reveal>}
+        </>}
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  vastuHint: { color: 'rgba(255,255,255,0.78)', fontSize: 11.5, fontWeight: '600', textAlign: 'center', lineHeight: 16, marginTop: 4, paddingHorizontal: 6 },
-  itemRow: { gap: 8, paddingRight: 8 },
-  itemChip: { flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderRadius: 99, paddingHorizontal: 13, paddingVertical: 9 },
-  verdict: { borderRadius: 99, paddingHorizontal: 11, paddingVertical: 5 },
-  zoneFor: { fontSize: 13, fontWeight: '600', marginTop: -6 },
-  rule: { height: StyleSheet.hairlineWidth },
-  fitRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
-  fitDot: { width: 9, height: 9, borderRadius: 5, marginTop: 5 },
-  fitTxt: { flex: 1, fontSize: 13, lineHeight: 19 },
-  tipBox: { borderRadius: 14, padding: 12, gap: 6 },
-  tipTxt: { fontSize: 12.5, lineHeight: 18, fontWeight: '600' },
-  zRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 10 },
-  zName: { fontSize: 13, fontWeight: '800', flex: 1 },
-  zFor: { fontSize: 11.5, fontWeight: '600', maxWidth: '48%' },
-  disclaimer: { fontSize: 11, lineHeight: 16, textAlign: 'center', paddingHorizontal: 8 },
-  emo: { fontSize: 16 },
-  bodyChips: { alignSelf: 'stretch', flexDirection: 'row', gap: 8, marginTop: 4 },
-  bodyChip: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7, borderRadius: 14, paddingVertical: 6, paddingHorizontal: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
-  bodyIcon: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  bodyName: { color: 'rgba(255,255,255,0.65)', fontSize: 9.5, fontWeight: '800' },
-  bodyWhere: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
-  sw: { width: 26, height: 16, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.18)', padding: 2, justifyContent: 'center' },
-  swKnob: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#FFFFFF', alignSelf: 'flex-start' },
-  lockDeg: { color: '#1B1405', fontSize: 15, fontWeight: '800' },
-  lockIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#0C1330', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,233,168,0.6)' },
-  lockedHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  unlockBtn: { width: 60, height: 56, borderRadius: 18, backgroundColor: 'rgba(79,209,197,0.12)', borderWidth: 1, borderColor: 'rgba(79,209,197,0.5)', alignItems: 'center', justifyContent: 'center', gap: 2 },
-  unlockTxt: { color: '#4FD1C5', fontSize: 10.5, fontWeight: '800' },
-  toggle: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 99, padding: 3 },
-  toggleBtn: { minHeight: 44, paddingHorizontal: 10, justifyContent: 'center', borderRadius: 99 },
-  toggleOn: { backgroundColor: '#FFE9A8' },
-  toggleTxt: { color: 'rgba(255,255,255,0.8)', fontSize: 11.5, fontWeight: '800' },
-  lockWrap: { alignSelf: 'stretch', marginTop: 10 },
-  lockBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 18, height: 56, paddingLeft: 10, paddingRight: 16 },
-  lockTitle: { color: '#1B1405', fontSize: 14, fontWeight: '800' },
-  lockSub: { color: 'rgba(27,20,5,0.7)', fontSize: 11, fontWeight: '600' },
-  lockedRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8, alignSelf: 'stretch', marginTop: 10, height: 56 },
-  deltaBox: { flex: 1, justifyContent: 'center', backgroundColor: 'rgba(79,209,197,0.14)', borderRadius: 18, paddingHorizontal: 14, borderWidth: 1, borderColor: 'rgba(79,209,197,0.5)', gap: 2 },
-  deltaCap: { color: '#4FD1C5', fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
-  deltaTxt: { color: '#E6FFFB', fontSize: 14, fontWeight: '800' },
-  skyRow: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 20, padding: 14 },
-  skyIcon: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  skyDir: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3, marginTop: 1 },
-  skyAlt: { fontSize: 12, fontWeight: '700', marginTop: 1 },
-  skyDeg: { fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  sunTile: { flex: 1, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center', gap: 3 },
-  sunDeg: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'], marginTop: 2 },
-  sunDir: { fontSize: 11.5, fontWeight: '600' },
-  root: { flex: 1 },
-  container: { padding: 16, gap: 14 },
-  stage: { borderRadius: 34, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 16, alignItems: 'center', overflow: 'hidden', gap: 8 },
-  stageGlow: { position: 'absolute', top: 60, width: 320, height: 320, borderRadius: 160, backgroundColor: 'rgba(120,150,255,0.14)' },
-  stageTop: { flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 99, paddingHorizontal: 11, paddingVertical: 5 },
-  pillTxt: { color: 'rgba(255,255,255,0.85)', fontSize: 11.5, fontWeight: '700' },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  dialWrap: { paddingVertical: 12 },
-  readout: { alignItems: 'center' },
-  degTxt: { color: '#FFFFFF', fontSize: 46, fontWeight: '800', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
-  dirTxt: { color: '#FFE9A8', fontSize: 20, fontWeight: '800', marginTop: -2 },
-  warn: { fontSize: 12.5, fontWeight: '600', textAlign: 'center' },
-  calib: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 12 },
-  calibTxt: { flex: 1, fontSize: 12.5, fontWeight: '600', lineHeight: 17 },
-  card: { padding: 18, gap: 14 },
-  cap: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.9 },
-  nameRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
-  dirName: { fontSize: 30, fontWeight: '800', letterSpacing: -0.4, flexShrink: 1 },
-  dirSub: { fontSize: 13, fontWeight: '600' },
-  tiles: { flexDirection: 'row', gap: 10 },
-  tile: { flex: 1, borderRadius: 18, padding: 13, gap: 3 },
-  tileIcon: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  tileCap: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
-  tileVal: { fontSize: 14.5, fontWeight: '700', lineHeight: 19 },
-  sunHead: { gap: 6 },
-  locRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  locTxt: { fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  page: { padding: 14, gap: 12 },
+  hero: { minHeight: 120, borderRadius: 22, overflow: 'hidden', padding: 15, justifyContent: 'center', gap: 4 },
+  art: { width: '100%', height: '100%' },
+  heroTitle: { color: '#FFF', fontSize: 23, fontWeight: '800', maxWidth: '76%' },
+  heroSubtitle: { color: '#F0E4FF', fontSize: 13, fontWeight: '600' },
+  instrument: { padding: 13, gap: 9 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center' },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  dial: { alignItems: 'center' },
+  bearing: { fontWeight: '800', fontSize: 34, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  direction: { fontWeight: '800', fontSize: 16, textAlign: 'center' },
+  small: { fontSize: 12, lineHeight: 18 },
+  action: { minHeight: 45, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 10 },
+  controlText: { fontWeight: '800', fontSize: 13 },
+  section: { padding: 14, gap: 9 },
+  sectionTitle: { fontSize: 17, fontWeight: '800' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  placementGuide: { borderRadius: 12, padding: 10, gap: 3 },
+  chip: { minHeight: 43, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 12 },
+  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  skyLine: { flexDirection: 'row', alignItems: 'center', borderRadius: 13, gap: 8, padding: 10, minHeight: 46 },
+  sunEvents: { flexDirection: 'row', gap: 7 },
+  sunEvent: { flex: 1, gap: 2, borderRadius: 12, padding: 9 },
 });

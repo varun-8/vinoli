@@ -112,7 +112,6 @@ export function fitOf(item: VastuItem, zone: number): Fit {
   return 'neutral';
 }
 
-export const FIT_COLOR: Record<Fit, string> = { ideal: '#22A06B', ok: '#E8A317', avoid: '#E5484D', neutral: '#7A869A' };
 export const FIT_LABEL: Record<Fit, { ta: string; en: string }> = {
   ideal: { ta: 'மிகச் சிறந்தது', en: 'Ideal' },
   ok: { ta: 'ஏற்கத்தக்கது', en: 'Acceptable' },
