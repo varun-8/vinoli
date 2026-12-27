@@ -4,7 +4,7 @@ import { FlatList, Image, Pressable, StyleSheet, useWindowDimensions, View } fro
 import { Text } from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowUpRight, Briefcase, CalendarRange, Check, ChevronLeft, ChevronRight, Heart, Home, Plane, Sparkles } from 'lucide-react-native';
+import { ArrowUpRight, Bookmark, Briefcase, CalendarRange, Check, ChevronLeft, ChevronRight, Heart, Home, Plane, Sparkles } from 'lucide-react-native';
 import { FeatureSkyArt } from '../src/components/jathagam/FeatureSkyArt';
 import { addDaysStr } from '../src/vedic/ephemeris';
 import { useToday } from '../src/components/calendar/useToday';
@@ -14,6 +14,8 @@ import { Card, PressScale, Reveal, Segmented, StateView } from '../src/component
 import { ScoreStrip } from '../src/components/muhurtham/ScoreStrip';
 import { MuhurthamDetail } from '../src/components/MuhurthamDetail';
 import { findMuhurthamDays, MUHURTHAM_RULES, MuhurthamActivity, MuhurthamDay, MuhurthamRating } from '../src/vedic/muhurtham';
+import { useRatingMeta } from '../src/components/calendar/ShubhaMuhurtham';
+import { shortlistId, useMuhurthamShortlist } from '../src/services/muhurthamShortlist';
 
 type ToneKey = 'bride' | 'groom' | 'venture' | 'journey';
 
@@ -52,7 +54,7 @@ export default function MuhurthamScreen() {
 const EMPTY_DAYS: MuhurthamDay[] = [];
 
 function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
-  const { lang, theme, t, chart, location } = useVinnoli();
+  const { lang, theme, t, chart, activeInput, location } = useVinnoli();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width, fontScale } = useWindowDimensions();
@@ -63,6 +65,11 @@ function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
   const [showAll, setShowAll] = useState(Boolean(dateFromCalendar));
   const [openDay, setOpenDay] = useState<MuhurthamDay | null>(null);
   const [picked, setPicked] = useState<string | null>(dateFromCalendar ?? null);
+  const [saveError, setSaveError] = useState(false);
+  const shortlist = useMuhurthamShortlist();
+  const profileId = dateFromCalendar ? undefined : activeInput.id;
+  const dayId = openDay ? shortlistId(openDay.dateStr, activity, location, profileId) : null;
+  const isSaved = !!dayId && shortlist.entries.some(entry => entry.id === dayId);
 
   const todayStr = useToday(location.timezone);
   const startDate = dateFromCalendar ?? todayStr;
@@ -109,14 +116,7 @@ function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
   const act = ACTIVITIES.find((a) => a.id === activity)!;
   const tone = toneFor(act.tone);
 
-  const ratingMeta = (r: MuhurthamRating) =>
-    r === 'excellent'
-      ? { color: theme.green, soft: theme.greenSoft, ta: 'மிக உத்தமம்', en: 'Excellent' }
-      : r === 'good'
-        ? { color: theme.gold, soft: theme.goldSoft, ta: 'நன்று', en: 'Good' }
-        : r === 'fair'
-          ? { color: theme.amber, soft: theme.amberSoft, ta: 'மத்திமம்', en: 'Fair' }
-          : { color: theme.rose, soft: theme.roseSoft, ta: 'தவிர்க்கவும்', en: 'Avoid' };
+  const ratingMeta = useRatingMeta();
 
   const fmtDate = (dateStr: string) => {
     const mo = Number(dateStr.slice(5, 7)) - 1;
@@ -145,6 +145,10 @@ function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
               <ChevronLeft size={22} color="#FFF" />
             </Pressable>
             <Text style={styles.brandLine}>{t('விண்ணொளி  /  நல்ல நாள்', 'VINNOLI  /  AUSPICIOUS DATES')}</Text>
+            <Pressable onPress={() => router.push('/muhurtham-shortlist')} style={styles.backBtn}
+              accessibilityRole="button" accessibilityLabel={t('சேமித்த முகூர்த்த நாட்கள்', 'Muhurtham shortlist')}>
+              <Bookmark size={20} color="#FFF" fill={shortlist.entries.length ? '#FFF' : 'none'} />
+            </Pressable>
           </View>
           <View style={styles.heroCopy}>
             <View style={styles.heroKicker}>
@@ -395,7 +399,24 @@ function MuhurthamFinder({ dateFromCalendar }: { dateFromCalendar?: string }) {
         activity={activity}
         tone={tone}
         rating={openDay ? ratingMeta(openDay.rating) : null}
-        onClose={() => setOpenDay(null)}
+        onClose={() => { setOpenDay(null); setSaveError(false); }}
+        action={openDay && dayId ? <>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: isSaved, disabled: shortlist.status !== 'ready' || shortlist.saving }}
+            disabled={shortlist.status !== 'ready' || shortlist.saving}
+            style={[styles.saveDay, { backgroundColor: theme.accentBlueSoft }]}
+            onPress={async () => {
+              setSaveError(false);
+              try {
+                await shortlist.toggle({ id: dayId, day: openDay, activity, location, profileName: profileId ? chart.input.name : undefined });
+              } catch {
+                setSaveError(true);
+              }
+            }}>
+            <Bookmark size={17} color={theme.accentBlue} fill={isSaved ? theme.accentBlue : 'none'} />
+            <Text style={{ color: theme.accentBlue, fontWeight: '800' }}>{isSaved ? t('பட்டியலிலிருந்து நீக்கு', 'Remove from shortlist') : t('நாளைச் சேமி', 'Save to shortlist')}</Text>
+          </Pressable>
+          {(saveError || shortlist.status === 'error') && <StateView compact kind="error" title={t('பட்டியலைப் புதுப்பிக்க முடியவில்லை', 'Could not update the shortlist')} />}
+        </> : null}
       />
     </View>
   );
@@ -407,7 +428,8 @@ const styles = StyleSheet.create({
   hero: { overflow: 'hidden', paddingHorizontal: 16, paddingBottom: 20, gap: 12, borderBottomLeftRadius: 30, borderBottomRightRadius: 30 },
   heroNav: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
-  brandLine: { color: '#FFE7AB', fontSize: 10.5, lineHeight: 16, fontWeight: '800', letterSpacing: 0.8, flexShrink: 1 },
+  brandLine: { color: '#FFE7AB', fontSize: 10.5, lineHeight: 16, fontWeight: '800', letterSpacing: 0.8, flex: 1 },
+  saveDay: { minHeight: 46, borderRadius: 14, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, padding: 8 },
   heroCopy: { gap: 4, paddingVertical: 5 },
   heroKicker: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, borderRadius: 99, backgroundColor: 'rgba(16,18,36,0.28)', paddingHorizontal: 10, paddingVertical: 4 },
   heroKickerText: { color: '#FFE7AB', fontSize: 12, fontWeight: '800' },

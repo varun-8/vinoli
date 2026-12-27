@@ -5,7 +5,7 @@ import { DetailSheet } from './DetailSheet';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AlertTriangle, Ban, CalendarDays, CheckCircle2, Clock, Sparkles, X } from 'lucide-react-native';
 import { Text } from './AppText';
-import { useVinnoli, useVinnoliAppearance } from '../context/AppContext';
+import { useVinnoli, useVinnoliAppearance, type AppLocation } from '../context/AppContext';
 import { SheetGrabber } from './ui';
 import { computePanchangam } from '../vedic/panchangam';
 import { MUHURTHAM_RULES, MuhurthamActivity, MuhurthamDay } from '../vedic/muhurtham';
@@ -58,14 +58,19 @@ export function MuhurthamDetail({
   tone,
   rating,
   onClose,
+  savedLocation,
+  action,
 }: {
   day: MuhurthamDay | null;
   activity: MuhurthamActivity;
   tone: [string, string];
   rating: RatingMeta | null;
   onClose: () => void;
+  savedLocation?: AppLocation;
+  action?: React.ReactNode;
 }) {
-  const { lang, theme, t, location } = useVinnoli();
+  const { lang, theme, t, location: currentLocation } = useVinnoli();
+  const location = savedLocation ?? currentLocation;
   const insets = useSafeAreaInsets();
 
   const p = useMemo(
@@ -118,6 +123,7 @@ export function MuhurthamDetail({
           </LinearGradient>
 
           <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: Math.max(insets.bottom, 16) + 24 }} showsVerticalScrollIndicator={false}>
+            {action}
             <Section icon={CalendarDays} color={theme.accentBlue} title={t('பஞ்சாங்கம்', 'Panchangam')}>
               <Row label={t('திதி', 'Tithi')} value={lang === 'ta' ? `${day.pakshaTa} ${day.tithiTa}` : `${day.pakshaEn} ${day.tithiEn}`} />
               <Row label={t('நட்சத்திரம்', 'Nakshatra')} value={lang === 'ta' ? day.nakshatraTa : day.nakshatraEn} />
