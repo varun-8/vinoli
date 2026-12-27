@@ -415,9 +415,9 @@ sec('Divisional worked examples and prompt facts');
   }
   const m = buildChartText(pc, { focus: ['marriage'], today: new Date('2026-12-06T00:00:00Z') });
   ok('marriage love links computed', m.includes('Venus and Mars linked: YES'));
-  ok('marriage D9 confirmed', m.includes('Navamsa (D9): lagna'));
+  ok('marriage D9 provided with unstable houses omitted', /^D9 .*UNSTABLE lagna; houses omitted/m.test(m) && !m.includes('Navamsa (D9): lagna'));
   const c2 = buildChartText(pc, { focus: ['career'], today: new Date('2026-12-06T00:00:00Z') });
-  ok('career D10 facts', c2.includes('Dasamsa (D10): lagna') && c2.includes('10th lord: Mercury'));
+  ok('career D10 provided with unstable houses omitted', /^D10 .*UNSTABLE lagna; houses omitted/m.test(c2) && !c2.includes('Dasamsa (D10): lagna') && c2.includes('10th lord: Mercury'));
   const both = buildChartText(pc, { focus: ['career', 'marriage'], today: new Date('2026-12-06T00:00:00Z') });
   ok('multi-topic is tighter', both.includes('Several topics were chosen'));
 }

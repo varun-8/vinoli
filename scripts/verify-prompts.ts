@@ -1,6 +1,6 @@
 import { vimshottariAt } from '../mobile/src/vedic/dasha';
 import { computeTenPorutham } from '../mobile/src/vedic/porutham';
-import { vargaLines } from '../mobile/src/vedic/promptFacts';
+import { doubleTransit, slowTransits, vargaLines } from '../mobile/src/vedic/promptFacts';
 import { castBirthChart } from '../mobile/src/vedic/chart';
 import { buildChartText, buildTopicReadingPackets, classifyReadingTopics, inferReadingTopics, estimateTokens, PROMPT_TOKEN_LIMIT, TOPIC_SPECS, AiFocus, AiSections } from '../mobile/src/vedic/exportText';
 
@@ -24,7 +24,7 @@ const check = (label: string, focus: AiFocus[], txt: string) => {
     if (!txt.startsWith('# WELLNESS GUIDANCE ONLY') || /D1 PLANETS|@window|DOSHA CHECKS|birth star/i.test(txt)) fail(`${label}: wellness prompt contains chart evidence`);
     return;
   }
-  if (txt.includes('BIRTH TIME UNKNOWN')) {
+  if (/BIRTH TIME (UNKNOWN|SENSITIVE)/.test(txt)) {
     for (const hidden of ['D1 PLANETS', '## TOPIC TIMELINE', 'Lagna ', 'Age today', '06:00']) {
       if (txt.includes(hidden)) fail(label + ': estimated-time chart leaked ' + hidden);
     }
@@ -32,6 +32,7 @@ const check = (label: string, focus: AiFocus[], txt: string) => {
     return;
   }
   if (/\*\*Basis:\*\*|state the assumption|cite BAV bindus/.test(txt)) fail(label + ': shows technical basis or invents life facts');
+  if (!txt.includes('State the strongest supported adverse tendency') || !txt.includes('Do not offset every warning')) fail(label + ': missing rule for direct cautions');
   for (const need of ['ANSWER FORMAT', '## POINTS TO COVER', '## NATIVE', 'Age today', '## TOPIC TIMELINE', 'D1 PLANETS']) if (!txt.includes(need)) fail(`${label}: missing ${need}`);
   focus.forEach((f) => {
     if (!txt.includes(TOPIC_SPECS[f].ask[0].slice(0, 30))) fail(`${label}: first point of ${f}`);
@@ -98,6 +99,12 @@ for (const chart of charts.slice(0, 2)) {
 const unstable = { ...charts[0], lagna: { ...charts[0].lagna, degInSign: 0 } };
 const unstablePrompt = buildChartText(unstable, { focus: 'finance', sections: { vargas: true }, today });
 if (/^D60 /m.test(unstablePrompt) || !/^D2 /m.test(unstablePrompt)) fail('unstable all-vargas should omit only unreliable D60');
+const unstableD2 = /^D2 .*$/m.exec(unstablePrompt)?.[0];
+if (!unstableD2?.includes('houses omitted') || /\bh\d+\b/.test(unstableD2)) fail('unstable varga sends guessed houses');
+const nearCusp = Array.from({ length: 24 }, (_, hour) => castBirthChart({ ...charts[0].input, time: `${String(hour).padStart(2, '0')}:00` }))
+  .map(chart => buildChartText(chart, { focus: 'marriage', today }))
+  .find(text => text.includes('BIRTH TIME SENSITIVE'));
+if (!nearCusp || /D1 PLANETS|@window|TOPIC TIMELINE|Age today/.test(nearCusp)) fail('birth-time-sensitive reading leaked house or timing data');
 const at = new Date(charts[0].dasha.mahadashas[0].startIso);
 const snap = vimshottariAt(charts[0].dasha.mahadashas, at);
 const historical = buildChartText(charts[0], { focus: 'career', today: at });
@@ -109,11 +116,30 @@ const expectedPair = computeTenPorutham(charts[1].nakshatra.index, charts[1].moo
 const pair = buildChartText(charts[0], { focus: 'marriage', partner: charts[1], today });
 if (!pair.includes('Computed directional Tamil matching') ||
     expectedPair.items.some((i) => !pair.includes(i.nameEn + ': ' + i.status))) fail('missing precomputed directional porutham');
+if (/^@window marriage-/m.test(pair)) fail('partner prompt supplies speculative wedding timing');
 const unspecifiedPartner = { ...charts[1], input: { ...charts[1].input, gender: undefined } };
 if (!buildChartText(charts[0], { focus: 'marriage', partner: unspecifiedPartner, today })
     .includes('matching roles were not available')) fail('assumed directional matching roles');
 
 const c = charts[0];
+const day = 86_400_000;
+const from = Date.parse('2026-05-20T00:00:00Z');
+const guruIngress = slowTransits(c, from, 0.1, ['Ju']).find(segment => segment.sign === 3)?.start;
+// Drik Panchang, Delhi local time (IST), Jupiter enters Cancer on June 2 at 02:25.
+if (!guruIngress || Math.abs(guruIngress - Date.parse('2026-06-01T20:55:00Z')) > 45 * 60_000) fail('Jupiter ingress differs from the published Lahiri date/time');
+const target = c.ascendant.index;
+const windows = doubleTransit(c, [
+  { id: 'Ju', sign: target, start: 0, end: 40 * day },
+  { id: 'Ju', sign: target, start: 42 * day, end: 80 * day },
+  { id: 'Sa', sign: target, start: 0, end: 80 * day },
+], 1);
+if (windows.length !== 2 || windows[0].end !== 40 * day || windows[1].start !== 42 * day) fail('double transit filled a gap');
+const merged = doubleTransit(c, [
+  { id: 'Ju', sign: target, start: 0, end: 45 * day },
+  { id: 'Sa', sign: target, start: 0, end: 20 * day },
+  { id: 'Sa', sign: target, start: 20 * day, end: 45 * day },
+], 1);
+if (merged.length !== 1 || merged[0].end !== 45 * day) fail('continuous double transit was dropped before merging');
 for (const f of topics) console.log(f.padEnd(10), String(estimateTokens(buildChartText(c, { focus: [f], today }))).padStart(5), 'tokens');
 for (const combo of combos) console.log(combo.join('+').slice(0, 40).padEnd(42), String(estimateTokens(buildChartText(c, { focus: combo, today }))).padStart(5), 'tokens');
 console.log(bad ? `${bad} failures` : `all prompts pass; largest estimate ${worst} tokens (limit ${PROMPT_TOKEN_LIMIT}); no prompt asks the user questions`);

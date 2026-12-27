@@ -11,6 +11,7 @@ import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCard
 import { isAiEnabled, isAiReady, useAiConfig } from '../src/services/aiConfig';
 import { useVinnoli } from '../src/context/AppContext';
 import { castBirthChart, FullChartResult } from '../src/vedic/chart';
+import { readingBirthTimeStatus } from '../src/vedic/birthTimeSensitivity';
 import { AiFocus, AiReplyLang, AiSections, buildChartText, DEFAULT_AI_SECTIONS, estimateTokens, requiredSections } from '../src/vedic/exportText';
 import { Card, Reveal } from '../src/components/ui';
 import { TOPICS } from '../src/components/ai/topics';
@@ -120,7 +121,8 @@ function AiPromptScreen() {
   const lines = text.split('\n').length;
   const approxTokens = estimateTokens(text);
   const activeRequired = requiredSections([activeTopic]);
-  const chartEvidence = activeTopic !== 'health' && !activeInput.unknownTime;
+  const birthTimeStatus = useMemo(() => readingBirthTimeStatus(chart), [chart]);
+  const chartEvidence = activeTopic !== 'health' && birthTimeStatus === 'stable';
   const onCount = !chartEvidence ? 0 : SECTION_ROWS.filter(({ key }) => activeRequired.has(key) || picked[key]).length;
 
   const toggle = (k: keyof AiSections, v: boolean) => setSections((s) => ({ ...s, [k]: v }));
@@ -309,7 +311,9 @@ function AiPromptScreen() {
           <Card style={styles.card}>
             <Text style={{ color: theme.textPrimary }}>{activeTopic === 'health'
               ? t('இந்தப் பதில் பொது நல்வாழ்வைப் பற்றியது. ஜாதக விவரங்கள் சேர்க்கப்படாது.', 'Wellbeing guidance uses your question only. Birth chart details are omitted.')
-              : t('பிறந்த நேரம் தெரியாததால், நிலையான தகவல்கள் மட்டுமே சேர்க்கப்படும்.', 'Birth time is unknown, so the prompt includes stable facts only.')}</Text>
+              : birthTimeStatus === 'unknown'
+                ? t('பிறந்த நேரம் தெரியாததால், நிலையான தகவல்கள் மட்டுமே சேர்க்கப்படும்.', 'Birth time is unknown, so the prompt includes stable facts only.')
+                : t('பிறந்த நேரம் சில நிமிடங்கள் மாறினாலே கணிப்பின் அடிப்படை மாறுகிறது. நிலையான தகவல்கள் மட்டும் சேர்க்கப்படும்.', 'A few minutes change key chart details. The prompt includes only stable facts.')}</Text>
           </Card>
         ) : tab === 1 ? (
           <Reveal key="t1" distance={10}>

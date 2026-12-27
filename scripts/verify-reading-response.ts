@@ -6,8 +6,9 @@ import { computeFullMarriageMatch } from '../mobile/src/vedic/porutham';
 import { inferReadingTopics } from '../mobile/src/vedic/exportText';
 import { BirthInput } from '../mobile/src/vedic/chart';
 
-const good = { summary: 'A gradual improvement looks possible.', positives: ['There may be steady progress.'], cautions: [], timing: [] };
-const tamil = { summary: 'படிப்படியான முன்னேற்றம் சாத்தியம்.', positives: ['முயற்சி பலன் தரலாம்.'], cautions: [], timing: [] };
+const good = { assessment: 'supportive' as const, summary: 'A gradual improvement looks possible.', positives: ['There may be steady progress.'], cautions: [], timing: [] };
+const tamil = { assessment: 'supportive' as const, summary: 'படிப்படியான முன்னேற்றம் சாத்தியம்.', positives: ['முயற்சி பலன் தரலாம்.'], cautions: [], timing: [] };
+const adverse = { ...tamil, assessment: 'challenging' as const, summary: 'முக்கியமான பொருத்தம் தவறுகிறது.', cautions: ['இந்தக் கட்டுப்பாட்டை மற்ற சாதகங்கள் நீக்கவில்லை.'] };
 assert.deepEqual(parseReadingResponse(JSON.stringify(good)), good);
 assert.deepEqual(parseReadingResponse('~~~json\n'.replace(/~/g, String.fromCharCode(96)) + JSON.stringify(tamil) + '\n' + String.fromCharCode(96).repeat(3)), tamil);
 assert.deepEqual(inferReadingTopics('வெளிநாட்டில் வேலை மற்றும் சம்பளம் எப்படி?'), ['career', 'finance', 'foreign']);
@@ -20,11 +21,25 @@ for (const invalid of [
   'plain prose instead of JSON', 'null', '[]', JSON.stringify({ ...good, basis: 'internal' }),
   JSON.stringify({ ...good, summary: 'Lagna in D9' }), JSON.stringify({ ...good, summary: 'லக்னம் மாறும்' }),
   JSON.stringify({ ...good, positives: ['House 10 supports this'] }), JSON.stringify({ ...good, timing: 'unclear' }),
+  JSON.stringify({ ...good, assessment: 'mixed' }), JSON.stringify({ ...good, assessment: 'guaranteed' }),
   JSON.stringify({ ...good, timing: ['one\nraw data'] }),
 ]) assert.throws(() => parseReadingResponse(invalid));
 
 const birth = new Date('1996-08-22T03:45:00Z');
 const dasha = computeVimshottariDasha(7.7, birth, birth);
+function assertCoverage(period: typeof dasha.mahadashas[number]) {
+  const children = period.subPeriods;
+  if (!children?.length) return;
+  assert.equal(children[0].startIso, period.startIso);
+  assert.equal(children.at(-1)?.endIso, period.endIso);
+  children.forEach((child, index) => {
+    if (index) assert.equal(child.startIso, children[index - 1].endIso);
+    assertCoverage(child);
+  });
+}
+for (const longitude of [0, 7.7, 13.3333, 359.9999]) {
+  computeVimshottariDasha(longitude, birth, birth).mahadashas.forEach(assertCoverage);
+}
 for (const maha of dasha.mahadashas) {
   for (const bhukti of maha.subPeriods ?? []) {
     assert.ok(bhukti.startIso >= maha.startIso && bhukti.endIso <= maha.endIso);
@@ -63,5 +78,10 @@ assert.doesNotMatch(grounded, /காட்டக்கூடாது|career-1/
 assert.doesNotMatch(renderGroundedReading({ ...tamil, timing: ['career-1 | மாற்றத்திற்குத் தயாராகலாம்.'] }, 'ta', timingContext, false), /2027/);
 assert.throws(() => renderGroundedReading(good, 'ta', timingContext, true));
 assert.throws(() => renderGroundedReading({ ...tamil, summary: '2029ல் வேலை கிடைக்கும்.' }, 'ta', timingContext, true));
+assert.throws(() => renderGroundedReading({ ...tamil, summary: 'அடுத்த மூன்று மாதங்களில் வேலை கிடைக்கும்.' }, 'ta', timingContext, false));
+assert.throws(() => renderGroundedReading(tamil, 'ta', '@caution strict-match', true));
+const strictAnswer = renderGroundedReading(adverse, 'ta', '@caution strict-match', true);
+assert.ok(strictAnswer.indexOf('கவனிக்க வேண்டியவை') < strictAnswer.indexOf('சாதகமானவை'));
+assert.doesNotMatch(renderGroundedReading({ ...tamil, timing: ['career-1 | மாற்றத்திற்குத் தயாராகலாம்.'] }, 'ta', '@window career-1 2027-13 2027-14', true), /2027/);
 
 console.log('Reading response, compatibility uncertainty, and nested dasha boundary checks passed');

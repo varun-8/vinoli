@@ -47,3 +47,16 @@ export function compareBirthTime(chart: FullChartResult): BirthTimeComparison[] 
     { minutes: 15, changes: fields.filter((field) => withinFifteen.has(field)) },
   ];
 }
+
+const readingStatusCache = new WeakMap<FullChartResult, 'stable' | 'sensitive'>();
+
+export function readingBirthTimeStatus(chart: FullChartResult): 'stable' | 'sensitive' | 'unknown' {
+  if (chart.input.unknownTime) return 'unknown';
+  const cached = readingStatusCache.get(chart);
+  if (cached) return cached;
+  const comparison = compareBirthTime(chart);
+  const status = !comparison || comparison[0].changes.some(change =>
+    change === 'lagna' || change === 'birthStar' || change === 'moonSign') ? 'sensitive' : 'stable';
+  readingStatusCache.set(chart, status);
+  return status;
+}

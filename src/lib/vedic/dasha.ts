@@ -31,19 +31,19 @@ function addYears(date: Date, years: number): Date {
 function buildSubPeriods(
   mahaLord: PlanetId,
   start: Date,
-  totalYears: number,
+  finish: Date,
   depth: number
 ): DashaPeriod[] {
   const startIdx = VIMSHOTTARI_ORDER.indexOf(mahaLord);
   const periods: DashaPeriod[] = [];
   let cursor = new Date(start.getTime());
-  let elapsed = 0;
+  const span = finish.getTime() - start.getTime();
+  let elapsedWeight = 0;
 
   for (let i = 0; i < 9; i++) {
     const subLord = VIMSHOTTARI_ORDER[(startIdx + i) % 9];
-    const subYears = (totalYears * VIMSHOTTARI_YEARS[subLord]) / 120.0;
-    elapsed += subYears;
-    const end = addYears(start, i === 8 ? totalYears : elapsed);
+    elapsedWeight += VIMSHOTTARI_YEARS[subLord];
+    const end = i === 8 ? finish : new Date(start.getTime() + Math.round(span * elapsedWeight / 120));
     const period: DashaPeriod = {
       lord: subLord,
       lordEn: GRAHAS[subLord].en,
@@ -52,10 +52,10 @@ function buildSubPeriods(
       endIso: end.toISOString(),
       startYear: cursor.getUTCFullYear() + cursor.getUTCMonth() / 12,
       endYear: end.getUTCFullYear() + end.getUTCMonth() / 12,
-      durationYears: Number(subYears.toFixed(2)),
+      durationYears: Number(((end.getTime() - cursor.getTime()) / MS_PER_YEAR).toFixed(2)),
     };
     if (depth > 1) {
-      period.subPeriods = buildSubPeriods(subLord, cursor, subYears, depth - 1);
+      period.subPeriods = buildSubPeriods(subLord, cursor, end, depth - 1);
     }
     periods.push(period);
     cursor = end;
@@ -116,7 +116,7 @@ export function computeVimshottariDasha(
         const clampedStart = mahaCursor.getTime() < birthDateUtc.getTime() ? birthDateUtc : mahaCursor;
         const clampedEnd = end > latest ? latest : end;
         // Clip both ends at every level, retaining the actual sub-period order.
-        const bhuktis = clipPeriods(buildSubPeriods(lord, mahaCursor, yrs, 2), clampedStart, clampedEnd);
+        const bhuktis = clipPeriods(buildSubPeriods(lord, mahaCursor, end, 2), clampedStart, clampedEnd);
         mahadashas.push({
           lord,
           lordEn: GRAHAS[lord].en,

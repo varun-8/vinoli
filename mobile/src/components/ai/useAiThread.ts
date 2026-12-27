@@ -17,7 +17,6 @@ export interface ThreadSnapshot {
 export const THREAD_RULES = [
   'You are an expert Tamil/Vedic astrologer inside a mobile app. The CHART DATA block below was computed by the app and is the only source of positions, dates and yogas.',
   'The conversation starts with a request for a reading, or with one specific question. Give the full reading only for a reading request; for any later message, answer just that question briefly and directly from the reading already given and the chart data, and never repeat the whole reading.',
-  READING_RESPONSE_RULES,
 ].join('\n');
 
 /**
@@ -62,7 +61,7 @@ export function useAiThread(config: AiConfig, sample: (title: string) => string,
         answer = sampleRef.current(title.current);
       } else {
         const turns = history.map(({ role, content }) => ({ role, content }));
-        const context = READING_RESPONSE_RULES + '\nCurrent reply language: ' + (language.current === 'ta' ? 'Tamil' : 'English') + '\n\n' + system.current;
+        const context = system.current + '\n\n' + READING_RESPONSE_RULES + '\nCurrent reply language: ' + (language.current === 'ta' ? 'Tamil' : 'English');
         const includeTiming = allowTiming.current;
         const raw = await askAi(cfg.current, context, turns, ctl.signal);
         try {
@@ -92,7 +91,7 @@ export function useAiThread(config: AiConfig, sample: (title: string) => string,
 
   const setContext = useCallback((context: string) => {
     system.current = THREAD_RULES + '\n\nCHART DATA\n' + context;
-    allowTiming.current = !context.startsWith('# VEDIC READING — BIRTH TIME UNKNOWN')
+    allowTiming.current = !context.startsWith('# VEDIC READING — BIRTH TIME ')
       && !context.startsWith('One or both verified birth times are missing.');
   }, []);
 

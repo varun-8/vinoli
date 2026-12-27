@@ -5,6 +5,7 @@
  */
 import { FullChartResult } from './chart';
 import { GRAHAS, PlanetId, RASIS } from './constants';
+import { getDivisionalSign } from './divisional';
 import { getSiderealAscendant, getSiderealPlanetPosition } from './ephemeris';
 import { getDignity } from './strengths';
 
@@ -22,44 +23,28 @@ export function ageAt(birthIso: string, at: number | Date): number {
 }
 
 export function lifeStage(age: number): string {
-  if (age < 5) return 'infant / pre-school';
-  if (age < 13) return 'school child';
-  if (age < 18) return 'teenager in school';
-  if (age < 23) return 'college student / starting out';
-  if (age < 30) return 'young adult (early career, marriage age)';
-  if (age < 45) return 'adult (career and family building)';
-  if (age < 60) return 'mature adult (consolidation)';
-  return 'senior (retirement years)';
+  if (age < 5) return 'early childhood';
+  if (age < 13) return 'childhood';
+  if (age < 18) return 'adolescence';
+  if (age < 25) return 'young adult';
+  return age < 60 ? 'adult' : 'older adult';
 }
 
 /** What to emphasise for this topic at this age, so the reading fits the person's real stage of life. */
 export function ageGuidance(focus: string, age: number): string | null {
-  const a = Math.floor(age);
+  if (age >= 18) return null;
   switch (focus) {
     case 'education':
-      if (a < 13) return `Age ${a}: speak about school-level aptitude, learning style, the subjects to encourage, and the stream to choose after 10th standard; no career verdicts yet.`;
-      if (a < 18) return `Age ${a}: focus on the 11th/12th stream choice, board exams and entrance exams in the next 1–3 years, and the college course that fits.`;
-      if (a < 25) return `Age ${a}: focus on the current degree, results, a postgraduate or professional course, competitive exams and study abroad windows.`;
-      return `Age ${a}: formal studies are likely over; focus on further qualifications, certifications, research or a late degree, and on the education of their children only if asked.`;
+      return 'For a minor, discuss learning style without assuming which classes or exams they are taking.';
     case 'career':
-      if (a < 16) return `Age ${a}: this is a child; describe natural aptitudes and the career fields to prepare for, not jobs, promotions or income.`;
-      if (a < 23) return `Age ${a}: focus on the right field and first job, when work will start, and the first 5–10 years of career.`;
-      if (a < 45) return `Age ${a}: focus on growth, job change or business windows, promotion and peak years, and risks in the next 10 years.`;
-      if (a < 60) return `Age ${a}: focus on the peak, stability, any late change, and how the remaining working years and retirement will go.`;
-      return `Age ${a}: likely retired or near it; focus on any continued work, advisory roles and income stability.`;
+      return 'For a minor, discuss interests and skills to explore. Omit job, promotion and income projections.';
     case 'marriage':
-      if (a < 18) return `Age ${a}: a minor; speak only of the general marriage tendency and the likely age window, nothing about relationships now.`;
-      if (a < 40) return `Age ${a}: marriage timing matters most; give the first and second windows by age and year from today.`;
-      return `Age ${a}: likely already married or past the usual window; first check their status from the clarifying answers; speak about the marriage itself or a late marriage, not about the usual age.`;
     case 'children':
-      if (a < 20) return `Age ${a}: too young; describe the general tendency only.`;
-      if (a > 45) return `Age ${a}: speak about existing children and their welfare, not about conceiving.`;
-      return null;
+      return 'For a minor, omit marriage, parenthood and their timing.';
     case 'property':
     case 'finance':
     case 'business':
-      if (a < 18) return `Age ${a}: a minor; describe the long-range tendency and the age windows when it will start.`;
-      return null;
+      return 'For a minor, keep the answer about learning and preparation. Omit financial decisions or promised timing.';
     default:
       return null;
   }
@@ -171,7 +156,7 @@ export interface TransitSeg {
   end: number;
 }
 
-/** Sign periods of Jupiter, Saturn and Rahu from `from` for `years` (sampled every 3 days, retrograde re-entries kept). */
+/** Sign periods of Jupiter, Saturn and Rahu, with daily bracketing and minute-level boundary refinement. */
 const transitCache = new Map<string, TransitSeg[]>();
 
 export function slowTransits(chart: FullChartResult, from: number, years: number, ids: PlanetId[] = ['Ju', 'Sa', 'Ra']): TransitSeg[] {
@@ -182,19 +167,31 @@ export function slowTransits(chart: FullChartResult, from: number, years: number
   const hit = transitCache.get(key);
   if (hit) return hit;
   from = day;
-  const step = 3 * 86400000;
+  const step = 86400000;
   const to = from + years * YEAR_MS;
   const segs: TransitSeg[] = [];
   for (const id of ids) {
-    let cur: TransitSeg | null = null;
-    for (let t = from; t <= to; t += step) {
-      const s = Math.floor(getSiderealPlanetPosition(id, new Date(t), ay).longitude / 30) % 12;
-      if (!cur || cur.sign !== s) {
-        if (cur) segs.push({ ...cur, end: t });
-        cur = { id, sign: s, start: t, end: t };
+    const signAt = (at: number) => Math.floor(getSiderealPlanetPosition(id, new Date(at), ay).longitude / 30) % 12;
+    let current = signAt(from);
+    let start = from;
+    for (let left = from; left < to;) {
+      const right = Math.min(left + step, to);
+      const next = signAt(right);
+      if (next !== current) {
+        let lo = left;
+        let hi = right;
+        while (hi - lo > 60_000) {
+          const mid = Math.floor((lo + hi) / 2);
+          if (signAt(mid) === current) lo = mid;
+          else hi = mid;
+        }
+        segs.push({ id, sign: current, start, end: hi });
+        start = hi;
+        current = next;
       }
+      left = right;
     }
-    if (cur) segs.push({ ...cur, end: to });
+    if (start < to) segs.push({ id, sign: current, start, end: to });
   }
   if (transitCache.size > 20) transitCache.clear();
   transitCache.set(key, segs);
@@ -252,18 +249,18 @@ export function doubleTransit(chart: FullChartResult, segs: TransitSeg[], house:
     sa.forEach((b) => {
       const s = Math.max(a.start, b.start);
       const e = Math.min(a.end, b.end);
-      if (e - s > 30 * 86400000) out.push({ start: s, end: e });
+      if (e > s) out.push({ start: s, end: e });
     })
   );
   out.sort((a, b) => a.start - b.start);
-  // merge touching windows
+  // Join consecutive coverage, preserving real gaps when a planet leaves the target.
   const merged: { start: number; end: number }[] = [];
   out.forEach((w) => {
     const last = merged[merged.length - 1];
-    if (last && w.start <= last.end + 5 * 86400000) last.end = Math.max(last.end, w.end);
+    if (last && w.start <= last.end) last.end = Math.max(last.end, w.end);
     else merged.push({ ...w });
   });
-  return merged;
+  return merged.filter(window => window.end - window.start >= 30 * 86400000);
 }
 
 // ---------------- Topic-specific computed facts ----------------
@@ -285,14 +282,7 @@ const pdesc = (chart: FullChartResult, id: PlanetId) => {
 };
 
 function varga(chart: FullChartResult, code: string) {
-  return chart.shodasavarga.find((v) => v.meta.code === code);
-}
-
-/** Warning appended to varga-house facts when the varga lagna depends on minutes of birth time. */
-function vNote(chart: FullChartResult, code: string): string {
-  if (chart.input.unknownTime) return ' [birth time unknown: use planet signs only, not these houses]';
-  const m = vargaLagnaMargins(chart)[code] ?? 99;
-  return m < 2 ? ` [${code} lagna changes with ±${m.toFixed(1)} min of birth time: trust planet signs, treat these houses as tentative]` : '';
+  return stableVargaLagnas(chart).has(code) ? chart.shodasavarga.find((v) => v.meta.code === code) : undefined;
 }
 
 /** House (1..12) of a planet in a varga, counted from that varga's lagna. */
@@ -330,9 +320,9 @@ export function marriageFacts(chart: FullChartResult): string[] {
     const s7 = (l + 6) % 12;
     const l7d9 = RASIS[s7].lord as PlanetId;
     const in7 = Object.entries(d9.positions).filter(([id, s]) => id !== 'La' && s === s7).map(([id]) => id);
-    out.push(`- Navamsa (D9): lagna ${sign(l)}; 7th ${sign(s7)} lord ${GRAHAS[l7d9].en} placed in D9 house ${vHouse(l, d9.positions[l7d9])}; occupants of D9 7th: ${in7.join(',') || 'none'}; Venus in D9 ${sign(d9.positions.Ve)} (${getDignity('Ve', d9.positions.Ve)})${vNote(chart, 'D9')}`);
+    out.push(`- Navamsa (D9): lagna ${sign(l)}; 7th ${sign(s7)} lord ${GRAHAS[l7d9].en} placed in D9 house ${vHouse(l, d9.positions[l7d9])}; occupants of D9 7th: ${in7.join(',') || 'none'}; Venus in D9 ${sign(d9.positions.Ve)} (${getDignity('Ve', d9.positions.Ve)})`);
   }
-  out.push('- Read these as: several love links YES → love marriage likely; love links plus Jupiter on the 7th → love marriage with family approval; love links all "no" with a strong 7th lord/Jupiter → arranged marriage.');
+  out.push('- These are traditional relationship indicators. Absence of a link does not establish an arranged marriage, and a supportive link does not establish family approval.');
   return out;
 }
 
@@ -361,7 +351,7 @@ export function careerFacts(chart: FullChartResult): string[] {
     const in1 = Object.entries(d10.positions).filter(([id, s]) => id !== 'La' && s === l).map(([id]) => id);
     const strong = PLANETS.filter((id) => ['Exalted', 'Own sign', 'Moolatrikona'].includes(getDignity(id, d10.positions[id]))).map((id) => `${id} ${getDignity(id, d10.positions[id])}`);
     out.push(
-      `- Dasamsa (D10): lagna ${sign(l)} (lord ${GRAHAS[RASIS[l].lord].en} in D10 house ${vHouse(l, d10.positions[RASIS[l].lord])}); 10th ${sign(t)} lord ${GRAHAS[tl].en} in D10 house ${vHouse(l, d10.positions[tl])}; in D10 10th: ${in10.join(',') || 'none'}; in D10 1st: ${in1.join(',') || 'none'}; D1 10th lord ${GRAHAS[l10].en} sits in D10 ${sign(d10.positions[l10])} (${getDignity(l10, d10.positions[l10])})${vNote(chart, 'D10')}`
+      `- Dasamsa (D10): lagna ${sign(l)} (lord ${GRAHAS[RASIS[l].lord].en} in D10 house ${vHouse(l, d10.positions[RASIS[l].lord])}); 10th ${sign(t)} lord ${GRAHAS[tl].en} in D10 house ${vHouse(l, d10.positions[tl])}; in D10 10th: ${in10.join(',') || 'none'}; in D10 1st: ${in1.join(',') || 'none'}; D1 10th lord ${GRAHAS[l10].en} sits in D10 ${sign(d10.positions[l10])} (${getDignity(l10, d10.positions[l10])})`
     );
     out.push(`- Planets dignified in D10: ${strong.join(', ') || 'none'}`);
   }
@@ -387,7 +377,7 @@ export function businessFacts(chart: FullChartResult): string[] {
       const lord = RASIS[houseSign].lord as PlanetId;
       return ordinal(house) + ' lord ' + lord + ' in ' + ordinal(vHouse(d10.lagnaSign, d10.positions[lord]));
     });
-    lines.push('- D10 service, trade and career comparison: ' + roles.join('; ') + vNote(chart, 'D10'));
+    lines.push('- D10 service, trade and career comparison: ' + roles.join('; '));
   }
   return lines;
 }
@@ -401,7 +391,7 @@ export function educationFacts(chart: FullChartResult): string[] {
     const four = (l + 3) % 12;
     const five = (l + 4) % 12;
     out.push(
-      `- Siddhamsa (D24): lagna ${sign(l)} (lord ${GRAHAS[RASIS[l].lord].en} in D24 house ${vHouse(l, d24.positions[RASIS[l].lord])}); 4th ${sign(four)} lord ${GRAHAS[RASIS[four].lord].en} in D24 house ${vHouse(l, d24.positions[RASIS[four].lord])}; 5th ${sign(five)} lord ${GRAHAS[RASIS[five].lord].en} in D24 house ${vHouse(l, d24.positions[RASIS[five].lord])}; Mercury D24 ${sign(d24.positions.Me)} (${getDignity('Me', d24.positions.Me)}); Jupiter D24 ${sign(d24.positions.Ju)} (${getDignity('Ju', d24.positions.Ju)})${vNote(chart, 'D24')}`
+      `- Siddhamsa (D24): lagna ${sign(l)} (lord ${GRAHAS[RASIS[l].lord].en} in D24 house ${vHouse(l, d24.positions[RASIS[l].lord])}); 4th ${sign(four)} lord ${GRAHAS[RASIS[four].lord].en} in D24 house ${vHouse(l, d24.positions[RASIS[four].lord])}; 5th ${sign(five)} lord ${GRAHAS[RASIS[five].lord].en} in D24 house ${vHouse(l, d24.positions[RASIS[five].lord])}; Mercury D24 ${sign(d24.positions.Me)} (${getDignity('Me', d24.positions.Me)}); Jupiter D24 ${sign(d24.positions.Ju)} (${getDignity('Ju', d24.positions.Ju)})`
     );
   }
   return out;
@@ -413,7 +403,7 @@ export function childrenFacts(chart: FullChartResult): string[] {
   if (d7) {
     const l = d7.lagnaSign;
     const f = (l + 4) % 12;
-    out.push(`- Saptamsa (D7): lagna ${sign(l)}; 5th ${sign(f)} lord ${GRAHAS[RASIS[f].lord].en} in D7 house ${vHouse(l, d7.positions[RASIS[f].lord])}; Jupiter in D7 ${sign(d7.positions.Ju)} (${getDignity('Ju', d7.positions.Ju)})${vNote(chart, 'D7')}`);
+    out.push(`- Saptamsa (D7): lagna ${sign(l)}; 5th ${sign(f)} lord ${GRAHAS[RASIS[f].lord].en} in D7 house ${vHouse(l, d7.positions[RASIS[f].lord])}; Jupiter in D7 ${sign(d7.positions.Ju)} (${getDignity('Ju', d7.positions.Ju)})`);
   }
   return out;
 }
@@ -450,7 +440,7 @@ export function generalFacts(chart: FullChartResult): string[] {
     `- Active yogas/doshas: ${presentYogas.join(', ') || 'none'}`,
   ];
   if (d9) {
-    out.push(`- Navamsa (D9): lagna ${sign(d9.lagnaSign)}; Lagna lord ${GRAHAS[l1].en} in D9 ${sign(d9.positions[l1])} (${getDignity(l1, d9.positions[l1])})${vNote(chart, 'D9')}`);
+    out.push(`- Navamsa (D9): lagna ${sign(d9.lagnaSign)}; Lagna lord ${GRAHAS[l1].en} in D9 ${sign(d9.positions[l1])} (${getDignity(l1, d9.positions[l1])})`);
   }
   return out;
 }
@@ -466,11 +456,11 @@ export function familyFacts(chart: FullChartResult): string[] {
   ];
   const d12 = varga(chart, 'D12');
   if (d12) {
-    out.push(`- Dwadasamsa (D12 parents): lagna ${sign(d12.lagnaSign)}; Sun in D12 ${sign(d12.positions.Su)} (${getDignity('Su', d12.positions.Su)}); Moon in D12 ${sign(d12.positions.Mo)} (${getDignity('Mo', d12.positions.Mo)})${vNote(chart, 'D12')}`);
+    out.push(`- Dwadasamsa (D12 parents): lagna ${sign(d12.lagnaSign)}; Sun in D12 ${sign(d12.positions.Su)} (${getDignity('Su', d12.positions.Su)}); Moon in D12 ${sign(d12.positions.Mo)} (${getDignity('Mo', d12.positions.Mo)})`);
   }
   const d3 = varga(chart, 'D3');
   if (d3) {
-    out.push(`- Drekkana (D3 siblings): lagna ${sign(d3.lagnaSign)}; Mars in D3 ${sign(d3.positions.Ma)} (${getDignity('Ma', d3.positions.Ma)})${vNote(chart, 'D3')}`);
+    out.push(`- Drekkana (D3 siblings): lagna ${sign(d3.lagnaSign)}; Mars in D3 ${sign(d3.positions.Ma)} (${getDignity('Ma', d3.positions.Ma)})`);
   }
   return out;
 }
@@ -491,8 +481,8 @@ export function healthFacts(chart: FullChartResult): string[] {
   ];
   const d6 = varga(chart, 'D6');
   const d30 = varga(chart, 'D30');
-  if (d6) out.push(`- Shashthamsa (D6 disease): lagna ${sign(d6.lagnaSign)}; 6th lord ${GRAHAS[l6].en} in D6 ${sign(d6.positions[l6])}${vNote(chart, 'D6')}`);
-  if (d30) out.push(`- Trimsamsa (D30): lagna ${sign(d30.lagnaSign)}; Saturn in D30 ${sign(d30.positions.Sa)}, Mars in D30 ${sign(d30.positions.Ma)}${vNote(chart, 'D30')}`);
+  if (d6) out.push(`- Shashthamsa (D6 disease): lagna ${sign(d6.lagnaSign)}; 6th lord ${GRAHAS[l6].en} in D6 ${sign(d6.positions[l6])}`);
+  if (d30) out.push(`- Trimsamsa (D30): lagna ${sign(d30.lagnaSign)}; Saturn in D30 ${sign(d30.positions.Sa)}, Mars in D30 ${sign(d30.positions.Ma)}`);
   return out;
 }
 
@@ -506,8 +496,8 @@ export function propertyFacts(chart: FullChartResult): string[] {
   ];
   const d4 = varga(chart, 'D4');
   const d16 = varga(chart, 'D16');
-  if (d4) out.push(`- Chaturthamsa (D4 property): lagna ${sign(d4.lagnaSign)}; 4th lord ${GRAHAS[l4].en} in D4 ${sign(d4.positions[l4])} (${getDignity(l4, d4.positions[l4])})${vNote(chart, 'D4')}`);
-  if (d16) out.push(`- Shodashamsa (D16 vehicles): lagna ${sign(d16.lagnaSign)}; Venus in D16 ${sign(d16.positions.Ve)} (${getDignity('Ve', d16.positions.Ve)})${vNote(chart, 'D16')}`);
+  if (d4) out.push(`- Chaturthamsa (D4 property): lagna ${sign(d4.lagnaSign)}; 4th lord ${GRAHAS[l4].en} in D4 ${sign(d4.positions[l4])} (${getDignity(l4, d4.positions[l4])})`);
+  if (d16) out.push(`- Shodashamsa (D16 vehicles): lagna ${sign(d16.lagnaSign)}; Venus in D16 ${sign(d16.positions.Ve)} (${getDignity('Ve', d16.positions.Ve)})`);
   return out;
 }
 
@@ -523,7 +513,7 @@ export function foreignFacts(chart: FullChartResult): string[] {
     `- Movable/foreign signs in 4th/9th/12th: Rahu in h${ra.house}, Moon in h${P(chart, 'Mo').house}`,
   ];
   const d4 = varga(chart, 'D4');
-  if (d4) out.push(`- Chaturthamsa (D4 residence): lagna ${sign(d4.lagnaSign)}; 12th lord ${GRAHAS[l12].en} in D4 ${sign(d4.positions[l12])}${vNote(chart, 'D4')}`);
+  if (d4) out.push(`- Chaturthamsa (D4 residence): lagna ${sign(d4.lagnaSign)}; 12th lord ${GRAHAS[l12].en} in D4 ${sign(d4.positions[l12])}`);
   return out;
 }
 
@@ -537,7 +527,7 @@ export function legalFacts(chart: FullChartResult): string[] {
     `- 12th lord (losses/penalties): ${pdesc(chart, l12)}; Mars: ${pdesc(chart, 'Ma')}; Saturn: ${pdesc(chart, 'Sa')}`,
   ];
   const d6 = varga(chart, 'D6');
-  if (d6) out.push(`- Shashthamsa (D6): lagna ${sign(d6.lagnaSign)}; 6th lord ${GRAHAS[l6].en} in D6 ${sign(d6.positions[l6])}${vNote(chart, 'D6')}`);
+  if (d6) out.push(`- Shashthamsa (D6): lagna ${sign(d6.lagnaSign)}; 6th lord ${GRAHAS[l6].en} in D6 ${sign(d6.positions[l6])}`);
   return out;
 }
 
@@ -550,7 +540,7 @@ export function spiritualFacts(chart: FullChartResult): string[] {
     `- Jupiter: ${pdesc(chart, 'Ju')}; Ketu: ${pdesc(chart, 'Ke')}; Moon: ${pdesc(chart, 'Mo')}`,
   ];
   const d20 = varga(chart, 'D20');
-  if (d20) out.push(`- Vimsamsa (D20 spiritual): lagna ${sign(d20.lagnaSign)}; Jupiter in D20 ${sign(d20.positions.Ju)} (${getDignity('Ju', d20.positions.Ju)}); Ketu in D20 ${sign(d20.positions.Ke)}${vNote(chart, 'D20')}`);
+  if (d20) out.push(`- Vimsamsa (D20 spiritual): lagna ${sign(d20.lagnaSign)}; Jupiter in D20 ${sign(d20.positions.Ju)} (${getDignity('Ju', d20.positions.Ju)}); Ketu in D20 ${sign(d20.positions.Ke)}`);
   return out;
 }
 
@@ -614,8 +604,7 @@ export function vargaLagnaMargins(chart: FullChartResult): Record<string, number
   const t = Date.parse(chart.utcIso);
   const a1 = getSiderealAscendant(new Date(t - 120000), inp.lat, inp.lng, ay);
   const a2 = getSiderealAscendant(new Date(t + 120000), inp.lat, inp.lng, ay);
-  let speed = (a2 - a1 + 360) % 360; // degrees per 4 minutes
-  speed = speed / 4 || 0.25;
+  const speed = Math.abs(((a2 - a1 + 540) % 360) - 180) / 4;
   const deg = chart.lagna.degInSign;
   const out: Record<string, number> = {};
   chart.shodasavarga.forEach((v) => {
@@ -629,27 +618,50 @@ export function vargaLagnaMargins(chart: FullChartResult): Record<string, number
       const r = deg % part;
       dist = Math.min(r, part - r);
     }
-    out[v.meta.code] = dist / speed;
+    out[v.meta.code] = speed > 0 ? dist / speed : 0;
   });
   return out;
 }
 
+const vargaStability = new WeakMap<FullChartResult, ReadonlySet<string>>();
+
+/** Use both a boundary margin and actual ascendant samples within the same tolerance as the reading. */
+export function stableVargaLagnas(chart: FullChartResult): ReadonlySet<string> {
+  const cached = vargaStability.get(chart);
+  if (cached) return cached;
+  const stable = new Set<string>();
+  const birth = Date.parse(chart.utcIso);
+  if (!chart.input.unknownTime && Number.isFinite(birth)) {
+    const { lat, lng, ayanamsa = 'lahiri' } = chart.input;
+    const margins = vargaLagnaMargins(chart);
+    const ascendants = Array.from({ length: 21 }, (_, i) => getSiderealAscendant(new Date(birth + (i - 10) * 30_000), lat, lng, ayanamsa));
+    for (const { meta, lagnaSign } of chart.shodasavarga) {
+      if (margins[meta.code] >= 5 && ascendants.every(angle => getDivisionalSign(angle, meta.division) === lagnaSign)) stable.add(meta.code);
+    }
+  }
+  vargaStability.set(chart, stable);
+  return stable;
+}
+
 export function vargaLines(chart: FullChartResult, codes: string[]): string[] {
-  const margins = vargaLagnaMargins(chart);
+  const stable = stableVargaLagnas(chart);
   const out: string[] = [];
   chart.shodasavarga
     .filter((v) => codes.includes(v.meta.code))
     .forEach((v) => {
       const l = v.lagnaSign;
-      const m = margins[v.meta.code];
-      const rel = chart.input.unknownTime ? 'UNRELIABLE: time unknown' : m < 2 ? `UNSTABLE: changes with ±${m.toFixed(1)} min` : m < 10 ? `stable ±${Math.round(m)} min` : 'stable';
+      const houseReliable = stable.has(v.meta.code);
       const pl = PLANETS.map((id) => {
         const s = v.positions[id];
         const dg = id === 'Ra' || id === 'Ke' ? '' : v.meta.code === 'D1' ? P(chart, id).dignity : getDignity(id, s);
         const vg = v.meta.code !== 'D1' && s === P(chart, id).signIndex ? (v.meta.code === 'D9' ? ' vargottama' : ' =D1') : '';
         const mark = ['Exalted', 'Own sign', 'Moolatrikona'].includes(dg) ? ` ${dg}` : dg === 'Debilitated' ? ' Debilitated' : '';
-        return `${id} ${sign(s)} h${vHouse(l, s)}${mark}${vg}`;
+        return `${id} ${sign(s)}${houseReliable ? ` h${vHouse(l, s)}` : ''}${mark}${vg}`;
       }).join(', ');
+      if (!houseReliable) {
+        out.push(`${v.meta.code} ${v.meta.en}: UNSTABLE lagna; houses omitted. ${pl}`);
+        return;
+      }
       const hs = (VARGA_HOUSES[v.meta.code] ?? [1])
         .map((h) => {
           const s = (l + h - 1) % 12;
@@ -657,7 +669,7 @@ export function vargaLines(chart: FullChartResult, codes: string[]): string[] {
           return `${ordinal(h)} ${sign(s)}, lord ${lord} h${vHouse(l, v.positions[lord])}`;
         })
         .join('; ');
-      out.push(`${v.meta.code} ${v.meta.en}: lagna ${sign(l)} [${rel}]; ${hs}. ${pl}`);
+      out.push(`${v.meta.code} ${v.meta.en}: lagna ${sign(l)} [stable within tested ±5 min]; ${hs}. ${pl}`);
     });
   return out;
 }
