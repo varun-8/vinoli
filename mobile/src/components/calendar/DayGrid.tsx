@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Heart, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../AppText';
@@ -7,49 +7,21 @@ import type { Holiday } from '../../services/holidays';
 import { MonthCell, VRATAM_META, VratamType, WEEKDAYS_EN, WEEKDAYS_TA } from './meta';
 import { CalIcon, CalIconName } from './CalIcon';
 import { chooseDayMarker } from './dayMarkerSelection';
-import { calendarMarriageMuhurtham } from './marriageMuhurtham';
+import type { EventFilter } from './eventFilters';
 
 interface Props {
   cells: (MonthCell | null)[];
   todayStr: string;
   selectedDate: string;
   holidayMap: Record<string, Holiday[]>;
+  filters: EventFilter[];
+  results: { favourable: ReadonlySet<string>; failed: boolean } | null;
   onSelect: (dateStr: string) => void;
 }
 
-export const DayGrid = React.memo(function DayGrid({ cells, todayStr, selectedDate, holidayMap, onSelect }: Props) {
-  const { theme, lang, t, location } = useVinnoli();
-  const { lat, lng, timezone } = location;
+export const DayGrid = React.memo(function DayGrid({ cells, todayStr, selectedDate, holidayMap, filters, results, onSelect }: Props) {
+  const { theme, lang, t } = useVinnoli();
   const [showLegend, setShowLegend] = useState(false);
-  const dates = cells.flatMap((cell) => cell ? [cell.dateStr] : []).join(',');
-  const monthKey = `${lat}:${lng}:${timezone}:${dates}`;
-  const [monthResult, setMonthResult] = useState<{ key: string; favourable: Set<string>; failed: boolean } | null>(null);
-  const results = monthResult?.key === monthKey ? monthResult : null;
-
-  useEffect(() => {
-    if (!dates || monthResult?.key === monthKey) return;
-    const remaining = dates.split(',');
-    const favourable = new Set<string>();
-    let failed = false;
-    let index = 0;
-    let timer: ReturnType<typeof setTimeout>;
-    const step = () => {
-      // Leave time for scrolling and month transitions between small batches.
-      const stop = Math.min(index + 3, remaining.length);
-      for (; index < stop; index++) {
-        const date = remaining[index];
-        try {
-          if (calendarMarriageMuhurtham(date, lat, lng, timezone).favourable) favourable.add(date);
-        } catch {
-          failed = true;
-        }
-      }
-      if (index < remaining.length) timer = setTimeout(step, 16);
-      else setMonthResult({ key: monthKey, favourable, failed });
-    };
-    timer = setTimeout(step, 16);
-    return () => clearTimeout(timer);
-  }, [dates, monthKey, monthResult?.key, lat, lng, timezone]);
   const weekdays = lang === 'ta' ? WEEKDAYS_TA : WEEKDAYS_EN;
   const legend: [CalIconName, string, string, string, string][] = [
     ['festival', theme.gold, theme.goldSoft, 'விழா', 'Festival'],
@@ -59,6 +31,14 @@ export const DayGrid = React.memo(function DayGrid({ cells, todayStr, selectedDa
     ['new', theme.indigo, theme.bgSubtle, 'அமாவாசை', 'New moon'],
     ['observance', theme.textMuted, theme.bgSubtle, 'விரதம்', 'Observance'],
   ];
+  const showMuhurtham = filters.includes('muhurtham');
+  const visibleLegend = legend.filter(([kind]) => {
+    if (kind === 'caution') return filters.includes('chandrashtamam');
+    if (kind === 'full') return filters.includes('purnima');
+    if (kind === 'new') return filters.includes('amavasya');
+    if (kind === 'observance') return filters.some(filter => ['pradosham', 'ekadashi', 'shashthi', 'chaturthi'].includes(filter));
+    return (kind === 'festival' || kind === 'holiday') && filters.includes(kind);
+  });
   return (
     <View style={[styles.wrap, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
       <View style={[styles.weekRow, { backgroundColor: theme.bgSubtle }]}>
@@ -88,7 +68,7 @@ export const DayGrid = React.memo(function DayGrid({ cells, todayStr, selectedDa
             favourable ? t('பொது திருமண முகூர்த்தம் சாதகம்', 'Generally favourable for marriage') : '',
             isToday ? t('இன்று', 'Today') : '',
             (cell.festivalNames ?? []).map((f) => t(f.ta, f.en)).join(', '),
-            vratam ? t(VRATAM_META[vratam].nameTa, VRATAM_META[vratam].nameEn) : '',
+            (cell.vratamTypes ?? []).map(type => t(VRATAM_META[type].nameTa, VRATAM_META[type].nameEn)).join(', '),
             hol.map((h) => lang === 'ta' ? h.nameTa ?? h.name : h.name).join(', '),
             cell.chandraAlert ? t('சந்திராஷ்டமம்', 'Chandrashtamam') : '',
           ].filter(Boolean).join(', ');
@@ -124,7 +104,7 @@ export const DayGrid = React.memo(function DayGrid({ cells, todayStr, selectedDa
         })}
       </View>
       <View style={[styles.legend, { borderTopColor: theme.border }]}>
-        <View style={styles.muhurthamKey}>
+        {showMuhurtham && <><View style={styles.muhurthamKey}>
           <View style={[styles.legendBadge, { backgroundColor: theme.greenSoft }]}>
             <Heart size={13} color={theme.green} fill={theme.green} />
           </View>
@@ -135,19 +115,17 @@ export const DayGrid = React.memo(function DayGrid({ cells, todayStr, selectedDa
             : results.failed ? t('சில நாட்களைச் சரிபார்க்க முடியவில்லை', 'Some dates could not be checked')
             : results.favourable.size ? t('நாள் விவரங்களைத் திறக்க தேதியைத் தொடவும்', 'Tap a marked date for details')
             : t('இந்த மாதத்தில் சாதகமான நாள் கிடைக்கவில்லை', 'No generally favourable date this month')}
-        </Text>
-        <Pressable onPress={() => setShowLegend((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showLegend }} style={styles.legendToggle}>
+        </Text></>}
+        {visibleLegend.length > 0 && <Pressable onPress={() => setShowLegend((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showLegend }} style={styles.legendToggle}>
           <Text style={[styles.legendTitle, { color: theme.textPrimary }]}>{t('குறியீடுகள்', 'Calendar key')}</Text>
           <View style={styles.legendPreview}>
-            <CalIcon name="festival" size={14} color={theme.gold} />
-            <CalIcon name="full" size={14} color={theme.gold} />
-            <CalIcon name="new" size={14} color={theme.indigo} />
+            {visibleLegend.slice(0, 3).map(([icon, color]) => <CalIcon key={icon} name={icon} size={14} color={color} />)}
           </View>
           {showLegend ? <ChevronUp size={17} color={theme.textMuted} /> : <ChevronDown size={17} color={theme.textMuted} />}
-        </Pressable>
-        {showLegend ? <>
+        </Pressable>}
+        {showLegend && visibleLegend.length > 0 ? <>
         <View style={styles.legendGrid}>
-          {legend.map(([ic, col, bg, ta, en]) => (
+          {visibleLegend.map(([ic, col, bg, ta, en]) => (
             <View key={ic} style={[styles.legendItem, { backgroundColor: theme.bgSubtle }]}>
               <View style={[styles.legendBadge, { backgroundColor: bg }]}>
                 <CalIcon name={ic} size={14} color={col} />
@@ -158,8 +136,8 @@ export const DayGrid = React.memo(function DayGrid({ cells, todayStr, selectedDa
         </View>
         </> : null}
         <Text style={[styles.legendText, { color: theme.textMuted }]}>{t(
-          'சிறிய எண் = தமிழ் தேதி · சிவப்பு = ஞாயிறு / அரசு விடுமுறை',
-          'Small number = Tamil date · red = Sunday / public holiday',
+          filters.includes('holiday') ? 'சிறிய எண் = தமிழ் தேதி · சிவப்பு = ஞாயிறு / அரசு விடுமுறை' : 'சிறிய எண் = தமிழ் தேதி · சிவப்பு = ஞாயிறு',
+          filters.includes('holiday') ? 'Small number = Tamil date · red = Sunday / public holiday' : 'Small number = Tamil date · red = Sunday',
         )}</Text>
       </View>
     </View>

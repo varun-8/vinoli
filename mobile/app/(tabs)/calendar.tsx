@@ -1,7 +1,8 @@
 import { pageStyles } from '../../src/components/pageStyles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { ChevronDown, ChevronRight, Moon, Sparkles, Sun } from 'lucide-react-native';
+import { ChevronDown, ChevronRight, ListFilter, Moon, Sparkles, Sun } from 'lucide-react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../src/components/AppText';
@@ -24,6 +25,9 @@ import { DayData, VRATAM_META, VratamType, pad } from '../../src/components/cale
 import { useToday } from '../../src/components/calendar/useToday';
 import { FIRST_CALENDAR_YEAR, LAST_CALENDAR_YEAR, cachedCalendarMonth, calendarMonthSkeleton, scheduleCalendarMonth } from '../../src/components/calendar/monthData';
 import { TAMIL_NADU_HOLIDAY_SOURCES, tamilNaduHolidays } from '../../src/components/calendar/tamilNaduHolidays';
+import { CalendarFilterSheet } from '../../src/components/calendar/CalendarFilterSheet';
+import { EVENT_FILTERS, FILTER_STORAGE_KEY, filterCalendarEvents, readEventFilters, type EventFilter } from '../../src/components/calendar/eventFilters';
+import { useMonthMuhurtham } from '../../src/components/calendar/useMonthMuhurtham';
 
 const MONTHS_TA = ['ஜனவரி', 'பிப்ரவரி', 'மார்ச்', 'ஏப்ரல்', 'மே', 'ஜூன்', 'ஜூலை', 'ஆகஸ்ட்', 'செப்டம்பர்', 'அக்டோபர்', 'நவம்பர்', 'டிசம்பர்'];
 const SHORT_MONTHS_TA = ['ஜன.', 'பிப்.', 'மார்.', 'ஏப்.', 'மே', 'ஜூன்', 'ஜூலை', 'ஆக.', 'செப்.', 'அக்.', 'நவ.', 'டிச.'];
@@ -31,6 +35,7 @@ const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July
 const FIRST_DATE = FIRST_CALENDAR_YEAR + '-01-01';
 const LAST_DATE = LAST_CALENDAR_YEAR + '-12-31';
 const COUNT = (LAST_CALENDAR_YEAR - FIRST_CALENDAR_YEAR + 1) * 12;
+const NO_FILTERS: EventFilter[] = [];
 const validDate = (s: string) => s >= FIRST_DATE && s <= LAST_DATE;
 const parts = (s: string) => [Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1] as const;
 
@@ -42,6 +47,16 @@ export default function TamilCalendarScreen() {
   const [selectedDate, setSelectedDate] = useState(today);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [eventFilters, setEventFilters] = useState<EventFilter[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(FILTER_STORAGE_KEY).then(
+      raw => { if (active) setEventFilters(readEventFilters(raw)); },
+      () => { if (active) setEventFilters([...EVENT_FILTERS]); },
+    );
+    return () => { active = false; };
+  }, []);
   const [expandedAgendaMonth, setExpandedAgendaMonth] = useState<string | null>(null);
   const deck = useRef<SwipeDeckHandle>(null);
   const [todayYear, todayMonth] = parts(today);
@@ -147,16 +162,16 @@ export default function TamilCalendarScreen() {
     });
   };
 
-  const [filter, setFilter] = useState<'all' | 'festival' | 'fast'>('all');
-  const agenda = useMemo(() => calendarAgenda(rawCells, holidayMap, lang,
+  const filters = eventFilters ?? NO_FILTERS;
+  const filtered = useMemo(() => filterCalendarEvents(monthCells, holidayMap, filters), [monthCells, holidayMap, filters]);
+  const dates = useMemo(() => skeleton.flatMap(cell => cell ? [cell.dateStr] : []), [skeleton]);
+  const showMuhurtham = filters.includes('muhurtham');
+  const muhurtham = useMonthMuhurtham(dates, location.lat, location.lng, location.timezone, showMuhurtham);
+  const upcoming = useMemo(() => calendarAgenda(filtered.cells, filtered.holidays, lang,
     year === todayYear && month === todayMonth ? today : null,
     (vratam) => ({ label: lang === 'ta' ? VRATAM_META[vratam].nameTa : VRATAM_META[vratam].nameEn, icon: VRATAM_ICON[vratam] }),
-  ), [rawCells, holidayMap, year, month, today, todayYear, todayMonth, lang]);
-
-  const upcoming = filter === 'all' ? agenda : agenda.filter(row => {
-    const cell = rawCells.find(day => day?.dateStr === row.date);
-    return filter === 'fast' ? !!cell?.vratamType : !!cell?.festivalNames?.length || !!holidayMap[row.date]?.length;
-  });
+    muhurtham?.favourable,
+  ), [filtered, year, month, today, todayYear, todayMonth, lang, muhurtham]);
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bgCanvas, paddingTop: insets.top }]}>
@@ -175,9 +190,18 @@ export default function TamilCalendarScreen() {
           onToday={() => setSelectedDate(today)}
           onPickLocation={openLocationPicker}
         />
+        <Pressable disabled={!eventFilters} onPress={() => setFilterOpen(true)} accessibilityRole="button"
+          accessibilityLabel={t('நாட்காட்டி வடிகட்டிகள்', 'Calendar filters')}
+          style={[styles.filterBar, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
+          <ListFilter size={18} color={theme.accentBlue} />
+          <Text style={[styles.filterTitle, { color: theme.textPrimary }]}>{t('நிகழ்வு வடிகட்டிகள்', 'Event filters')}</Text>
+          <Text style={[styles.small, { color: theme.accentBlue }]}>{!eventFilters ? '…' : filters.length === EVENT_FILTERS.length
+            ? t('அனைத்தும்', 'All events') : t(`${filters.length} தேர்வு`, `${filters.length} selected`)}</Text>
+          <ChevronRight size={16} color={theme.accentBlue} />
+        </Pressable>
         <SwipeDeck deckRef={deck} index={monthIndex} count={COUNT}
           onIndexChange={(i) => gotoMonth(FIRST_CALENDAR_YEAR + Math.floor(i / 12), i % 12)}>
-          <DayGrid cells={monthCells} todayStr={today} selectedDate={selectedDate} holidayMap={holidayMap} onSelect={openDay} />
+          <DayGrid cells={filtered.cells} todayStr={today} selectedDate={selectedDate} holidayMap={filtered.holidays} filters={filters} results={muhurtham} onSelect={openDay} />
         </SwipeDeck>
         <Pressable onPress={() => setSheetOpen(true)} accessibilityRole="button" accessibilityLabel={t('நாள் விவரங்கள்', 'Day details')}
           style={[styles.summary, {
@@ -212,27 +236,15 @@ export default function TamilCalendarScreen() {
         </Pressable>
 
         {!ready ? <Text accessibilityRole="text" style={[styles.source, { color: theme.textMuted }]}>{t('தமிழ் தேதிகள் கணக்கிடப்படுகின்றன…', 'Calculating Tamil dates…')}</Text> : null}
-        {agenda.length ? (
+        {upcoming.length ? (
           <View style={[styles.section, { backgroundColor: theme.bgSurface, borderColor: theme.border }]}>
             <Text accessibilityRole="header" style={[styles.sectionName, { color: theme.textPrimary }]}>{year === todayYear && month === todayMonth ? t('வரவிருக்கும் விசேஷங்கள்', 'Coming up this month') : t('மாத விசேஷங்கள்', 'This month’s observances')}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: 8 }}>
-              {(['all', 'festival', 'fast'] as const).map(id => (
-                <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: filter === id }}
-                  onPress={() => { setFilter(id); setExpandedAgendaMonth(null); }}
-                  style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 16, backgroundColor: filter === id ? theme.accentBlueSoft : theme.bgSubtle }}>
-                  <Text style={{ color: filter === id ? theme.accentBlue : theme.textMuted, fontWeight: '700' }}>
-                    {id === 'all' ? t('அனைத்தும்', 'All') : id === 'fast' ? t('விரதம்', 'Fasts') : t('விழா / விடுமுறை', 'Festivals & holidays')}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-            {!upcoming.length && <Text style={{ color: theme.textMuted }}>{t('இந்தப் பிரிவில் நாட்கள் இல்லை', 'No matching dates in this period')}</Text>}
             {(agendaExpanded ? upcoming : upcoming.slice(0, 4)).map((item) => (
               <Pressable key={item.date} onPress={() => openDay(item.date)} accessibilityRole="button" accessibilityLabel={item.date + ', ' + item.titles.join(', ')} style={[styles.event, { borderTopColor: theme.border }]}>
                 <View style={[styles.eventDate, { backgroundColor: item.date === today ? theme.accentBlue : theme.accentBlueSoft }]}>
                   <Text style={[styles.eventDay, { color: item.date === today ? '#FFF' : theme.accentBlue }]}>{item.day}</Text>
                 </View>
-                <CalIcon name={item.icon} size={17} color={item.icon === 'holiday' ? theme.accentBlue : theme.gold} />
+                <CalIcon name={item.icon} size={17} color={item.icon === 'holiday' ? theme.accentBlue : item.icon === 'caution' ? theme.rose : item.icon === 'muhurtham' ? theme.green : theme.gold} />
                 <View style={styles.fill}>{item.titles.map((title) => <Text key={title} style={[styles.eventName, { color: theme.textPrimary }]}>{title}</Text>)}</View>
                 <ChevronRight size={16} color={theme.textMuted} />
               </Pressable>
@@ -246,9 +258,9 @@ export default function TamilCalendarScreen() {
               {agendaExpanded ? <ChevronDown size={16} color={theme.accentBlue} style={{ transform: [{ rotate: '180deg' }] }} /> : <ChevronDown size={16} color={theme.accentBlue} />}
             </Pressable> : null}
           </View>
-        ) : ready ? <View style={[styles.section, { backgroundColor: theme.bgSurface, borderColor: theme.border, paddingBottom: 13 }]}>
+        ) : ready && eventFilters && (!showMuhurtham || muhurtham) ? <View style={[styles.section, { backgroundColor: theme.bgSurface, borderColor: theme.border, paddingBottom: 13 }]}>
           <Text style={[styles.sectionName, { color: theme.textPrimary }]}>{t('மாத விசேஷங்கள்', 'Month observances')}</Text>
-          <Text style={[styles.source, { color: theme.textMuted }]}>{t('காட்ட வேண்டிய விசேஷங்கள் இல்லை.', 'No remaining listed observances.')}</Text>
+          <Text style={[styles.source, { color: theme.textMuted }]}>{t('இந்தக் காலத்தில் தேர்வுக்குப் பொருந்தும் நிகழ்வுகள் இல்லை.', 'No events match your filters in this period.')}</Text>
         </View> : null}
         <Text style={[styles.source, { color: theme.textMuted }]}>
           {TAMIL_NADU_HOLIDAY_SOURCES[year]
@@ -256,6 +268,11 @@ export default function TamilCalendarScreen() {
             : t('இந்த ஆண்டுக்கு உறுதிப்படுத்திய தமிழ்நாடு விடுமுறைப் பட்டியல் இல்லை.', 'No verified Tamil Nadu holiday list is bundled for this year.')}
         </Text>
       </ScrollView>
+      {filterOpen && eventFilters && <CalendarFilterSheet value={eventFilters} onClose={() => setFilterOpen(false)} onSave={async next => {
+        await AsyncStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(next));
+        setEventFilters(next);
+        setExpandedAgendaMonth(null);
+      }} />}
       {pickerOpen ? <MonthPicker visible year={year} month={month} todayYear={todayYear} todayMonth={todayMonth} monthNames={monthNames}
         onPick={(y, m) => { gotoMonth(y, m); setPickerOpen(false); }}
         onToday={() => { setSelectedDate(today); setPickerOpen(false); }} onClose={() => setPickerOpen(false)} /> : null}
@@ -273,6 +290,8 @@ export default function TamilCalendarScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   container: { paddingHorizontal: 14, paddingTop: 8, gap: 12 },
+  filterBar: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 7, borderWidth: StyleSheet.hairlineWidth, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  filterTitle: { flex: 1, fontSize: 14, fontWeight: '800' },
   summary: { gap: 11, borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, borderStartWidth: 4, padding: 14 },
   summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   fill: { flex: 1, minWidth: 0, gap: 2 },

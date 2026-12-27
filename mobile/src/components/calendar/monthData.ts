@@ -42,7 +42,7 @@ function fillCell(cell: Cell, { lat, lng, timezone }: CalendarLocation): Cell {
   return {
     ...cell, tamilDay: extras.tamilDay, tamilMonthTa: extras.tamilMonthTa, tamilMonthEn: extras.tamilMonthEn,
     tamilYearTa: extras.tamilYearTa, tamilYearEn: extras.tamilYearEn, chandraRasi: extras.chandrashtamamRasiIdx,
-    vratamType: extras.vratamType, festival: festivals.length > 0, festivalNames: festivals,
+    vratamType: extras.vratamType, vratamTypes: extras.vratamTypes, festival: festivals.length > 0, festivalNames: festivals,
   };
 }
 

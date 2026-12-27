@@ -338,6 +338,12 @@ export function getTamilYear(monthIdx: number, dateStr: string): { ta: string; e
   return { ...TAMIL_YEARS[n], number: n + 1 };
 }
 
+const VRATAM_NAMES = {
+  purnima: 'பௌர்ணமி', amavasya: 'அமாவாசை', ekadashi: 'ஏகாதசி', pradosham: 'பிரதோஷம்',
+  chaturthi: 'சங்கடஹர சதுர்த்தி', shashthi: 'சஷ்டி',
+};
+type Vratam = keyof typeof VRATAM_NAMES;
+
 export interface TamilDayExtras {
   tamilYearTa: string;
   tamilYearEn: string;
@@ -355,7 +361,8 @@ export interface TamilDayExtras {
   soolamTa: string;
   pariharamTa: string;
   vratamTa?: string;
-  vratamType?: 'purnima' | 'amavasya' | 'ekadashi' | 'pradosham' | 'shashthi' | 'chaturthi';
+  vratamType?: Vratam;
+  vratamTypes: Vratam[];
 }
 
 /** Raw tithi index 0..29 from the Moon–Sun elongation at an instant. */
@@ -427,14 +434,14 @@ export function getTamilCalendarExtras(
   const moonrise = getMoonrise(dateStr, lat, lng, timezone);
   const tithiMoonrise = tithiRawAt(moonrise ?? new Date(sunset.getTime() + 2 * 3600000));
 
-  let vratamTa: string | undefined;
-  let vratamType: TamilDayExtras['vratamType'];
-  if (tithiMidday === 14) { vratamTa = 'பௌர்ணமி'; vratamType = 'purnima'; }
-  else if (tithiMidday === 29) { vratamTa = 'அமாவாசை'; vratamType = 'amavasya'; }
-  else if (tithiSunrise === 10 || tithiSunrise === 25) { vratamTa = 'ஏகாதசி'; vratamType = 'ekadashi'; }
-  else if (tithiPradosha === 12 || tithiPradosha === 27) { vratamTa = 'பிரதோஷம்'; vratamType = 'pradosham'; }
-  else if (tithiMoonrise === 18) { vratamTa = 'சங்கடஹர சதுர்த்தி'; vratamType = 'chaturthi'; }
-  else if (tithiMidday === 5) { vratamTa = 'சஷ்டி'; vratamType = 'shashthi'; }
+  const vratamTypes: Vratam[] = [];
+  if (tithiMidday === 14) vratamTypes.push('purnima');
+  if (tithiMidday === 29) vratamTypes.push('amavasya');
+  if (tithiSunrise === 10 || tithiSunrise === 25) vratamTypes.push('ekadashi');
+  if (tithiPradosha === 12 || tithiPradosha === 27) vratamTypes.push('pradosham');
+  if (tithiMoonrise === 18) vratamTypes.push('chaturthi');
+  if (tithiMidday === 5) vratamTypes.push('shashthi');
+  const [vratamType] = vratamTypes;
 
   const yr = getTamilYear(sunSignIdx, dateStr);
   // Uttarayanam: Thai–Aani, Dakshinayanam: Aadi–Margazhi
@@ -456,8 +463,9 @@ export function getTamilCalendarExtras(
     chandrashtamamTa: RASI_TA_SHORT[chandraRasiIdx],
     soolamTa: soolam.dirTa,
     pariharamTa: soolam.remTa,
-    vratamTa,
+    vratamTa: vratamType ? VRATAM_NAMES[vratamType] : undefined,
     vratamType,
+    vratamTypes,
   };
   extrasCache.set(cacheKey, result);
   return result;

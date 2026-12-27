@@ -1,9 +1,9 @@
 import React from 'react';
-import { CalendarDays, Clock3, Flag, Flower2, Leaf, Moon, MoonStar, Sparkles, Sun, Sunrise, TriangleAlert } from 'lucide-react-native';
+import { CalendarDays, Clock3, Flag, Flower2, Heart, Leaf, Moon, MoonStar, Sparkles, Sun, Sunrise, TriangleAlert } from 'lucide-react-native';
 import Svg, { Circle } from 'react-native-svg';
 import type { VratamType } from './meta';
 
-export type CalIconName = 'full' | 'new' | 'observance' | 'festival' | 'holiday' | 'month' | 'moon' | 'day' | 'sunrise' | 'caution' | 'time' | 'star';
+export type CalIconName = 'full' | 'new' | 'observance' | 'festival' | 'holiday' | 'month' | 'moon' | 'day' | 'sunrise' | 'caution' | 'time' | 'star' | 'muhurtham';
 
 export const VRATAM_ICON: Record<VratamType, CalIconName> = {
   purnima: 'full',
@@ -16,6 +16,7 @@ export const VRATAM_ICON: Record<VratamType, CalIconName> = {
 
 const ICONS = {
   observance: Leaf,
+  muhurtham: Heart,
   festival: Flower2,
   holiday: Flag,
   month: Sun,

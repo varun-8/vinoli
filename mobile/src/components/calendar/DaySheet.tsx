@@ -12,7 +12,7 @@ import { useVinnoli, useVinnoliAppearance } from '../../context/AppContext';
 import type { GowriSlot, HoraiSlot } from '../../vedic/panchangam';
 import { dayShareText } from '../../vedic/shareToday';
 import { CalIcon, CalIconName, VRATAM_ICON } from './CalIcon';
-import { DayData, VratamType } from './meta';
+import { DayData, VRATAM_META, VratamType } from './meta';
 import type { calendarMarriageMuhurtham } from './marriageMuhurtham';
 
 interface Props {
@@ -211,10 +211,10 @@ export function DaySheet({ visible, onClose, day, details, detailsFailed, onRetr
                     <Text style={[styles.event, { color: theme.textPrimary }]}>{t(h.nameTa ?? h.name, h.name)}{h.kind === 'public' ? t(' · தமிழ்நாடு விடுமுறை', ' · Tamil Nadu holiday') : ''}</Text>
                   </View>
                 ))}
-                {meta && extras.vratamType ? <View style={styles.row}>
-                  <CalIcon name={VRATAM_ICON[extras.vratamType as VratamType]} size={15} color={theme.gold} />
-                  <Text style={[styles.event, { color: theme.textPrimary }]}>{t(meta.nameTa, meta.nameEn)}</Text>
-                </View> : null}
+                {extras.vratamTypes.map(type => <View key={type} style={styles.row}>
+                  <CalIcon name={VRATAM_ICON[type]} size={15} color={theme.gold} />
+                  <Text style={[styles.event, { color: theme.textPrimary }]}>{t(VRATAM_META[type].nameTa, VRATAM_META[type].nameEn)}</Text>
+                </View>)}
                 {chandraAlert ? <View style={styles.row}>
                   <CalIcon name="caution" size={15} color={theme.rose} />
                   <Text style={[styles.event, { color: theme.textPrimary }]}>{t('உங்கள் ராசிக்குச் சந்திராஷ்டமம்', 'Chandrashtamam for your rasi')}</Text>

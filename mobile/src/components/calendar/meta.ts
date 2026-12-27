@@ -109,6 +109,7 @@ export interface MonthCell {
   tamilYearEn: string;
   chandraAlert: boolean;
   vratamType?: string;
+  vratamTypes?: VratamType[];
   vratamTa?: string;
   festival?: boolean;
   /** Computed Tamil festival names for the day. */
