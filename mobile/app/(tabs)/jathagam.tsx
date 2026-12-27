@@ -13,6 +13,7 @@ import {
   Clock,
   Compass,
   Grid,
+  GitCompareArrows,
   Hourglass,
   NotebookText,
   Moon,
@@ -214,6 +215,12 @@ export default function JathagamScreen() {
               <Text style={[styles.switchName, { color: theme.textMuted }]}>{t('புதிது', 'Add')}</Text>
             </Pressable>
           </ScrollView>
+          {savedProfiles.length > 1 && <Pressable accessibilityRole="button" onPress={() => router.push('/jathagam-compare')}
+            style={[styles.compare, { backgroundColor: theme.accentBlueSoft }]}>
+            <GitCompareArrows size={18} color={theme.accentBlue} />
+            <Text style={{ flex: 1, color: theme.accentBlue, fontWeight: '800' }}>{t('ஜாதகங்களை ஒப்பிடு', 'Compare Jathagams')}</Text>
+            <ChevronRight size={17} color={theme.accentBlue} />
+          </Pressable>}
           </View>
         </Reveal>
 
@@ -494,6 +501,7 @@ const styles = StyleSheet.create({
   rosterHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
   rosterBadge: { width: 26, height: 26, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   rosterTitle: { fontSize: 13, fontWeight: '800', flexShrink: 1 },
+  compare: { minHeight: 44, marginHorizontal: 12, paddingHorizontal: 10, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
   switcher: { paddingHorizontal: 12, gap: 9 },
   switchItem: { alignItems: 'center', gap: 6, width: 76 },
   activeCheck: { position: 'absolute', left: 5, top: 43, width: 21, height: 21, borderWidth: 2, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

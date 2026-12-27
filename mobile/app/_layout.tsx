@@ -82,6 +82,7 @@ function RootNavigator() {
         <Stack.Screen name="ai-prompt" options={{ headerShown: false, animation: reduceMotion ? 'none' : 'fade_from_bottom' }} />
         <Stack.Screen name="ai-chat" options={{ headerShown: false, animation: reduceMotion ? 'none' : 'fade_from_bottom' }} />
         <Stack.Screen name="jathagam-detail" options={{ headerShown: false }} />
+        <Stack.Screen name="jathagam-compare" options={{ headerShown: false }} />
         <Stack.Screen name="settings" options={{ headerShown: false }} />
         <Stack.Screen name="compass" options={{ headerShown: false, animation: reduceMotion ? 'none' : 'fade_from_bottom' }} />
       </Stack>
