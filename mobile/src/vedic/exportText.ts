@@ -742,13 +742,18 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   if (extra.length) L.push('- Data notes: ' + extra.join(' '));
 
   // ---------- Task ----------
-  h('POINTS TO COVER');
+  h(opts.chat && opts.question?.trim() ? 'EVIDENCE SCOPE (answer only the question)' : 'POINTS TO COVER');
   const askCap = single ? 99 : level >= 6 ? 1 : level >= 5 ? 2 : level >= 3 ? 4 : 99;
   const showRules = single ? level < 3 : level < 1;
   focuses.forEach((f, i) => {
     const s = TOPIC_SPECS[f];
     if (!single) L.push(`### ${i + 1}. ${s.title}`);
     const restricted = age < 18 && (f === 'marriage' || f === 'children');
+    if (opts.chat && opts.question?.trim() && !restricted) {
+      if (single) L.push(s.title);
+      if (f === 'health') L.push(...(s.rules ?? []));
+      return;
+    }
     const points = restricted ? ['For a minor discuss only age-appropriate communication and family support.'] :
       full ? [...s.ask, ...READING_DEPTH[f]] : s.ask;
     points.slice(0, askCap).forEach((q, j) => L.push(`${j + 1}. ${q}`));
@@ -773,7 +778,7 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
       .map((p) => {
         const flags = `${p.retrograde && p.id !== 'Ra' && p.id !== 'Ke' ? ' R' : ''}${p.combust ? ' combust' : ''}${vg.has(p.id) ? ' VG' : ''}`;
         const dg = p.id === 'Ra' || p.id === 'Ke' ? '' : ` ${p.dignity}`;
-        const detail = complete ? ' ' + p.degFormatted + ' ' + NAKSHATRAS[p.nakshatraIndex].en + '/' + p.pada : '';
+        const detail = complete && (single || level < 5) ? ' ' + p.degFormatted + ' ' + NAKSHATRAS[p.nakshatraIndex].en + '/' + p.pada : '';
         return `${p.id} ${p.signEn}${detail} h${p.house}${dg}${flags}${p.drishtiHouses.length ? ` asp ${p.drishtiHouses.join(',')}` : ''}`;
       })
       .join(' · ')
@@ -782,11 +787,16 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   // ---------- Houses ----------
   const houseList = sec.houseLords ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [...houseSet].sort((a, b) => a - b);
   h(sec.houseLords ? 'HOUSES (all 12)' : 'HOUSES');
+  if (complete && chart.ashtakavarga?.bav) L.push('BAV here = lord at house sign, context only.');
   for (const i of houseList) {
     const si = (chart.ascendant.index + i - 1) % 12;
     const lordId = RASIS[si].lord;
     const lp = planets.find((p) => p.id === lordId);
-    L.push(`H${i} ${sign(si)}: lord ${lordId}${lp ? ` in h${lp.house} ${lp.dignity}` : ''}; has ${byHouse[i].join(', ') || 'none'}`);
+    // BAV of this house's own lord at this sign, separate from transit BAV.
+    const bavRow = lordId === 'Ra' || lordId === 'Ke' ? undefined : chart.ashtakavarga?.bav?.[lordId];
+    const bindus = bavRow?.length === 12 ? bavRow[si] : undefined;
+    const context = complete && bindus !== undefined && Number.isInteger(bindus) && bindus >= 0 && bindus <= 8 ? ' BAV ' + bindus + '/8' : '';
+    L.push(`H${i} ${sign(si)}: lord ${lordId}${lp ? ` in h${lp.house} ${lp.dignity}` : ''}; has ${byHouse[i].join(', ') || 'none'}${context}`);
   }
 
   if (complete) {
@@ -837,11 +847,12 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   const tHouses = [...new Set(focuses.flatMap((f) => TOPIC_KEYS[f].houses))];
   const tKar = [...new Set(focuses.flatMap((f) => TOPIC_KEYS[f].karakas))] as PlanetId[];
   if (focuses.includes('marriage') && inp.gender === 'female' && !tKar.includes('Ju')) tKar.push('Ju');
-  h(`TOPIC TIMELINE — next ${horizon} years (topic houses ${tHouses.join(', ')}${tKar.length ? `; karakas ${tKar.join(', ')}` : ''})`);
+  h(`TOPIC TIMELINE — ${level >= 6 && complete ? 'current row, window search ' : 'next '}${horizon} years (topic houses ${tHouses.join(', ')}${tKar.length ? `; karakas ${tKar.join(', ')}` : ''})`);
   const timeline = topicTimeline(chart, tHouses, tKar, nowMs, horizon);
   if (level >= 2) {
     const month = (ms: number) => new Date(ms).toISOString().slice(0, 7);
-    L.push(...timeline.map(r => month(r.start) + '–' + month(r.end) + ' ' + r.maha + '/' + r.bhukti +
+    const rows = level >= 6 && complete ? timeline.filter(r => r.start <= nowMs && nowMs < r.end) : timeline;
+    L.push(...rows.map(r => month(r.start) + '–' + month(r.end) + ' ' + r.maha + '/' + r.bhukti +
       ' links ' + (r.mahaLinks.join(',') || 'none') + '/' + (r.bhuktiLinks.join(',') || 'none')));
   } else L.push(...timelineLines(timeline));
 
@@ -929,7 +940,7 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
           .filter((x) => rel.has(x.id as string) || ['Sa', 'Ju', 'Ra', 'Ke'].includes(x.id as string))
           .map((x) => {
             const v = vedha[x.id];
-            const bav = x.id in chart.ashtakavarga.bav ? chart.ashtakavarga.bav[x.id as keyof typeof chart.ashtakavarga.bav]?.[x.signIndex] : undefined;
+            const bav = chart.ashtakavarga?.bav && x.id in chart.ashtakavarga.bav ? chart.ashtakavarga.bav[x.id as keyof typeof chart.ashtakavarga.bav]?.[x.signIndex] : undefined;
             const bavStr = bav !== undefined ? ` BAV:${bav}/8` : '';
             const vStr = v?.status === 'obstructed' ? ` VEDHA:${v.vedhaBy}` : v?.status === 'favorable' ? ' fav' : '';
             return `${x.id} ${x.signEn} ${x.houseFromMoon}/${x.houseFromLagna}${x.retrograde ? ' R' : ''}${bavStr}${vStr}`;

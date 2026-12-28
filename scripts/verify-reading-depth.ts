@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { castBirthChart, type BirthInput } from '../mobile/src/vedic/chart';
+import { RASIS } from '../mobile/src/vedic/constants';
+import { vimshottariAt } from '../mobile/src/vedic/dasha';
 import { TOPICS } from '../mobile/src/components/ai/topics';
 import { buildChartText, buildTopicReadingPackets, estimateTokens, inferReadingTopics, PROMPT_TOKEN_LIMIT,
   READING_DEPTH, requiredSections, TOPIC_SPECS, type AiFocus } from '../mobile/src/vedic/exportText';
@@ -70,8 +72,14 @@ const markers: Record<AiFocus, RegExp> = {
   education: /credentials/, property: /repair costs/, foreign: /isolation/, legal: /neutral mediator/,
   spiritual: /solitary reflection/, timing: /short-term priorities/,
 };
+const current = vimshottariAt(chart.dasha.mahadashas, today);
 for (const focus of topics) {
   const text = buildChartText(chart, { ...opts, focus });
+  const tamil = buildChartText(chart, { ...opts, focus, reply: 'ta' });
+  for (const point of [...TOPIC_SPECS[focus].ask, ...READING_DEPTH[focus]]) {
+    assert.ok(tamil.includes(point) && text.includes(point), point);
+  }
+  assert.match(tamil, /தமிழ்|தமிழில்/);
   const limited = buildChartText(unknown, { ...opts, focus });
   assert.match(text, markers[focus]);
   for (const q of READING_DEPTH[focus]) assert.equal(text.split(q).length, 2, q);
@@ -92,6 +100,19 @@ for (const focus of topics) {
   assert.match(limited, /BIRTH TIME UNKNOWN/);
   assert.match(text, /LORD AUDIT/);
   assert.match(text, /VIMSHOTTARI DASHA/);
+  assert.ok(text.includes(current.currentMahadasha.lordEn + ' MD'));
+  assert.ok(text.includes(current.currentBhukti.lordEn + ' bhukti'));
+  assert.ok(text.includes(current.currentAntaram.lordEn + ' antaram'));
+  assert.match(text, /## SLOW TRANSITS/);
+  assert.doesNotMatch(focused, /POINTS TO COVER|Comprehensive Topic Reading/);
+  for (const h of TOPIC_SPECS[focus].houses) {
+    const index = (chart.ascendant.index + h - 1) % 12;
+    const lord = RASIS[index].lord;
+    assert.ok(lord !== 'Ra' && lord !== 'Ke');
+    const row = text.split('\n').find(line => line.startsWith('H' + h + ' '));
+    assert.ok(row?.endsWith('BAV ' + chart.ashtakavarga.bav[lord][index] + '/8'));
+    assert.ok(text.includes('H' + h + '=' + chart.ashtakavarga.sav[index]));
+  }
   assert.match(text, /D1 PLANETS/);
   assert.match(text, /SAV context/);
   for (const h of TOPIC_SPECS[focus].houses) assert.match(text, new RegExp('^H' + h + ' .*lord ', 'm'));
@@ -138,3 +159,48 @@ assert.throws(() => renderGroundedReading(parsed, 'en', '# VEDIC READING — INC
 assert.throws(() => renderGroundedReading({ ...parsed, summary: 'Guaranteed in 2028.' }, 'en', marriage, true));
 console.log(rendered);
 console.log('All 14 topics, evidence, modes, conditions, projections and renderer passed.');
+
+// Saved profiles contain inputs. Older profiles need no evidence fields or migration.
+const legacy = JSON.stringify({ ...input, id: 'legacy-id', gender: undefined, ayanamsa: undefined });
+const restored = JSON.parse(legacy);
+const oldChart = castBirthChart(restored);
+assert.match(buildChartText(oldChart, { ...opts, focus: 'marriage' }), /Projections: UL/);
+assert.equal(JSON.stringify(restored), legacy);
+assert.doesNotMatch(buildChartText({ ...chart, dasha: { ...chart.dasha, mahadashas: [] } },
+  { ...opts, focus: 'career' }), /@window|D1 PLANETS/);
+
+const taFixture = parseReadingResponse(JSON.stringify({
+  assessment: 'mixed', summary: 'குடும்ப எதிர்பார்ப்புகளில் கருத்து வேறுபாடு இருக்கலாம்.',
+  cautions: ['செலவுகளைப் பற்றிப் பேசாமல் முடிவெடுக்க வேண்டாம்.'],
+  positives: ['இருவருக்கும் ஏற்ற சேமிப்புப் பழக்கத்தை உருவாக்கலாம்.'],
+  timing: ['career-1 | தேவையற்ற குறிப்பு.'],
+}));
+const taAnswer = renderGroundedReading(taFixture, 'ta', marriage, true);
+assert.match(taAnswer, /கவனிக்க வேண்டியவை/);
+assert.doesNotMatch(taAnswer, /தேவையற்ற|career-1/);
+console.log(taAnswer);
+
+let peak = 0;
+let count = 0;
+for (const [i, first] of topics.entries()) {
+  for (let j = i + 1; j < topics.length; j++) {
+    for (let k = j + 1; k < topics.length; k++) {
+      const focus = [first, topics[j], topics[k]];
+      const combined = buildChartText(chart, { ...opts, focus, reply: 'ta',
+        question: 'இந்த மூன்று விஷயங்களிலும் எனக்கு என்ன பலன்?' });
+      const tokens = estimateTokens(combined);
+      assert.ok(tokens < PROMPT_TOKEN_LIMIT, focus.join(',') + ' ' + tokens);
+      assert.equal(combined.split('## D1 PLANETS').length, 2);
+      for (const sector of focus) {
+        if (sector === 'health') continue;
+        assert.ok(combined.includes('COMPUTED FACTS — ' + TOPIC_SPECS[sector].title.toUpperCase()));
+        for (const v of TOPIC_SPECS[sector].vargas.filter(code => !['D1', 'D60'].includes(code))) {
+          assert.equal(combined.split('\n' + v + ' ').length, 2);
+        }
+      }
+      peak = Math.max(peak, tokens);
+      count++;
+    }
+  }
+}
+console.log(count, 'three-topic Tamil chats, maximum estimate', peak);

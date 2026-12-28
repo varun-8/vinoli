@@ -13,11 +13,12 @@ export default function PanchangamPage() {
   const [cityIdx, setCityIdx] = useState(0);
   const [dayOffset, setDayOffset] = useState<0 | 1>(0);
   const [retry, setRetry] = useState(0);
-  const [clock, setClock] = useState(() => new Date());
-  const dateStr = addDaysStr(localDateOf(clock, POPULAR_CITIES[cityIdx].timezone), dayOffset);
+  const [clock, setClock] = useState<Date | null>(null);
+  const dateStr = clock && addDaysStr(localDateOf(clock, POPULAR_CITIES[cityIdx].timezone), dayOffset);
 
   useEffect(() => {
     const sync = () => setClock(new Date());
+    sync();
     const timer = window.setInterval(sync, 30_000);
     window.addEventListener('focus', sync);
     return () => {
@@ -31,6 +32,7 @@ export default function PanchangamPage() {
   const failed = load?.key === requestKey && !load.data;
 
   useEffect(() => {
+    if (!dateStr) return;
     const abort = new AbortController();
     const city = POPULAR_CITIES[cityIdx];
     fetch(`/api/v1/panchangam?lat=${city.lat}&lng=${city.lng}&tz=${encodeURIComponent(city.timezone)}&date=${dateStr}`, { signal: abort.signal })

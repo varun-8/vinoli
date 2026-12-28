@@ -1,14 +1,15 @@
 import { uchchaBala } from './strengths';
 import { GRAHAS, RASIS } from './constants';
 import { getDivisionalSign } from './divisional';
-import { getSiderealPlanetPosition } from './ephemeris';
+import { Body, HourAngle, Observer, SearchRiseSet } from 'astronomy-engine';
+import { getSiderealPlanetPosition, localDateOf } from './ephemeris';
 import type { FullChartResult } from './chart';
 
 /**
  * App estimates. The totals below are not independently verified classical strengths:
  *  - Vimshopaka Bala (Shad / Sapta / Dasa / Shodasa varga), out of 20
  *  - Shadbala (six-fold strength) in virupas
- *  - Partial Bhava Bala (no directional component)
+ *  - Bhava Bala (whole-sign directional and aspect estimates)
  * All use whole-sign houses and the same sidereal longitudes as the rest of the app.
  */
 
@@ -116,16 +117,20 @@ export interface ShadbalaPlanet {
   required: number; // virupas
   ratio: number;
   strong: boolean;
+  temporal: { natonnata: number; paksha: number; tri: number; dina: number; hora: number; ayana: number };
   parts: { uchcha: number; sapta: number; ojha: number; kendra: number; drekkana: number };
 }
 
 export interface ShadbalaResult {
+  solar: ReturnType<typeof solarLords> | null;
   planets: ShadbalaPlanet[];
   strongest: Seven;
   weakest: Seven;
 }
 
-const NAISARGIKA: Record<Seven, number> = { Su: 60, Mo: 51.43, Ve: 42.86, Ju: 34.28, Me: 25.71, Ma: 17.14, Sa: 8.57 };
+// BPHS 27.14. Round only when formatting the final components.
+const NATURAL_ORDER: Seven[] = ['Sa', 'Ma', 'Me', 'Ju', 'Ve', 'Mo', 'Su'];
+export const naturalStrength = (p: Seven) => 60 * (NATURAL_ORDER.indexOf(p) + 1) / 7;
 const REQUIRED: Record<Seven, number> = { Su: 390, Mo: 360, Ma: 300, Me: 420, Ju: 390, Ve: 330, Sa: 300 };
 const DIG_HOUSE: Record<Seven, number> = { Me: 1, Ju: 1, Su: 10, Ma: 10, Sa: 7, Mo: 4, Ve: 4 };
 const MEAN_SPEED: Record<string, number> = { Ma: 0.524, Me: 1.383, Ju: 0.083, Ve: 1.2, Sa: 0.033 };
@@ -154,6 +159,32 @@ function specialFull(p: Seven, fromHouse: number, toHouse: number): boolean {
   return false;
 }
 
+/** BPHS 27.12–13. Half-open intervals, 24 equal parts of sunrise to sunrise. */
+export function solarLords(at: number, rise: number, set: number, next: number, weekday: number) {
+  if (!(rise <= at && at < next && rise < set && set < next && WEEKDAY_LORD[weekday])) return null;
+  const day = at < set;
+  const third = Math.floor(day ? 3 * (at - rise) / (set - rise) : 3 * (at - set) / (next - set));
+  const tribhaga = (day ? ['Me', 'Su', 'Sa'] : ['Mo', 'Ve', 'Ma'])[third] as Seven;
+  const dina = WEEKDAY_LORD[weekday];
+  const hour = Math.floor(24 * (at - rise) / (next - rise));
+  return { dina, tribhaga, hora: HORA_ORDER[(HORA_ORDER.indexOf(dina) + hour) % 7] };
+}
+
+function solarAtBirth(chart: FullChartResult) {
+  if (chart.input.unknownTime) return null;
+  const { lat, lng, timezone } = chart.input;
+  const observer = new Observer(lat, lng, 0);
+  const at = Date.parse(chart.utcIso);
+  // Require real solar events. Calendar display fallbacks are not evidence.
+  const rise = SearchRiseSet(Body.Sun, observer, 1, new Date(at + 1), -1.1)?.date;
+  if (!rise) return null;
+  const set = SearchRiseSet(Body.Sun, observer, -1, rise, 1.1)?.date;
+  const next = SearchRiseSet(Body.Sun, observer, 1, new Date(+rise + 60_000), 1.1)?.date;
+  if (!set || !next) return null;
+  const weekday = new Date(localDateOf(rise, timezone) + 'T00:00:00Z').getUTCDay();
+  return solarLords(at, +rise, +set, +next, weekday);
+}
+
 export function computeShadbala(chart: FullChartResult): ShadbalaResult {
   const byId = (id: string) => chart.placements.find((p) => p.id === id)!;
   const d1Sign: Record<string, number> = {};
@@ -161,23 +192,14 @@ export function computeShadbala(chart: FullChartResult): ShadbalaResult {
   const lagnaSign = chart.ascendant.index;
   const utc = new Date(chart.utcIso);
 
-  // local apparent-ish solar time (hours) and weekday of the birth day
-  const solarHour = (utc.getUTCHours() + utc.getUTCMinutes() / 60 + chart.input.lng / 15 + 24) % 24;
-  const localDay = new Date(utc.getTime() + (chart.input.lng / 15) * 3600 * 1000);
-  let weekday = localDay.getUTCDay();
-  if (solarHour < 6) weekday = (weekday + 6) % 7; // before sunrise still belongs to the previous Vedic day
-  const dinaLord = WEEKDAY_LORD[weekday];
-  const horaIdx = Math.floor((solarHour - 6 + 24) % 24);
-  const horaLord = HORA_ORDER[(HORA_ORDER.indexOf(dinaLord) + horaIdx) % 7];
+  // Apparent solar noon is hour angle zero. Fold around local midnight.
+  const hourAngle = HourAngle(Body.Sun, utc, new Observer(chart.input.lat, chart.input.lng, 0));
+  const fromNoon = Math.min(hourAngle, 24 - hourAngle);
+  const solar = solarAtBirth(chart);
 
   const sun = byId('Su');
   const moon = byId('Mo');
   const elong = angDist(moon.longitude, sun.longitude); // 0..180
-  const isDay = solarHour >= 6 && solarHour < 18;
-  const tribhaga: Seven = isDay
-    ? solarHour < 10 ? 'Me' : solarHour < 14 ? 'Su' : 'Sa'
-    : ((solarHour >= 18 ? solarHour - 18 : solarHour + 6) < 4 ? 'Mo' : (solarHour >= 18 ? solarHour - 18 : solarHour + 6) < 8 ? 'Ve' : 'Ma');
-
   const eps = (23.4393 * Math.PI) / 180;
   const declination = (p: Seven) => {
     const trop = ((byId(p).longitude + chart.ayanamsaDeg) * Math.PI) / 180;
@@ -218,16 +240,15 @@ export function computeShadbala(chart: FullChartResult): ShadbalaResult {
     const dig = (180 - angDist(lon, strongLon)) / 3;
 
     // ---- Kala bala (Natonnata, Paksha, Tribhaga, Dina, Hora, Ayana)
-    const fromNoon = Math.abs(solarHour - 12); // 0..12
     const nata = fromNoon * 5;
     const natonnata = p === 'Me' ? 60 : p === 'Mo' || p === 'Ma' || p === 'Sa' ? nata : 60 - nata;
     const benefic = p === 'Ju' || p === 'Ve' || p === 'Mo' || p === 'Me';
     const paksha = (benefic ? elong / 3 : 60 - elong / 3) * (p === 'Mo' ? 2 : 1);
-    const tri = p === 'Ju' || tribhaga === p ? 60 : 0;
-    const dina = dinaLord === p ? 45 : 0;
-    const hora = horaLord === p ? 60 : 0;
+    const tri = p === 'Ju' || solar?.tribhaga === p ? 60 : 0;
+    const dina = solar?.dina === p ? 45 : 0;
+    const hora = solar?.hora === p ? 60 : 0;
     const dec = declination(p);
-    const north = p === 'Mo' || p === 'Sa' ? -dec : dec;
+    const north = p === 'Me' ? Math.abs(dec) : p === 'Mo' || p === 'Sa' ? -dec : dec;
     const ayana = Math.max(0, Math.min(60, ((23.45 + north) / 46.9) * 60)) * (p === 'Su' ? 2 : 1);
     const kala = natonnata + paksha + tri + dina + hora + ayana;
 
@@ -242,7 +263,7 @@ export function computeShadbala(chart: FullChartResult): ShadbalaResult {
     }
 
     // ---- Naisargika
-    const naisargika = NAISARGIKA[p];
+    const naisargika = naturalStrength(p);
 
     // ---- Drik bala (benefic aspects add, malefic subtract; one quarter of the virupas)
     let drik = 0;
@@ -269,12 +290,13 @@ export function computeShadbala(chart: FullChartResult): ShadbalaResult {
       required: REQUIRED[p],
       ratio: Math.round((total / REQUIRED[p]) * 100) / 100,
       strong: total >= REQUIRED[p],
+      temporal: { natonnata, paksha, tri, dina, hora, ayana },
       parts: { uchcha, sapta, ojha, kendra, drekkana },
     };
   });
 
   const sorted = [...planets].sort((a, b) => b.ratio - a.ratio);
-  return { planets, strongest: sorted[0].id, weakest: sorted[sorted.length - 1].id };
+  return { solar, planets, strongest: sorted[0].id, weakest: sorted[sorted.length - 1].id };
 }
 
 /* ------------------------------------------------------------------ */
@@ -285,6 +307,7 @@ export interface BhavaBalaHouse {
   house: number;
   signIndex: number;
   lord: Seven;
+  directional: number;
   lordBala: number; // virupas (the lord's Shadbala)
   drishti: number; // net aspect strength on the house
   total: number;
@@ -292,7 +315,15 @@ export interface BhavaBalaHouse {
   level: 'strong' | 'medium' | 'weak';
 }
 
-/** House strength = lord's Shadbala + net benefic/malefic aspect on the house (Bhavadhipati + Bhava Drishti bala). */
+/** Phaladeepika, Bhava Bala. Whole-sign midpoints at 15° use the latter half. */
+export function houseDirection(house: number, sign: number, degree = 15) {
+  const peak = [2, 5, 6, 10].includes(sign) || (sign === 8 && degree < 15) ? 1
+    : sign === 3 || sign === 7 ? 7
+    : sign === 11 || (sign === 9 && degree >= 15) ? 4 : 10;
+  const steps = Math.abs(house - peak);
+  return 60 - 10 * Math.min(steps, 12 - steps);
+}
+
 export function computeBhavaBala(chart: FullChartResult, shad: ShadbalaResult): BhavaBalaHouse[] {
   const byId = (id: string) => chart.placements.find((p) => p.id === id)!;
   const rows = Array.from({ length: 12 }, (_, i) => {
@@ -309,8 +340,9 @@ export function computeBhavaBala(chart: FullChartResult, shad: ShadbalaResult): 
       if (specialFull(q, qa.house, house)) v = 60;
       drishti += (GRAHAS[q].naturalBenefic ? 1 : -1) * (v / 4);
     });
-    const total = lordBala + drishti;
-    return { house, signIndex: sign, lord, lordBala, drishti: Math.round(drishti * 10) / 10, total: Math.round(total * 10) / 10, rupas: Math.round((total / 60) * 100) / 100, level: 'medium' as BhavaBalaHouse['level'] };
+    const directional = houseDirection(house, sign);
+    const total = lordBala + directional + drishti;
+    return { house, signIndex: sign, lord, lordBala, directional, drishti: Math.round(drishti * 10) / 10, total: Math.round(total * 10) / 10, rupas: Math.round((total / 60) * 100) / 100, level: 'medium' as BhavaBalaHouse['level'] };
   });
   const avg = rows.reduce((s, r) => s + r.total, 0) / 12;
   return rows.map((r) => ({ ...r, level: r.total >= avg * 1.1 ? 'strong' : r.total <= avg * 0.9 ? 'weak' : 'medium' }));

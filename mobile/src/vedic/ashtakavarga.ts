@@ -4,7 +4,7 @@ type ClassicPlanet = 'Su' | 'Mo' | 'Ma' | 'Me' | 'Ju' | 'Ve' | 'Sa';
 type RefPoint = ClassicPlanet | 'La';
 
 // Parashara BPHS exact benefic house offsets (1-based) for each planet from 8 reference points
-const BAV_TABLES: Record<ClassicPlanet, Record<RefPoint, number[]>> = {
+export const BAV_TABLES: Readonly<Record<ClassicPlanet, Readonly<Record<RefPoint, readonly number[]>>>> = {
   Su: {
     Su: [1, 2, 4, 7, 8, 9, 10, 11],
     Mo: [3, 6, 10, 11],
@@ -17,10 +17,10 @@ const BAV_TABLES: Record<ClassicPlanet, Record<RefPoint, number[]>> = {
   },
   Mo: {
     Su: [3, 6, 7, 8, 10, 11],
-    Mo: [1, 3, 6, 7, 10, 11],
-    Ma: [2, 3, 5, 6, 9, 10, 11],
+    Mo: [1, 3, 6, 7, 9, 10, 11],
+    Ma: [2, 3, 5, 6, 10, 11],
     Me: [1, 3, 4, 5, 7, 8, 10, 11],
-    Ju: [1, 4, 7, 8, 10, 11, 12],
+    Ju: [1, 2, 4, 7, 8, 10, 11],
     Ve: [3, 4, 5, 7, 9, 10, 11],
     Sa: [3, 5, 6, 11],
     La: [3, 6, 10, 11],
@@ -58,7 +58,7 @@ const BAV_TABLES: Record<ClassicPlanet, Record<RefPoint, number[]>> = {
   Ve: {
     Su: [8, 11, 12],
     Mo: [1, 2, 3, 4, 5, 8, 9, 11, 12],
-    Ma: [3, 5, 6, 9, 11, 12],
+    Ma: [3, 4, 6, 9, 11, 12],
     Me: [3, 5, 6, 9, 11],
     Ju: [5, 8, 9, 10, 11],
     Ve: [1, 2, 3, 4, 5, 8, 9, 10, 11],
@@ -94,7 +94,8 @@ export function computeAshtakavarga(signPositions: Record<string, number>): Asht
   for (const p of classics) {
     const arr = new Array(12).fill(0);
     for (const ref of refs) {
-      const refSign = signPositions[ref] ?? 0;
+      const refSign = signPositions[ref];
+      if (!Number.isInteger(refSign) || refSign < 0 || refSign > 11) throw new RangeError('Missing or invalid D1 sign: ' + ref);
       for (const offset of BAV_TABLES[p][ref]) {
         const targetSign = (refSign + offset - 1) % 12;
         arr[targetSign] += 1;
