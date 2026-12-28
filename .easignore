@@ -3,5 +3,7 @@ releases/
 .next/
 node_modules/
 mobile/node_modules/
+mobile/dist/
+mobile/.expo/
 mobile/android/
 mobile/ios/
