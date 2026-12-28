@@ -71,7 +71,7 @@ const MOOLATRIKONA_RANGE: Partial<Record<PlanetId, [number, number]>> = {
   Su: [0, 20],
   Mo: [3, 30],
   Ma: [0, 12],
-  Me: [16, 20],
+  Me: [15, 20],
   Ju: [0, 10],
   Ve: [0, 15],
   Sa: [0, 20],
@@ -79,7 +79,10 @@ const MOOLATRIKONA_RANGE: Partial<Record<PlanetId, [number, number]>> = {
 
 export function getDignity(planet: PlanetId, signIndex: number, degInSign?: number): Dignity {
   const info = GRAHAS[planet];
-  if (info.exaltSign === signIndex) return 'Exalted';
+  // BPHS 3.51–54. Moon and Mercury share exaltation and moolatrikona
+  // signs. Retain sign-only behaviour when no divisional degree is available.
+  if (info.exaltSign === signIndex && (degInSign === undefined || info.moolatrikona !== signIndex ||
+      degInSign < (MOOLATRIKONA_RANGE[planet]?.[0] ?? 30))) return 'Exalted';
   if (info.debilSign === signIndex) return 'Debilitated';
   if (info.moolatrikona === signIndex) {
     const range = MOOLATRIKONA_RANGE[planet];
@@ -95,6 +98,14 @@ export function getDignity(planet: PlanetId, signIndex: number, degInSign?: numb
   if (info.friends.includes(signLord)) return 'Friendly';
   if (info.enemies.includes(signLord)) return 'Enemy';
   return 'Neutral';
+}
+
+const DEEP_EXALT: Record<Exclude<PlanetId, 'Ra' | 'Ke'>, number> = { Su: 10, Mo: 33, Ma: 298, Me: 165, Ju: 95, Ve: 357, Sa: 200 };
+
+/** BPHS 27. Angular component only, in virupas. Never a total Shadbala. */
+export function uchchaBala(planet: keyof typeof DEEP_EXALT, longitude: number) {
+  const distance = ((longitude - DEEP_EXALT[planet]) % 360 + 360) % 360;
+  return Math.abs(180 - distance) / 3;
 }
 
 export function isCombust(planet: PlanetId, lon: number, sunLon: number): boolean {

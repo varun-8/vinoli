@@ -80,7 +80,7 @@ export function StrengthsTab() {
   ];
   const shadbala = sub === 'shadbala' && shad && (
     <View style={{ gap: 12 }}>
-      {hint(t('ஆறு வகை பலம் (விருப ஆகக் கணக்கு). மொத்தம் தேவையான குறைந்தபட்சத்தை விட அதிகம் இருந்தால் கிரகம் பலமுடையது.', 'Six-fold strength in virupas. A planet is strong when its total reaches the classical minimum.'))}
+      {hint(t('ஆறு வகைப் பலத்தின் தோராயமான மதிப்பீடு. முழுமையான சாஸ்திரக் கணக்கு அல்ல.', 'Estimated six-fold strength in virupas. Time, motion and aspects are approximate.'))}
       {[...shad.planets].sort((a, b) => b.ratio - a.ratio).map((p) => (
         <Card key={p.id} style={styles.card}>
           <View style={styles.rowHead}>
@@ -120,7 +120,7 @@ export function StrengthsTab() {
   const maxBhava = bhava ? Math.max(...bhava.map((h) => h.total), 1) : 1;
   const bhavaView = bhava && (
     <View style={{ gap: 12 }}>
-      {hint(t('ஒவ்வொரு பாவத்தின் பலம் = பாவாதிபதியின் சட்பலம் + பாவத்தின் மீது சுப/பாப பார்வை.', "Each house's strength = its lord's Shadbala plus net benefic/malefic aspects on the house."))}
+      {hint(t('பகுதி மதிப்பீடு = பாவாதிபதியின் சட்பலம் + பாவத்தின் மீது சுப/பாப பார்வை.', "Partial estimate (excludes directional strength) = its lord's Shadbala plus net benefic/malefic aspects on the house."))}
       <Card style={styles.card}>
         {bhava.map((h, i) => {
           const tone = h.level === 'strong' ? theme.green : h.level === 'weak' ? theme.rose : theme.accentBlue;

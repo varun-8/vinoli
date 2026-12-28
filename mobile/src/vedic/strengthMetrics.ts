@@ -1,13 +1,14 @@
+import { uchchaBala } from './strengths';
 import { GRAHAS, RASIS } from './constants';
 import { getDivisionalSign } from './divisional';
 import { getSiderealPlanetPosition } from './ephemeris';
 import type { FullChartResult } from './chart';
 
 /**
- * Classical strength measures computed from the chart:
+ * App estimates. The totals below are not independently verified classical strengths:
  *  - Vimshopaka Bala (Shad / Sapta / Dasa / Shodasa varga), out of 20
  *  - Shadbala (six-fold strength) in virupas
- *  - Bhava Bala (house strength)
+ *  - Partial Bhava Bala (no directional component)
  * All use whole-sign houses and the same sidereal longitudes as the rest of the app.
  */
 
@@ -124,7 +125,6 @@ export interface ShadbalaResult {
   weakest: Seven;
 }
 
-const DEEP_EXALT: Record<Seven, number> = { Su: 10, Mo: 33, Ma: 298, Me: 165, Ju: 95, Ve: 357, Sa: 200 };
 const NAISARGIKA: Record<Seven, number> = { Su: 60, Mo: 51.43, Ve: 42.86, Ju: 34.28, Me: 25.71, Ma: 17.14, Sa: 8.57 };
 const REQUIRED: Record<Seven, number> = { Su: 390, Mo: 360, Ma: 300, Me: 420, Ju: 390, Ve: 330, Sa: 300 };
 const DIG_HOUSE: Record<Seven, number> = { Me: 1, Ju: 1, Su: 10, Ma: 10, Sa: 7, Mo: 4, Ve: 4 };
@@ -189,7 +189,7 @@ export function computeShadbala(chart: FullChartResult): ShadbalaResult {
     const lon = pl.longitude;
 
     // ---- Sthana bala
-    const uchcha = angDist(lon, DEEP_EXALT[p] + 180) / 3;
+    const uchcha = uchchaBala(p, lon);
     let sapta = 0;
     SAPTA_CODES.forEach((div) => {
       const sign = div === 1 ? pl.signIndex : getDivisionalSign(lon, div);

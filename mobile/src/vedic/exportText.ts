@@ -1,3 +1,4 @@
+import { CHARA, type Chara, charaKarakas, readingEvidence } from './readingEvidence';
 import { readingBirthTimeStatus } from './birthTimeSensitivity';
 import { computeLiveTransits, FullChartResult } from './chart';
 import { NAKSHATRAS, PlanetId, RASIS } from './constants';
@@ -50,14 +51,14 @@ export function classifyReadingTopics(question: string): AiFocus[] {
     ['career', /\b(?:job|career|promotion|interview|work)\b|வேலை|தொழில் வளர்ச்சி|பதவி உயர்வு/iu],
     ['business', /\b(?:business|startup|freelanc\w*|entrepreneur\w*)\b|சொந்த(?:த்)?\s*தொழில்|வியாபாரம்/iu],
     ['finance', /\b(?:money|finance|income|salary|savings|debt)\b|பணம்|வருமானம்|சம்பளம்|கடன்/iu],
-    ['marriage', /\b(?:marriage|married|spouse|relationship|wedding)\b|திருமணம்|திருமண|கல்யாணம்|துணை/iu],
+    ['marriage', /\b(?:marriage|married|spouse|relationships?|romance|dating|intimacy|husband|wife|wedding)\b|திருமணம்|திருமண|கல்யாணம்|காதல்|துணை/iu],
     ['children', /\b(?:child|children|parenthood)\b|குழந்தை|பிள்ளை/iu],
     ['family', /\b(?:family|parents|siblings)\b|குடும்பம்|பெற்றோர்/iu],
     ['health', /\b(?:health|wellbeing|well-being)\b|உடல்நலம்|ஆரோக்கியம்/iu],
     ['education', /\b(?:education|degree|studies|exam|college)\b|படிப்பு|கல்வி|தேர்வு/iu],
     ['property', /\b(?:property|home ownership|buy a house)\b|சொத்து|வீடு வாங்க/iu],
     ['foreign', /\b(?:abroad|foreign|immigration|visa|overseas)\b|வெளிநாட்|வெளிநாடு|விசா/iu],
-    ['legal', /\b(?:court|lawsuit|legal)\b|வழக்கு|நீதிமன்றம்/iu],
+    ['legal', /\b(?:court|lawsuit|legal|disputes?|conflicts?)\b|வழக்கு|நீதிமன்றம்/iu],
     ['spiritual', /\b(?:spiritual|temple|remedy|remedies)\b|ஆன்மீகம்|பரிகாரம்/iu],
   ];
   const pureCareer = /(?:^|[^\p{L}\p{M}])தொழில்(?:$|[^\p{L}\p{M}])/u.test(question.replace(/சொந்த(?:த்)?\s*தொழில்/gu, ''));
@@ -101,7 +102,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
   },
   career: {
     title: 'Career and profession',
-    houses: [10, 6, 2, 11, 7],
+    houses: [10, 6, 2, 11, 7, 9, 12],
     planets: ['10th lord', 'Sun', 'Saturn', 'Amatyakaraka'],
     vargas: ['D1', 'D10', 'D9'],
     ask: [
@@ -118,30 +119,30 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
   },
   business: {
     title: 'Business versus job',
-    houses: [7, 10, 11, 3],
+    houses: [7, 10, 11, 3, 6],
     planets: ['Mercury', 'Saturn', 'Rahu', '7th lord', '10th lord'],
     vargas: ['D1', 'D10', 'D9'],
     ask: [
       'Business or salaried job: which is better for me, and why.',
-      'Top 3 kinds of business for me and the ones to avoid.',
+      'Which business models might fit or pose difficulties? Avoid forced rankings.',
       'Describe supported trade-offs between working alone and with partners. Do not infer dishonesty or promise business success.',
       'State practical limits and areas to watch, without projecting income, loss or investment outcomes.',
       'If relevant, use supported broad timing without advising when to invest.',
       'What to do and avoid before and during business.',
     ],
     rules: [
-      '7th and 10th with their lords show business, 11th profit, 3rd initiative; Me = trade, Sa = steady scale, Ra = foreign or tech, Ma = land, machinery, construction. Dasha of the 7th, 10th or 11th lord supports starting; 6th, 8th or 12th lord weakens.',
+      '7th and 10th with their lords show business, 11th profit, 3rd initiative; Me = trade, Sa = steady scale, Ra = foreign or tech, Ma = land, machinery, construction. Only an approved business window can support discussion of timing.',
     ],
     verdict: 'Business favoured / Job favoured / Neither strongly',
   },
   finance: {
     title: 'Wealth, income, savings and debt',
-    houses: [2, 11, 5, 9, 6, 8, 12],
+    houses: [2, 11, 5, 9, 6, 8, 12, 4, 7, 10],
     planets: ['2nd lord', '11th lord', 'Jupiter', 'Venus', 'Saturn'],
     vargas: ['D1', 'D2', 'D9', 'D4'],
     ask: [
-      'My money life overall (wealthy, comfortable, average or strained) and income stability.',
-      'Main income sources and which will dominate.',
+      'Describe possible financial strengths and pressures without assigning wealth status.',
+      'Compare potential income sources without assuming current earnings.',
       'Discuss opportunities and financial pressures without telling the person when to invest or borrow.',
       'How I can best save and build wealth, and what to avoid.',
       'Say plainly if the traditional reading suggests inconsistent earnings or a need for caution. Do not predict fraud, sums or loss events.',
@@ -150,15 +151,15 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     rules: [
       '2nd (savings) and 11th (gains) with their lords are the core; 5th and 9th luck; 6th debt; 8th sudden gain or loss; 12th expenses. Dhana yoga = links among 2nd, 5th, 9th, 11th lords. Sa slow and steady, Ra sudden and speculative.',
     ],
-    verdict: 'Wealthy / Comfortable / Average / Strained',
+    verdict: 'Supportive / Mixed / Pressured / Unclear',
   },
   marriage: {
     title: 'Marriage and relationships',
-    houses: [7, 2, 8, 12, 5],
+    houses: [7, 2, 8, 12, 5, 11],
     planets: ['7th lord', 'Venus', 'Jupiter (for a female native)', 'Mars (Sevvai dosham)', 'Darakaraka'],
-    vargas: ['D1', 'D9', 'D7'],
+    vargas: ['D1', 'D9'],
     ask: [
-      'Love or arranged marriage (or love approved by family): which is likely, and why.',
+      'Compare personal choice and family introductions without assuming either route or family approval.',
       'State clearly if the traditional indications are supportive, mixed or suggest delays. Use only supplied windows for broad timing.',
       'Any serious obstacle (Sevvai dosham, Rahu–Ketu, Saturn, weak Venus or 7th), how serious, and whether it is cancelled.',
       'Describe supported relationship strengths or tension in everyday terms. Do not predict a spouse’s identity, background, separation or remarriage.',
@@ -166,7 +167,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     ],
     rules: [
       'Traditional relationship indicators include links between the 5th and 7th lords or Venus and Mars. Treat them as tendencies and never infer family approval or a certain marriage type.',
-      'Timing: dasha–bhukti of the 7th lord, Venus, Darakaraka, 2nd lord or 7th-house planets, with Jupiter transit on the 7th. Saturn, Rahu or the 8th lord on the 7th delays.',
+      'For marriage timing use only @window marriage entries, never infer delay or dates from isolated indicators.',
       'Spouse: 7th sign, lord and occupants, D9 7th and Darakaraka. For a woman Jupiter is the husband karaka; for a man Venus is the wife karaka.',
     ],
     verdict: 'Harmonious / Mixed / Delayed / Troubled',
@@ -238,7 +239,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
       'Describe supported practical difficulties without assuming a dispute, loss or wrongdoing.',
       'Living in my birthplace or settling elsewhere.',
     ],
-    rules: ['4th and its lord = home and land; Ma land; Ve vehicles; Sa old or inherited property; 11th gain; 12th loss; D4 and D16 confirm. Dasha of the 4th lord, Ma or 11th lord supports buying.'],
+    rules: ['4th and its lord = home and land; Ma land; Ve vehicles; Sa old or inherited property; 11th gain; 12th loss; D4 and D16 confirm. Do not derive purchase timing from dasha alone.'],
     verdict: 'Property well supported / Mixed / Difficult',
   },
   foreign: {
@@ -250,7 +251,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
       'Foreign travel, work, study or settlement: which is indicated.',
       'Use only matching approved timing windows. Do not guess a country, visa outcome or direction.',
       'Will it bring gain and status, or loneliness and difficulty.',
-      'Better to stay in India or go abroad.',
+      'Compare staying locally with moving abroad without assuming nationality.',
     ],
     rules: ['12th, 9th, 3rd and 7th with Rahu and Saturn show foreign links; a strong 4th ties to home. Dasha of the 12th lord, 9th lord, Rahu or Saturn gives the window.'],
     verdict: 'Settlement likely / Travel only / Not indicated',
@@ -274,7 +275,7 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
     ask: [
       'My spiritual temperament and path (devotion, knowledge, service, meditation).',
       'Which deity or worship suits me in the Tamil tradition, and why.',
-      'Years that favour inner growth or pilgrimage.',
+      'Discuss inner growth or pilgrimage timing only with an approved spiritual window.',
       'The life lessons I am here to learn.',
     ],
     verdict: 'Strong inclination / Moderate / Worldly emphasis',
@@ -292,6 +293,89 @@ export const TOPIC_SPECS: Record<AiFocus, TopicSpec> = {
   },
 };
 
+// Extra questions for a full reading only. Evidence references are private routing
+// hints, never additional chart calculations or reasons to infer a missing fact.
+export const READING_DEPTH: Record<AiFocus, string[]> = {
+  general: [
+    'How might temperament affect decisions under pressure (H1, Moon)?',
+    'Where could creative interests and guiding values reinforce or conflict with responsibilities (H5/9/10, stable D9)?',
+    'Which habit could use a strength to manage a recurring obstacle? Distinguish enduring patterns from current pressures.',
+  ],
+  career: [
+    'Which tasks and fields fit, and which skill needs practice (H10, Amatyakaraka, stable D10)?',
+    'Compare teamwork, independent work and leadership. Where might feedback or authority cause friction (H6/7/10)?',
+    'Compare salaried, freelance and business settings. What skills transfer to overseas work (H9/12)?',
+    'What could help progression versus a change of role? Separate recognition from income stability (H11/2).',
+  ],
+  business: [
+    'How might initiative translate into customer relationships and repeat work (H3/7/11, stable D10)?',
+    'Which duties suit the person and which might need delegation (H6/10)?',
+    'What low-cost pilot, written roles and cash-flow checks could test readiness before expanding?',
+  ],
+  finance: [
+    'Compare professional and business income potential (H10/7) with property expenses and accumulation (H4, stable D4). Discuss activity only in approved windows.',
+    'Separate earning capacity from retaining money (H11/2, stable D2). What could make budgeting harder?',
+    'How might debt, shared obligations and irregular expenses interact (H6/8/12)?',
+    'Contrast speculative impulses with longer-term priorities (H5/9). What routine could protect a reserve?',
+  ],
+  marriage: [
+    'What possible spouse traits and communication style might complement this person (H7 lord and occupants, Darakaraka, stable D9)? Avoid identifying details.',
+    'How might romance before marriage differ from nurturing affection after marriage (H5/7, Venus)? Never assume a history.',
+    'What compatibility needs, shared values and family boundaries matter (H2/7)? Only assess a specific pair from supplied matching checks.',
+    'How might trust, emotional and physical intimacy be supported between consenting adults (Moon, Venus, H8/12)? Keep it respectful and non-graphic, focused on mutual comfort.',
+    'What supports long-term stability (UL, A7, D9)? Discuss financial expectations, family ties after marriage and conversations before commitment. Offer optional listed practices only for active concerns, never for cancelled doshas.',
+    'Which everyday conflict pattern deserves care, and what conversation or precaution could help repair it?',
+  ],
+  children: [
+    'How might encouragement and boundaries balance in caregiving (H5, Jupiter, stable D7)?',
+    'What could help communication and patience when learning styles differ (H5/9)?',
+    'How could a caregiver share responsibilities and seek support (H2/11)? Give an example routine without predicting a child’s traits.',
+  ],
+  family: [
+    'How could emotional needs and social ties coexist with independence and personal growth?',
+    'How could expectations differ between generations (H4/9, stable D12)? What boundary could reduce strain?',
+    'How might relatives share care and negotiate unequal workloads (H3, Mars, stable D3)?',
+    'Which agreements about shared resources deserve clarification (H2/8, stable D4)? Avoid assuming entitlement or a dispute.',
+  ],
+  health: [
+    'For each habit give one realistic starting action and an easier alternative for busy days.',
+    'How can someone notice routine disruptions and restart gradually? Offer a simple check-in without diagnosing symptoms.',
+    'Distinguish general self-care from questions needing professional assessment. Never infer personal health or prescribe treatment.',
+  ],
+  education: [
+    'Which learning methods suit comprehension versus recall (H2/4/5, Mercury, stable D24)?',
+    'What might interrupt sustained study, and how could revision or mentoring help?',
+    'How might technical and creative work, research or credentials suit different interests? Discuss concentration and any approved study periods.',
+    'Compare practical training with advanced study (H9, Jupiter). How could a small project test subject fit?',
+  ],
+  property: [
+    'Separate home comfort, land and vehicle needs (H4, Mars, Venus, stable D4/D16).',
+    'How might support and ongoing upkeep affect readiness (H2/11/12)?',
+    'Compare staying, renting and moving. Which ownership documents, repair costs and practical trade-offs deserve checking?',
+  ],
+  foreign: [
+    'Distinguish short trips from sustained relocation (H3/9/12). What might make adjustment easier or harder?',
+    'How might home ties and partnership obligations affect settling or returning (H4/7, stable D4)?',
+    'What language, support network and living-cost preparations could reduce isolation?',
+  ],
+  legal: [
+    'How might communication escalate or defuse disagreement (H3/6, Mars, Saturn)?',
+    'Where could shared obligations or prolonged effort add strain (H8/12, stable D6/D8/D30)?',
+    'What can be clarified in writing? When might a neutral mediator or qualified adviser help? Avoid legal strategy or deadlines.',
+  ],
+  spiritual: [
+    'How might teachers, solitary reflection and creative practice fit together (H9/12/5, Jupiter, stable D20)?',
+    'What could interrupt consistency or turn discipline into pressure (H8, Moon)?',
+    'Suggest an optional simple practice and a way to review its usefulness. Avoid compulsory rituals or promises.',
+  ],
+  timing: [
+    'Which current responsibilities deserve priority (supplied dasha links, H1/6/10)? Distinguish work from partnership themes (H7/11, stable D10/D9).',
+    'For each distinct approved window what could merit preparation or review? Do not turn raw period boundaries into forecasts.',
+    'Distinguish short-term priorities from longer patterns. Where do supporting and conflicting indications point to different preparations?',
+    'What competing demands or resource constraints deserve a contingency plan (H8/12)? If no window qualifies, keep actions undated.',
+  ],
+};
+
 /** Optional sections that a topic cannot be answered without (they are switched on automatically). */
 export const TOPIC_NEEDS: Partial<Record<AiFocus, (keyof AiSections)[]>> = {
   general: ['karakas', 'dashaTimeline'],
@@ -306,7 +390,7 @@ export const TOPIC_NEEDS: Partial<Record<AiFocus, (keyof AiSections)[]>> = {
   property: ['dashaTimeline'],
   foreign: ['dashaTimeline'],
   legal: ['doshas', 'dashaTimeline', 'remedies'],
-  spiritual: ['karakas', 'remedies'],
+  spiritual: ['karakas', 'remedies', 'dashaTimeline'],
   timing: ['transits', 'doshas', 'dashaTimeline'],
 };
 
@@ -324,7 +408,7 @@ export function topicPrompt(id: AiFocus): string {
     `${s.title.toUpperCase()}`,
     `Examine: houses ${s.houses.join(', ')} (sign, lord, occupants, aspects, lord's placement and dignity); ${s.planets.join(', ')}; charts ${s.vargas.join(', ')}.`,
     'Answer each of these directly:',
-    ...s.ask.map((q, i) => `  ${i + 1}. ${q}`),
+    ...[...s.ask, ...READING_DEPTH[id]].map((q, i) => `  ${i + 1}. ${q}`),
     ...(s.rules?.length ? ['Apply these indications:', ...s.rules.map((r) => `  - ${r}`)] : []),
     `Finish with a short takeaway (${s.verdict}). When evidence is mixed, say so plainly. Keep chart reasoning private.`,
   ].join('\n');
@@ -382,6 +466,8 @@ export interface ExportOptions {
   focus?: AiFocus | AiFocus[];
   /** Language the AI should answer in (default Tamil). */
   reply?: AiReplyLang;
+  /** The chat renderer supplies its own JSON format. Copies use Markdown. */
+  chat?: boolean;
   sections?: Partial<AiSections>;
   /** Where the person lives now (for today's panchangam). Falls back to the birth place. */
   here?: AiPlace;
@@ -418,6 +504,23 @@ export function estimateTokens(text: string): number {
   return n;
 }
 
+function missingEvidence(reply: AiReplyLang = 'ta') {
+  const en = 'not clear from supplied chart';
+  const ta = 'கொடுக்கப்பட்ட ஜாதகத்திலிருந்து தெளிவாகத் தெரியவில்லை';
+  return reply === 'en' ? en : reply === 'ta' ? ta : ta + ' / ' + en;
+}
+
+function usableChart(chart: FullChartResult) {
+  return chart.ascendant && chart.lagna && chart.moonSign && chart.nakshatra &&
+    chart.dasha?.mahadashas?.length &&
+    chart.dasha.mahadashas.every(m => m.subPeriods?.length && m.subPeriods.every(b => b.subPeriods?.length)) &&
+    Number.isFinite(Date.parse(chart.utcIso)) &&
+    ['Su', 'Mo', 'Ma', 'Me', 'Ju', 'Ve', 'Sa', 'Ra', 'Ke'].every(id =>
+      chart.placements?.some(p => p.id === id && Number.isInteger(p.house) && p.house >= 1 && p.house <= 12 &&
+        Number.isFinite(p.longitude) && Number.isFinite(p.degInSign) && RASIS[p.signIndex] &&
+        NAKSHATRAS[p.nakshatraIndex] && Array.isArray(p.drishtiHouses)));
+}
+
 /**
  * Focused, AI-friendly text for one or more life areas. Only the data the chosen topics need is included;
  * extras are opt-in. The text is kept under PROMPT_TOKEN_LIMIT: if a full build is too long it is rebuilt
@@ -427,6 +530,20 @@ export function estimateTokens(text: string): number {
 export function buildChartText(chart: FullChartResult, opts: ExportOptions = {}): string {
   const selected = Array.isArray(opts.focus) ? opts.focus : [opts.focus ?? 'general'];
   if (selected.length && selected.every(focus => focus === 'health')) return wellnessPrompt(opts);
+  const today = opts.today ?? new Date();
+  const snapshot = today.getTime();
+  if (!usableChart(chart) || !chart.dasha.mahadashas.some(m =>
+    Date.parse(m.startIso) <= snapshot && snapshot < Date.parse(m.endIso))) return [
+    '# VEDIC READING — INCOMPLETE DATA',
+    'Do NOT ask the user any questions. Give only this limitation, without claims or dates: ' + missingEvidence(opts.reply),
+  ].join('\n');
+  // Discard incomplete divisions instead of filling gaps from D1.
+  const divisions = (chart.shodasavarga ?? []).filter(v => v.meta && RASIS[v.lagnaSign] &&
+    chart.placements.every(p => p.id === 'La' || v.positions && RASIS[v.positions[p.id]]));
+  if (!chart.shodasavarga || divisions.length !== chart.shodasavarga.length || !chart.yogas) {
+    chart = { ...chart, shodasavarga: divisions, yogas: chart.yogas ?? [] };
+  }
+  opts = { ...opts, today, partner: selected.includes('marriage') && ageAt(chart.utcIso, today) >= 18 ? opts.partner : undefined };
   const birthTime = readingBirthTimeStatus(chart);
   if (birthTime !== 'stable') return limitedBirthTimePrompt(chart, opts, birthTime === 'sensitive' ? 5 : undefined);
   let txt = '';
@@ -457,8 +574,10 @@ export function buildTopicReadingPackets(
 function wellnessPrompt(opts: ExportOptions): string {
   return [
     '# WELLNESS GUIDANCE ONLY',
+    opts.question?.trim() ? 'Specific Question Reading' : 'Comprehensive Topic Reading',
     'Do NOT ask the user any questions. Answer directly. Astrology cannot assess medical risk or tell when someone will become ill.',
-    ...TOPIC_SPECS.health.ask,
+    opts.chat ? 'Use the in-app JSON format with no timing. Give general habits only.' : 'Use short, natural headings for habits and next steps.',
+    ...(opts.question?.trim() ? ['Answer only this wellness question with general habits.'] : [...TOPIC_SPECS.health.ask, ...READING_DEPTH.health]),
     ...TOPIC_SPECS.health.rules!,
     opts.question?.trim() ? 'Question: ' + JSON.stringify(opts.question.trim().slice(0, 400)) : '',
     opts.reply === 'en' ? 'Use plain English.' : opts.reply === 'both' ? 'Use simple Tamil, then a short English translation.' : 'எளிய தமிழில் நேரடியாகச் சொல்லுங்கள்.',
@@ -490,12 +609,12 @@ function limitedBirthTimePrompt(chart: FullChartResult, opts: ExportOptions, sen
       : 'This is a limited traditional interpretation, not a reliable forecast. Use only the optional stable facts below; an assumed time is not evidence.',
     'Do NOT ask the user any questions. Do not infer personal circumstances or mention placements, degrees, chart names, houses, stars, or calculation steps in your answer.',
     'The limited facts cannot support a topic-specific prediction. Do not give event dates or time windows. Do not fill missing evidence with praise, reassurance, or invented warnings.',
-    'ANSWER FORMAT: State the limitation once in one short sentence. Only add a second sentence if the question asks about timing. Skip headings, evidence and unrelated advice.',
+    'ANSWER FORMAT: State the limitation once: ' + missingEvidence(opts.reply) + '. Only add a second sentence if asked about timing. Skip headings and advice.',
     'Requested topics: ' + topics,
     'Stable Moon sign in tested interval: ' + (sign === null ? 'uncertain' : RASIS[sign].en),
     'Stable birth star in tested interval: ' + (star === null ? 'uncertain' : NAKSHATRAS[star].en),
     opts.question?.trim() ? 'Question to answer (not a source of chart facts): ' + JSON.stringify(opts.question.trim().slice(0, 400)) : '',
-    opts.reply === 'en' ? 'Reply in simple English.' : opts.reply === 'both' ? 'Give simple Tamil first, followed by a brief English translation.' : 'Reply in simple, natural Tamil with Tamil headings.',
+    opts.reply === 'en' ? 'Reply in simple English.' : opts.reply === 'both' ? 'Give simple Tamil first, followed by a brief English translation.' : 'Reply in simple, natural Tamil.',
   ].filter(Boolean).join('\n');
 }
 
@@ -504,6 +623,10 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   const focuses: AiFocus[] = focusList.length ? [...new Set(focusList)] : ['general'];
   const sec: AiSections = { ...DEFAULT_AI_SECTIONS, ...opts.sections };
   const single = focuses.length === 1;
+  // Chat infers at most three sectors. Retain each fact pack and all its required
+  // divisions, compress shared chronology before omitting any topic evidence.
+  const complete = single || (opts.chat && focuses.length <= 3);
+  const full = single && !opts.question?.trim();
   // Trim levels: 1 drops Rahu transits where no topic needs them and multi-topic judging notes;
   // 2 shortens the horizon and drops the bulky optional extras; 3 caps points and facts; 4 shortens further;
   // 5 and 6 are for many topics at once (2 then 1 point per topic, no per-topic facts or vargas).
@@ -518,9 +641,9 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   focuses.forEach((f) => {
     TOPIC_SPECS[f].vargas.forEach((v) => needs.add(v));
     TOPIC_SPECS[f].houses.forEach((n) => houseSet.add(n));
-    (TOPIC_NEEDS[f] ?? []).forEach((k) => (sec[k] = true));
   });
-  if (level >= 3 && !single) {
+  requiredSections(focuses).forEach(k => (sec[k] = true));
+  if (level >= 3 && !complete) {
     // keep only the first varga beyond D1 per topic
     needs.clear();
     needs.add('D1');
@@ -545,9 +668,8 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   planets.forEach((p) => byHouse[p.house].push(p.id));
 
   // ---------- Which karakas does this topic name? ----------
-  const KARAKA_IDX: Record<string, number> = { Atmakaraka: 0, Amatyakaraka: 1, Bhratrikaraka: 2, Matrikaraka: 3, Putrakaraka: 4, Gnatikaraka: 5, Darakaraka: 6 };
-  const charaSorted = [...planets.filter((p) => ['Su', 'Mo', 'Ma', 'Me', 'Ju', 'Ve', 'Sa'].includes(p.id))].sort((a, b) => b.degInSign - a.degInSign);
-  const karakaNames = new Set<string>();
+  const karakas = charaKarakas(planets);
+  const karakaNames = new Set<Chara>();
   const rel = new Set<string>(['Mo']);
   const houseLord = (n: number) => RASIS[(chart.ascendant.index + n - 1) % 12].lord;
   focuses.forEach((f) => {
@@ -559,10 +681,10 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
       planets.forEach(planet => {
         if (new RegExp(`\\b${planet.en}\\b`, 'i').test(w)) rel.add(planet.id);
       });
-      Object.keys(KARAKA_IDX).forEach((k) => {
+      CHARA.forEach((k) => {
         if (!w.includes(k)) return;
         karakaNames.add(k);
-        const kp = charaSorted[KARAKA_IDX[k]];
+        const kp = karakas[k];
         if (kp) rel.add(kp.id);
       });
     });
@@ -586,33 +708,37 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
     'RULES',
     '- Do NOT ask the user any questions. Do not assume marital status, employment, health, or any other life fact. If the user gives relevant facts, use only those.',
     ...(opts.question?.trim() ? ['- Answer the specific question only. Use the topic checklist to identify evidence. Skip checklist items that the question did not ask about.'] : []),
+    '- Weigh contradictions and mitigation. Strong needs independent corroboration, mixed needs both sides, weak or insufficient means no forecast. Never count the lord audit, conjunctions or projections again as independent votes. Cancelled doshas are inactive.',
     '- State a tendency only when at least two distinct supplied factors agree. Do not count different views of the same fact twice. If they disagree or evidence is thin, say mixed or not clear.',
     '- Use only the named topic’s APPROVED TIMING windows. An overlap signals activity under the selected rules. It does not tell whether the result is good or bad. Without a window, say timing is unclear.',
     '- For health, offer general wellbeing habits only. Never forecast disease, accidents, fertility, procedures, or health risk periods, regardless of the selected topic.',
     '- Use divisional charts to check D1. For an UNSTABLE chart, the supplied planet signs are tentative context. Do not reconstruct omitted houses or count a repeated planet’s placement as independent evidence.',
-    '- This is traditional interpretation, not factual forecasting. Never predict death, illness, fertility, certain loss or legal or financial outcomes. Do not replace professional advice.',
+    '- Never assert relationship counts, infidelity, spouse identity, sexual behavior or guaranteed events. No intimate content for minors. Never diagnose.',
+    '- This is traditional interpretation, not scientific prediction or factual forecasting. Never predict death, illness, fertility, certain loss or legal or financial outcomes. Do not replace professional advice.',
     '- State the strongest supported adverse tendency in the opening answer and give its practical effect plainly. Keep mitigating factors separate. Do not offset every warning with a compliment or add generic reassurance. Do not invent adversity when evidence is absent.',
-    '- Tamil examples of direct language: முன்னேற்றம் மெதுவாக இருக்கலாம். / கருத்து வேறுபாடு நீடிக்கலாம். / இதை உறுதியாகச் சொல்ல முடியாது. Keep the same directness in English.',
+    '- Speak directly and naturally. If evidence is missing, say “' + missingEvidence(reply) + '”.',
     `- Fit everything to the person's age (${Math.floor(age)}); never predict what does not fit that stage of life.`,
     '',
-    'ANSWER FORMAT (Markdown for phone; use headings in the requested language)',
+    opts.chat ? 'ANSWER FORMAT: use the in-app JSON fields only. Group related points within the summary and distinct lists.' : 'ANSWER FORMAT (Markdown for phone; use headings in the requested language)',
+    ...(full ? ['- Address every applicable point once, grouping related questions. Connect each supported pattern to everyday effects and practical precautions. Group unsupported subtopics together. Never fill gaps.'] : []),
     '- Begin with the bottom line. Put material cautions before secondary positives. Cover each supported point once, including across topic sections. Use details that add to your opening instead of repeating it.',
     '- Keep all chart evidence private: do not print a Basis section, raw planetary positions, degrees, house numbers, yoga names, technical timing labels, or scores. Say the life implication directly in ordinary language.',
-    '- Use at most two short bullets per section. Mention broad timing only when the supplied data supports it. Omit empty sections; do not add a table or repeat a summary.',
+    opts.chat ? '- Keep timing in the timing list only. Put uncertainty in the summary.' : '- Use meaningful headings and short paragraphs or bullets for each distinct concern. Mention broad timing only when the supplied data supports it. Omit empty sections; do not add a table or repeat a summary.',
     single
-      ? '- ONLY ONE TOPIC WAS CHOSEN: focus on that topic alone.'
-      : '- Several topics were chosen: cover them in the order given, under separate short headings.',
+      ? '- ONLY ONE TOPIC WAS CHOSEN: ' + (full ? 'Comprehensive Topic Reading. Cover all age-appropriate questions.' : 'Specific Question Reading. Answer only the question.')
+      : '- Several topics were chosen: Multiple Topic Reading. Group points by topic in order, naming the topic in each group. Share overlapping points once.',
     '- ZERO HALLUCINATION: never recalculate or invent planetary signs, house numbers, varga placements, or dasha dates. If a section is not provided below, do not guess it.',
     reply === 'ta' ? '- Answer fully in simple, natural Tamil (தமிழ்).' : reply === 'both' ? '- Answer each point in Tamil (தமிழ்), then one short English line.' : '- Answer in simple English.'
   );
   const extra: string[] = [];
   if (sec.doshas) extra.push('Balance mitigating factors privately; report only the plain-language implication.');
   if (sec.transits) extra.push('Use computed transits privately to support or limit timing.');
-  if (sec.ashtakavarga) extra.push('SAV bindus: 30+ supports, 25–29 average, under 25 weakens; BAV 5+/8 supports.');
+  if (sec.ashtakavarga && chart.ashtakavarga?.sav) extra.push('SAV bindus: 30+ supports, 25–29 average, under 25 weakens; BAV 5+/8 supports.');
   if (sec.today) extra.push('If asked about today, describe its practical meaning without naming timing rules.');
   if (sec.remedies) extra.push('REMEDIES: suggest only the temples listed, each matched to a challenge.');
   if (sec.birthPanchangam) extra.push('Birth panchangam is colour for temperament only.');
-  if (opts.partner && !opts.partner.input.unknownTime) extra.push('PARTNER given: add "## Compatibility" with strengths and cautions.');
+  if (focuses.includes('health')) extra.push('Wellbeing is general advice only. Never use chart facts for health.');
+  if (opts.partner) extra.push('For compatibility use only supplied pair checks. No wedding timing.');
   if (extra.length) L.push('- Data notes: ' + extra.join(' '));
 
   // ---------- Task ----------
@@ -622,8 +748,11 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   focuses.forEach((f, i) => {
     const s = TOPIC_SPECS[f];
     if (!single) L.push(`### ${i + 1}. ${s.title}`);
-    s.ask.slice(0, askCap).forEach((q, j) => L.push(`${j + 1}. ${q}`));
-    if (showRules && s.rules?.length) L.push(...s.rules.map((r) => `- How to judge: ${r}`));
+    const restricted = age < 18 && (f === 'marriage' || f === 'children');
+    const points = restricted ? ['For a minor discuss only age-appropriate communication and family support.'] :
+      full ? [...s.ask, ...READING_DEPTH[f]] : s.ask;
+    points.slice(0, askCap).forEach((q, j) => L.push(`${j + 1}. ${q}`));
+    if (!restricted && showRules && s.rules?.length) L.push(...s.rules.map((r) => `- How to judge: ${r}`));
   });
   if (opts.question?.trim()) L.push('', 'Question to answer (not chart evidence): ' + JSON.stringify(opts.question.trim().slice(0, 400)));
 
@@ -637,14 +766,15 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   );
 
   // ---------- Topic-relevant natal placements ----------
-  const vg = vargottamaPlanets(chart);
+  const vg = needs.has('D9') && stableVargaLagnas(chart).has('D9') ? vargottamaPlanets(chart) : new Set<string>();
   h('D1 PLANETS (sign, house from Lagna, dignity, VG=vargottama, aspects houses)');
   L.push(
     planets.filter(p => rel.has(p.id) || sec.houseLords)
       .map((p) => {
         const flags = `${p.retrograde && p.id !== 'Ra' && p.id !== 'Ke' ? ' R' : ''}${p.combust ? ' combust' : ''}${vg.has(p.id) ? ' VG' : ''}`;
         const dg = p.id === 'Ra' || p.id === 'Ke' ? '' : ` ${p.dignity}`;
-        return `${p.id} ${p.signEn} h${p.house}${dg}${flags}${p.drishtiHouses.length ? ` asp ${p.drishtiHouses.join(',')}` : ''}`;
+        const detail = complete ? ' ' + p.degFormatted + ' ' + NAKSHATRAS[p.nakshatraIndex].en + '/' + p.pada : '';
+        return `${p.id} ${p.signEn}${detail} h${p.house}${dg}${flags}${p.drishtiHouses.length ? ` asp ${p.drishtiHouses.join(',')}` : ''}`;
       })
       .join(' · ')
   );
@@ -659,6 +789,25 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
     L.push(`H${i} ${sign(si)}: lord ${lordId}${lp ? ` in h${lp.house} ${lp.dignity}` : ''}; has ${byHouse[i].join(', ') || 'none'}`);
   }
 
+  if (complete) {
+    const projections: ('AL' | 'UL' | 'A7')[] = [];
+    if (focuses.some(f => ['general', 'career', 'business'].includes(f))) projections.push('AL');
+    if (focuses.includes('marriage') && age >= 18) projections.push('UL', 'A7');
+    const { roles, padas, conjunctions, condition } = readingEvidence(chart, [...houseSet], projections);
+    h('LORD AUDIT (D1 only, not an outcome)');
+    L.push('Functional role / natural relation to host / Uchcha of 60 (dignity context only): ' + roles.map(r =>
+      r.id + ' ' + r.role + '/' + r.relation + ' ' + r.host + '/' + (r.uchcha?.toFixed(1) ?? '—')).join(', '));
+    L.push('Dignity vs debility/combustion: ' + condition.grade + ' (support ' +
+      (condition.support.join(',') || 'none') + ', caution ' + (condition.caution.join(',') || 'none') + ')');
+    if (padas.length) L.push('Projections: ' + padas.map(p => p.code + ' ' + sign(p.sign) + ' lord ' + p.lord).join(', '));
+    if (conjunctions.length) L.push('Same sign, separation in degrees: ' +
+      conjunctions.map(c => c.a + '+' + c.b + ' ' + c.separation.toFixed(2)).join(', '));
+    if (!sec.ashtakavarga && chart.ashtakavarga?.sav?.length === 12) {
+      L.push('SAV context only: ' + houseList.map(n => 'H' + n + '=' +
+        chart.ashtakavarga.sav[(chart.ascendant.index + n - 1) % 12]).join(' '));
+    }
+  }
+
   // ---------- Dasha ----------
   h('VIMSHOTTARI DASHA');
   L.push(`- Now: ${d.currentMahadasha.lordEn} MD ${fmtDate(d.currentMahadasha.startIso).slice(0, 7)}→${fmtDate(d.currentMahadasha.endIso).slice(0, 7)} · ${d.currentBhukti.lordEn} bhukti →${fmtDate(d.currentBhukti.endIso).slice(0, 7)} · ${d.currentAntaram.lordEn} antaram →${fmtDate(d.currentAntaram.endIso)}`);
@@ -668,9 +817,15 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   }
 
   // ---------- Computed facts ----------
-  const factTopics = level >= 5 && !single ? [] : level >= 4 ? focuses.slice(0, 1) : level >= 3 ? focuses.slice(0, 2) : focuses;
+  const emittedFacts = new Set<string>();
+  const factTopics = complete ? focuses : level >= 5 ? [] : level >= 4 ? focuses.slice(0, 1) : level >= 3 ? focuses.slice(0, 2) : focuses;
   factTopics.forEach((f) => {
-    const facts = f === 'health' ? [] : topicFacts(snapshotChart, f);
+    if (f === 'health' || (age < 18 && (f === 'marriage' || f === 'children'))) return;
+    const facts = topicFacts(snapshotChart, f).filter(line => {
+      if (emittedFacts.has(line)) return false;
+      emittedFacts.add(line);
+      return true;
+    });
     if (facts.length) {
       h(`COMPUTED FACTS — ${TOPIC_SPECS[f].title.toUpperCase()} (computed by the app; do not recount)`);
       L.push(...facts);
@@ -684,15 +839,19 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   if (focuses.includes('marriage') && inp.gender === 'female' && !tKar.includes('Ju')) tKar.push('Ju');
   h(`TOPIC TIMELINE — next ${horizon} years (topic houses ${tHouses.join(', ')}${tKar.length ? `; karakas ${tKar.join(', ')}` : ''})`);
   const timeline = topicTimeline(chart, tHouses, tKar, nowMs, horizon);
-  L.push(...timelineLines(timeline));
+  if (level >= 2) {
+    const month = (ms: number) => new Date(ms).toISOString().slice(0, 7);
+    L.push(...timeline.map(r => month(r.start) + '–' + month(r.end) + ' ' + r.maha + '/' + r.bhukti +
+      ' links ' + (r.mahaLinks.join(',') || 'none') + '/' + (r.bhuktiLinks.join(',') || 'none')));
+  } else L.push(...timelineLines(timeline));
 
   // ---------- Slow transits ----------
   try {
     const segs = slowTransits(chart, nowMs, horizon);
     const needRahu = level < 1 || (level < 5 && focuses.some((f) => ['foreign', 'timing', 'health', 'legal', 'marriage', 'general'].includes(f)));
-    if (level < 6 || single) {
-      h(`SLOW TRANSITS — next ${horizon} years (number = house from natal Moon)`);
-      L.push(...transitLines(chart, segs, needRahu ? ['Ju', 'Sa', 'Ra'] : ['Ju', 'Sa']));
+    if (level < 6 || complete) {
+      h(`SLOW TRANSITS — ${level >= 2 ? 'current, full horizon checked for windows' : 'next ' + horizon + ' years'} (number = house from natal Moon)`);
+      L.push(...transitLines(chart, level >= 2 ? segs.filter(x => x.start <= nowMs) : segs, needRahu ? ['Ju', 'Sa', 'Ra'] : ['Ju', 'Sa']));
     }
     if (focuses.some(focus => TOPIC_KEYS[focus].dt.length > 0)) {
       const limit = nowMs + horizon * 365.2425 * 86400_000;
@@ -729,8 +888,8 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   }
 
   // ---------- Yogas ----------
-  if (level < 3) {
-    const present = chart.yogas.filter((y) => y.present && (sec.doshas || y.category !== 'Dosha') && y.planets.some((id) => rel.has(id))).slice(0, 6);
+  if (complete || level < 3) {
+    const present = chart.yogas.filter((y) => y.present && y.category !== 'Dosha' && (!sec.doshas || y.category !== 'Combustion') && y.planets.some((id) => rel.has(id))).slice(0, 6);
     if (present.length) {
       h('YOGAS');
       L.push(present.map((y) => `${y.nameEn} (${y.planets.join(',')})`).join('; '));
@@ -740,18 +899,20 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   // ---------- Optional / topic-required extras ----------
   if (sec.karakas && karakaNames.size) {
     h('JAIMINI KARAKAS NEEDED');
-    L.push([...karakaNames].map((k) => `${k} ${charaSorted[KARAKA_IDX[k]]?.en ?? '—'}`).join(', '));
+    L.push([...karakaNames].map((k) => `${k} ${karakas[k]?.en ?? '—'}`).join(', '));
   }
 
   if (sec.doshas) {
     h('DOSHA CHECKS');
-    if (focuses.includes('marriage')) try {
+    if (age >= 18 && focuses.includes('marriage')) try {
       L.push(`- Sevvai dosham: ${evaluateSevvaiDosha(chart).noteEn}`);
     } catch {
       /* ignore */
     }
     L.push(`- Saturn phase now: ${shani.active ? `${shani.titleEn} (h${shani.houseFromMoon} from Moon)` : 'none'}`);
-    const flagged = chart.yogas.filter((y) => y.category === 'Dosha' || y.category === 'Combustion');
+    // Sevvai has one authoritative result above, including the cancellation reason.
+    const flagged = chart.yogas.filter(y => y.id !== 'kuja-dosha' &&
+      (y.category === 'Dosha' || y.category === 'Combustion') && y.planets.some(id => rel.has(id)));
     const on = flagged.filter((y) => y.present);
     on.forEach((y) => L.push(`- ${y.nameEn}: PRESENT${y.severity && y.severity !== 'none' ? ` (${y.severity})` : ''}${level < 2 ? ` — ${y.descriptionEn}` : ''}`));
     const off = flagged.filter((y) => !y.present).map((y) => y.nameEn);
@@ -804,9 +965,8 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   }
 
   if (sec.remedies) {
-    const all = getRecommendedTemples(chart);
-    const matched = all.filter((x) => rel.has(x.planet as string));
-    const temples = (matched.length ? matched : all).slice(0, 3);
+    const all = chart.weakest ? getRecommendedTemples(snapshotChart) : [];
+    const temples = all.filter(x => x.planet && rel.has(x.planet));
     if (temples.length) {
       h('REMEDIAL TEMPLES');
       L.push(temples.map((x) => `${x.planet}: ${x.templeEn} (${x.locationEn})`).join('; '));
@@ -819,7 +979,9 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
   } else if (focuses.includes('marriage') && opts.partner) {
     const pc = opts.partner;
     h('MARRIAGE PARTNER');
-    if (readingBirthTimeStatus(pc) !== 'stable') {
+    if (!usableChart(pc) || ageAt(pc.utcIso, today) < 18) {
+      L.push('- Partner data unavailable for matching. No compatibility verdict or timing.');
+    } else if (readingBirthTimeStatus(pc) !== 'stable') {
       L.push('- Key partner chart details change within five minutes. Withhold a firm paired compatibility verdict. Partner chart facts are omitted.');
     } else {
       const bride = chart.input.gender === 'female' ? chart : pc.input.gender === 'female' ? pc : undefined;
@@ -853,7 +1015,7 @@ function buildAt(chart: FullChartResult, opts: ExportOptions, level: number): st
     L.push(...vargaLines(chart, codes));
   }
 
-  if (sec.ashtakavarga) {
+  if (sec.ashtakavarga && chart.ashtakavarga?.sav) {
     h('SARVASHTAKAVARGA (bindus per sign)');
     L.push(chart.ashtakavarga.sav.map((b, i) => `${sign(i)} ${b}`).join(', '));
   }

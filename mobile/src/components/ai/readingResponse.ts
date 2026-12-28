@@ -1,15 +1,15 @@
 /** The model receives chart facts, but only these plain-language fields reach the reading UI. */
 export const READING_RESPONSE_RULES = [
-  'The in-app response format overrides the format in the prompt below.',
+  'The in-app response format overrides the format in the chart prompt.',
   'Return exactly one JSON object with these keys: assessment (supportive, mixed, challenging, or unclear), summary (string), positives (string array), cautions (string array), timing (string array). No extra keys or surrounding text.',
   'Answer the actual question in summary first. Name the strongest supported difficulty plainly. For a mixed or challenging assessment, add at least one distinct concrete caution that explains what to watch for. Do not soften warnings with generic reassurance or invent warnings to balance positives.',
   'Give each point once per reply. A list item must add something beyond the summary. Skip round-off lines that simply repeat the main point. Use empty lists when unsupported or repetitive. In follow-ups, avoid reusing earlier answers unless asked for a recap.',
-  'Keep each list to four concise items. With @caution strict-match, assessment must be challenging and the first sentence must state that a required matching check failed. Keep mitigating factors separate.',
+  'Use as many distinct concise points as the request and evidence warrant. For full readings group related subtopics with clear lead phrases. With @caution strict-match, assessment must be challenging and the first sentence must state that a required matching check failed. Keep mitigating factors separate.',
   'Never expose working, chart data, placements, planet names, degrees, house numbers, technical labels, scores, or a basis section. Use ordinary words in the requested language.',
-  'Base every traditional tendency on the supplied chart evidence for the requested topic. Earlier AI answers are not evidence. When support is weak, say so directly. Never invent life facts, guarantee events, or forecast illness, fertility, accidents or medical outcomes from charts.',
-  'For a BIRTH TIME UNKNOWN or BIRTH TIME SENSITIVE packet, set assessment to unclear. Explain the limit once in the summary. Leave all three lists empty. Only mention timing uncertainty if the question asks about timing.',
+  'Base every traditional tendency on the supplied chart evidence for the requested topic. Earlier AI answers are not evidence. When support is weak, say so directly. Never assert partner identity, relationship counts, infidelity or sexual behaviour. Never invent life facts, guarantee events, or forecast illness, fertility, accidents or medical outcomes from charts.',
+  'For an INCOMPLETE DATA, BIRTH TIME UNKNOWN or BIRTH TIME SENSITIVE packet, set assessment to unclear. Explain the limit once in the summary. Leave all three lists empty. Only mention timing uncertainty if the question asks about timing.',
   'Write a timing item as WINDOW-ID | plain-language implication, using only supplied @window IDs. The app adds dates. An approved overlap does not time an adverse event. Omit timing items that only repeat a caution or offer generic timing with no distinct implication. If the timing asked for is unclear, say so. Keep dates and relative time predictions out of every text field.',
-  'For Tamil, use short sentences and everyday words. When the information is insufficient, say இதைக் உறுதியாகச் சொல்ல முடியாது.',
+  'For Tamil, use short sentences and everyday words. When the information is insufficient, say கொடுக்கப்பட்ட ஜாதகத்திலிருந்து தெளிவாகத் தெரியவில்லை.',
 ].join('\n');
 
 const LIST_FIELDS = ['cautions', 'positives', 'timing'] as const;
@@ -19,7 +19,10 @@ const UNSUPPORTED_TIMING = /\b(?:19|20|21)\d{2}\b|[௦-௯]{4}|\b(?:next|within|
 const CALENDAR_LABEL = /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+\d{1,2}\b|\b\d{1,2}\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)\b|\b\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b|(?:ஜனவரி|பிப்ரவரி|மார்ச்|ஏப்ரல்|மே|ஜூன்|ஜூலை|ஆகஸ்ட்|செப்டம்பர்|அக்டோபர்|நவம்பர்|டிசம்பர்)\s*[\d௦-௯]{1,2}|[\d௦-௯]{1,2}\s*(?:ஆம்\s+)?(?:வயதி|தேதி)|\b(?:at age|aged|by age)\s+\d+|(?:[\d௦-௯]+|ஒரு|இரண்டு|மூன்று|சில)\s+(?:நாட்களில்|வாரங்களில்|மாதங்களில்|ஆண்டுகளில்|வருடங்களில்)/iu;
 const containsTiming = (text: string) => UNSUPPORTED_TIMING.test(text) || CALENDAR_LABEL.test(text);
 // Reject common technical leakage rather than trying to rewrite its meaning.
-const INTERNAL = /\b(?:basis|lagna|nakshatra|rasi|ayanamsa|mahadasha|dasha|bhukti|antaram|varga|ashtakavarga|dosh[ae]m?|gochara|rahu|ketu|navamsa|planet(?:ary)? placements?|house lords?|house\s+\d+|d(?:1|2|3|4|6|7|8|9|10|11|12|16|20|24|27|30|40|45|60)|kundali|mercury|venus|mars|jupiter|saturn)\b|[°]|ஆதாரம்\s*[:：]|லக்னம்|நட்சத்திரம்|அயனாம்சம்|நவாம்சம்|மகாதசை|தசை|புக்தி|அந்தரம்|ராகு|கேது|கிரக\s*நிலை/iu;
+const INTERNAL = /\b(?:basis|upapada|darapada|arudha|uchcha|shadbala|darakaraka|lagna|nakshatra|rasi|ayanamsa|mahadasha|dasha|bhukti|antaram|varga|ashtakavarga|dosh[ae]m?|gochara|rahu|ketu|navamsa|planet(?:ary)? placements?|house lords?|house\s+\d+|d(?:1|2|3|4|6|7|8|9|10|11|12|16|20|24|27|30|40|45|60)|kundali|mercury|venus|mars|jupiter|saturn)\b|[°]|ஆதாரம்\s*[:：]|லக்னம்|நட்சத்திரம்|அயனாம்சம்|நவாம்சம்|மகாதசை|தசை|புக்தி|அந்தரம்|ராகு|கேது|கிரக\s*நிலை/iu;
+
+// Reject clear overclaims. This complements the prompt, not a semantic proof.
+const UNSAFE_ASSERTION = /\b(?:you (?:will|have|had) (?:have )?(?:exactly )?(?:[0-9]+|one|two|three|four|five) (?:relationships|partners|marriages)|your (?:spouse|partner|wife|husband) (?:will cheat|is cheating|is unfaithful)|you will definitely|you are guaranteed to|you will (?:develop|be diagnosed with))\b|(?:உங்கள் துணை உங்களை ஏமாற்றுவார்|நிச்சயமாக நடக்கும்)/iu;
 
 export interface ReadingResponse {
   assessment: typeof ASSESSMENTS[number];
@@ -32,7 +35,7 @@ export interface ReadingResponse {
 function readLine(value: unknown, limit: number): string {
   if (typeof value !== 'string') throw new Error('Invalid reading field');
   const line = value.trim();
-  if (!line || line.length > limit || /[\r\n]/.test(line) || INTERNAL.test(line)) {
+  if (!line || line.length > limit || /[\r\n]/.test(line) || INTERNAL.test(line) || UNSAFE_ASSERTION.test(line)) {
     throw new Error('Unusable reading field');
   }
   return line;
@@ -50,7 +53,7 @@ export function parseReadingResponse(raw: string): ReadingResponse {
   }
   const list = (key: typeof LIST_FIELDS[number]): string[] => {
     const items = record[key];
-    if (!Array.isArray(items) || items.length > 4) throw new Error('Invalid reading list');
+    if (!Array.isArray(items)) throw new Error('Invalid reading list');
     return items.map((item) => readLine(item, 320));
   };
   const assessment = ASSESSMENTS.find(item => item === record.assessment);
@@ -91,7 +94,7 @@ export function renderGroundedReading(reading: ReadingResponse, lang: 'ta' | 'en
   const fields = [reading.summary, ...reading.positives, ...reading.cautions];
   if (lang === 'ta' && fields.some(line => !/\p{Script=Tamil}/u.test(line))) throw new Error('Tamil answer expected');
   if (fields.some(containsTiming)) throw new Error('Date outside approved timing');
-  const limited = /^# VEDIC READING — BIRTH TIME (?:UNKNOWN|SENSITIVE)$/m.test(context);
+  const limited = /^# VEDIC READING — (?:INCOMPLETE DATA|BIRTH TIME (?:UNKNOWN|SENSITIVE))$/m.test(context);
   if (limited && (reading.assessment !== 'unclear' || LIST_FIELDS.some(field => reading[field].length))) {
     throw new Error('Life claims exceed available birth-time evidence');
   }

@@ -28,7 +28,7 @@ const FOLLOW_UPS: [string, string][] = [
 
 /** The same data the copy-paste prompt carries: the topic's houses, lords, charts, dasha and every section it needs. */
 function promptFor(chart: FullChartResult, focus: AiFocus | AiFocus[], reply: 'ta' | 'en', here: { lat: number; lng: number; timezone: string; label: string }, question = '') {
-  return buildChartText(chart, { focus, reply, question, here });
+  return buildChartText(chart, { focus, reply, question, here, chat: true });
 }
 
 /** A clearly labelled UI example; never pretend to interpret a real chart in test mode. */
