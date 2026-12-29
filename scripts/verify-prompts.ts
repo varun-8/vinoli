@@ -35,7 +35,11 @@ const check = (label: string, focus: AiFocus[], txt: string) => {
   if (!txt.includes('State the strongest supported adverse tendency') || !txt.includes('Do not offset every warning')) fail(label + ': missing rule for direct cautions');
   for (const need of ['ANSWER FORMAT', '## POINTS TO COVER', '## NATIVE', 'Age today', '## TOPIC TIMELINE', 'D1 PLANETS']) if (!txt.includes(need)) fail(`${label}: missing ${need}`);
   focus.forEach((f) => {
-    if (!txt.includes(TOPIC_SPECS[f].ask[0].slice(0, 30))) fail(`${label}: first point of ${f}`);
+    const minor = Number(/Age today: (\d+)/.exec(txt)?.[1]) < 18;
+    const first = minor && (f === 'marriage' || f === 'children')
+      ? 'For a minor discuss only age-appropriate communication and family support.'
+      : TOPIC_SPECS[f].ask[0].slice(0, 30);
+    if (!txt.includes(first)) fail(`${label}: first point of ${f}`);
     if (focus.length > 1 && !txt.includes(`. ${TOPIC_SPECS[f].title}`)) fail(`${label}: heading ${f}`);
   });
   if (focus.length === 1) {
@@ -66,7 +70,9 @@ for (const [ci, c] of charts.entries()) {
   for (const { focus, text } of packs) {
     check('topic packet ' + ci + ' ' + focus, [focus], text);
     if (text !== buildChartText(c, { focus, today })) fail('topic packet differs from independent reading');
-    if (focus !== 'health' && !c.input.unknownTime && !text.includes('## COMPUTED FACTS — ' + TOPIC_SPECS[focus].title.toUpperCase())) {
+    const restricted = ci === 1 && (focus === 'marriage' || focus === 'children');
+    if (restricted && /possible spouse traits|physical intimacy|parenting strengths|@window marriage-/.test(text)) fail('adult content for minor');
+    if (!restricted && focus !== 'health' && !c.input.unknownTime && !text.includes('## COMPUTED FACTS — ' + TOPIC_SPECS[focus].title.toUpperCase())) {
       fail('topic packet omitted computed facts: ' + focus);
     }
   }
@@ -112,12 +118,14 @@ if (!historical.includes('Now: ' + snap.currentMahadasha.lordEn + ' MD') ||
     !historical.includes(snap.currentBhukti.lordEn + ' bhukti')) fail('reading uses stale dasha instead of snapshot');
 const historicalTiming = buildChartText(charts[0], { focus: 'timing', today: at });
 if (!historicalTiming.includes('Current Dasha: ' + snap.currentMahadasha.lordEn + ' MD')) fail('timing facts use stale dasha instead of snapshot');
-const expectedPair = computeTenPorutham(charts[1].nakshatra.index, charts[1].moonSign.index, charts[0].nakshatra.index, charts[0].moonSign.index);
-const pair = buildChartText(charts[0], { focus: 'marriage', partner: charts[1], today });
+// Compare two adults. Keep the younger chart above for age-restriction tests.
+const adultPartner = castBirthChart({ ...charts[0].input, gender: 'female' });
+const expectedPair = computeTenPorutham(adultPartner.nakshatra.index, adultPartner.moonSign.index, charts[0].nakshatra.index, charts[0].moonSign.index);
+const pair = buildChartText(charts[0], { focus: 'marriage', partner: adultPartner, today });
 if (!pair.includes('Computed directional Tamil matching') ||
     expectedPair.items.some((i) => !pair.includes(i.nameEn + ': ' + i.status))) fail('missing precomputed directional porutham');
 if (/^@window marriage-/m.test(pair)) fail('partner prompt supplies speculative wedding timing');
-const unspecifiedPartner = { ...charts[1], input: { ...charts[1].input, gender: undefined } };
+const unspecifiedPartner = { ...adultPartner, input: { ...adultPartner.input, gender: undefined } };
 if (!buildChartText(charts[0], { focus: 'marriage', partner: unspecifiedPartner, today })
     .includes('matching roles were not available')) fail('assumed directional matching roles');
 

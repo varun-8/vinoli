@@ -100,7 +100,7 @@ export interface ChatTurn {
 const trimSlash = (s: string) => s.trim().replace(/\/+$/, '');
 
 /** One non-streaming chat completion against the configured provider. Throws an Error with a readable message. */
-export async function askAi(config: AiConfig, system: string, turns: ChatTurn[], signal?: AbortSignal): Promise<string> {
+export async function askAi(config: AiConfig, system: string, turns: ChatTurn[], signal?: AbortSignal, maxOutputTokens = 2048): Promise<string> {
   const def = PROVIDER_DEFAULTS[config.provider];
   const model = config.model.trim() || def.model;
   const base = trimSlash(config.endpoint || def.endpoint);
@@ -113,13 +113,14 @@ export async function askAi(config: AiConfig, system: string, turns: ChatTurn[],
   } else if (config.apiKey.trim()) headers.authorization = `Bearer ${config.apiKey.trim()}`;
 
   const body = isClaude
-    ? { model, max_tokens: 2048, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], messages: turns }
+    ? { model, max_tokens: maxOutputTokens, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], messages: turns }
     : { model, messages: [{ role: 'system', content: system }, ...turns] };
 
   // Own controller so a stalled request times out, while a caller abort (Stop / new chat) is still told apart.
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 90000);
   const onAbort = () => ctl.abort();
+  if (signal?.aborted) ctl.abort();
   signal?.addEventListener('abort', onAbort);
   let res: Response;
   let raw: string;

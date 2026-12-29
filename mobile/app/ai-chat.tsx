@@ -14,7 +14,7 @@ import { useAiThread, type ThreadSnapshot } from '../src/components/ai/useAiThre
 import { AnswerCard } from '../src/components/ai/AnswerCard';
 import { ConfirmSheet } from '../src/components/ConfirmSheet';
 import { Thinking } from '../src/components/ai/Thinking';
-import { AiFocus, buildChartText, classifyReadingTopics, inferReadingTopics } from '../src/vedic/exportText';
+import { AiFocus, buildChartText, followupReadingTopics, inferReadingTopics } from '../src/vedic/exportText';
 import { FullChartResult } from '../src/vedic/chart';
 import { SkyCardBackground, skyColors } from '../src/components/jathagam/SkyCardBackground';
 import { TOPICS } from '../src/components/ai/topics';
@@ -28,7 +28,7 @@ const FOLLOW_UPS: [string, string][] = [
 
 /** The same data the copy-paste prompt carries: the topic's houses, lords, charts, dasha and every section it needs. */
 function promptFor(chart: FullChartResult, focus: AiFocus | AiFocus[], reply: 'ta' | 'en', here: { lat: number; lng: number; timezone: string; label: string }, question = '') {
-  return buildChartText(chart, { focus, reply, question, here });
+  return buildChartText(chart, { focus, reply, question, here, chat: true });
 }
 
 /** A clearly labelled UI example; never pretend to interpret a real chart in test mode. */
@@ -182,8 +182,8 @@ function AiChatForProfile({ profileId }: { profileId: string }) {
       setTopic(null);
       thread.start(promptFor(chart, inferReadingTopics(q), replyLang, here, q), { role: 'user', content: q, label: q }, q);
     } else {
-      const explicitTopics = classifyReadingTopics(q);
-      thread.ask(q, explicitTopics.length ? promptFor(chart, explicitTopics, replyLang, here, q) : undefined);
+      const activeTopics = followupReadingTopics(q, turns.filter(turn => turn.role === 'user').map(turn => turn.content));
+      thread.ask(q, promptFor(chart, activeTopics, replyLang, here, q));
     }
   };
 

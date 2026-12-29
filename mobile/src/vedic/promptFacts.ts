@@ -204,7 +204,7 @@ export function transitLines(chart: FullChartResult, segs: TransitSeg[], ids: Pl
   const mo = chart.moonSign.index;
   const bavTag = (id: PlanetId, s: number) => {
     if (id !== 'Ju' && id !== 'Sa') return '';
-    const b = chart.ashtakavarga.bav[id]?.[s];
+    const b = chart.ashtakavarga?.bav?.[id]?.[s];
     if (b === undefined) return '';
     return b >= 5 ? ` BAV:${b}/8 strong` : b <= 3 ? ` BAV:${b}/8 weak` : ` BAV:${b}/8`;
   };
@@ -309,7 +309,7 @@ export function marriageFacts(chart: FullChartResult): string[] {
     `- Venus and Mars linked: ${yes(veMa)}`,
     `- Rahu in 5th or 7th, or with the 5th lord, 7th lord or Venus: ${yes(rahu57)}`,
     `- 11th lord linked with the 7th (wish fulfilment in marriage): ${yes(l11link)}`,
-    `- Jupiter in or aspecting the 7th house (family-blessed match): ${yes(juOn7)}`,
+    `- Jupiter in or aspecting the 7th house (traditional context only): ${yes(juOn7)}`,
     `- 7th lord: ${pdesc(chart, l7)}; Venus: ${pdesc(chart, 'Ve')}`,
     `- Malefics in the 7th: ${malefics7.join(',') || 'none'}; Kalathra dosham check (malefics in 2nd/7th/8th from Lagna): ${kalathra}`,
     `- Rahu–Ketu (Naga/Sarpa) dosham: ${naga}; Mars in house ${ma.house} from Lagna and ${fromSign(chart.moonSign.index, ma.signIndex)} from Moon`,
@@ -355,7 +355,7 @@ export function careerFacts(chart: FullChartResult): string[] {
     );
     out.push(`- Planets dignified in D10: ${strong.join(', ') || 'none'}`);
   }
-  out.push('- Sector choice: the planets that are BOTH strong and tied to the 10th (from Lagna, Moon or in D10) decide the field. Rank them and map each to its fields (Su govt/admin, Mo public/care, Ma engineering/defence, Me IT/trade/accounts, Ju teaching/law/finance, Ve arts/design, Sa industry/systems, Ra tech/foreign, Ke research/healing).');
+  out.push('- Sector choice: the planets that are BOTH strong and tied to the 10th (from Lagna, Moon or in D10) can suggest fields. Avoid forced rankings. Consider (Su govt/admin, Mo public/care, Ma engineering/defence, Me IT/trade/accounts, Ju teaching/law/finance, Ve arts/design, Sa industry/systems, Ra tech/foreign, Ke research/healing).');
   return out;
 }
 
@@ -431,13 +431,10 @@ export function generalFacts(chart: FullChartResult): string[] {
   const l1 = lordOf(chart, 1);
   const l9 = lordOf(chart, 9);
   const l10 = lordOf(chart, 10);
-  const presentYogas = chart.yogas.filter((y) => y.present).map((y) => y.nameEn);
   const d9 = varga(chart, 'D9');
   const out = [
     `- Lagna lord: ${pdesc(chart, l1)}; Moon: ${pdesc(chart, 'Mo')}; Sun: ${pdesc(chart, 'Su')}`,
     `- 9th lord (bhagya): ${pdesc(chart, l9)}; 10th lord (karma): ${pdesc(chart, l10)}`,
-    `- Strongest planet: ${chart.strongest.en} (score ${chart.strongest.score}); Weakest: ${chart.weakest.en} (score ${chart.weakest.score})`,
-    `- Active yogas/doshas: ${presentYogas.join(', ') || 'none'}`,
   ];
   if (d9) {
     out.push(`- Navamsa (D9): lagna ${sign(d9.lagnaSign)}; Lagna lord ${GRAHAS[l1].en} in D9 ${sign(d9.positions[l1])} (${getDignity(l1, d9.positions[l1])})`);
@@ -635,7 +632,13 @@ export function stableVargaLagnas(chart: FullChartResult): ReadonlySet<string> {
     const { lat, lng, ayanamsa = 'lahiri' } = chart.input;
     const margins = vargaLagnaMargins(chart);
     const ascendants = Array.from({ length: 21 }, (_, i) => getSiderealAscendant(new Date(birth + (i - 10) * 30_000), lat, lng, ayanamsa));
-    for (const { meta, lagnaSign } of chart.shodasavarga) {
+    // At a planetary boundary even a stable divisional ascendant does not
+    // make the full chart reliable. Reuse both endpoint samples across divisions.
+    const endpoints = [-300_000, 300_000].map(offset => PLANETS.map(id =>
+      getSiderealPlanetPosition(id, new Date(birth + offset), ayanamsa).longitude));
+    for (const { meta, lagnaSign, positions } of chart.shodasavarga) {
+      if (!endpoints.every(sample => sample.every((lon, i) =>
+        getDivisionalSign(lon, meta.division) === positions[PLANETS[i]]))) continue;
       if (margins[meta.code] >= 5 && ascendants.every(angle => getDivisionalSign(angle, meta.division) === lagnaSign)) stable.add(meta.code);
     }
   }
@@ -654,12 +657,12 @@ export function vargaLines(chart: FullChartResult, codes: string[]): string[] {
       const pl = PLANETS.map((id) => {
         const s = v.positions[id];
         const dg = id === 'Ra' || id === 'Ke' ? '' : v.meta.code === 'D1' ? P(chart, id).dignity : getDignity(id, s);
-        const vg = v.meta.code !== 'D1' && s === P(chart, id).signIndex ? (v.meta.code === 'D9' ? ' vargottama' : ' =D1') : '';
+        const vg = houseReliable && v.meta.code !== 'D1' && s === P(chart, id).signIndex ? (v.meta.code === 'D9' ? ' vargottama' : ' =D1') : '';
         const mark = ['Exalted', 'Own sign', 'Moolatrikona'].includes(dg) ? ` ${dg}` : dg === 'Debilitated' ? ' Debilitated' : '';
         return `${id} ${sign(s)}${houseReliable ? ` h${vHouse(l, s)}` : ''}${mark}${vg}`;
       }).join(', ');
       if (!houseReliable) {
-        out.push(`${v.meta.code} ${v.meta.en}: UNSTABLE lagna; houses omitted. ${pl}`);
+        out.push(`${v.meta.code} ${v.meta.en}: UNSTABLE division; houses omitted. ${pl}`);
         return;
       }
       const hs = (VARGA_HOUSES[v.meta.code] ?? [1])

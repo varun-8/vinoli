@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { compactReadingHistory } from './readingHistory';
+import { readingSectionsFor, sectionRules } from './readingSections';
 import { parseReadingResponse, READING_RESPONSE_RULES, renderGroundedReading } from './readingResponse';
 import { askAi, AiConfig, ChatTurn, isAiReady } from '../../services/aiConfig';
 
@@ -60,18 +62,21 @@ export function useAiThread(config: AiConfig, sample: (title: string) => string,
         await new Promise((r) => setTimeout(r, 1100));
         answer = sampleRef.current(title.current);
       } else {
-        const turns = history.map(({ role, content }) => ({ role, content }));
-        const context = system.current + '\n\n' + READING_RESPONSE_RULES + '\nCurrent reply language: ' + (language.current === 'ta' ? 'Tamil' : 'English');
+        const turns = compactReadingHistory(history.map(({ role, content }) => ({ role, content })));
+        const plan = readingSectionsFor(system.current, history.length === 1);
+        const contract = plan.length ? READING_RESPONSE_RULES.replace('No extra keys or surrounding text.', 'Also include the required details object; no other keys or surrounding text.') : READING_RESPONSE_RULES;
+        const context = system.current + '\n\n' + contract + sectionRules(plan) + '\nThe latest user message is the only current task. Previous answers are context, not chart evidence.\nCurrent reply language: ' + (language.current === 'ta' ? 'Tamil' : 'English');
         const includeTiming = allowTiming.current;
-        const raw = await askAi(cfg.current, context, turns, ctl.signal);
+        const outputBudget = plan.length ? 4608 : 2048;
+        const raw = await askAi(cfg.current, context, turns, ctl.signal, outputBudget);
         try {
-          answer = renderGroundedReading(parseReadingResponse(raw), language.current, context, includeTiming);
+          answer = renderGroundedReading(parseReadingResponse(raw, plan), language.current, context, includeTiming, plan);
         } catch {
           // Do not display or send back malformed output; request a clean regeneration once.
           if (ctl.signal.aborted) return;
-          const retry = await askAi(cfg.current, context + '\nReturn valid JSON. Make each bullet distinct from the summary and other bullets. Use only the supplied topic evidence and approved window IDs.', turns, ctl.signal);
+          const retry = await askAi(cfg.current, context + '\nReturn valid JSON. ' + (plan.length ? 'Include every requested detail key, using null if unsupported. ' : '') + 'Make each point distinct from all other points. Use only the supplied topic evidence and approved window IDs.', turns, ctl.signal, outputBudget);
           try {
-            answer = renderGroundedReading(parseReadingResponse(retry), language.current, context, includeTiming);
+            answer = renderGroundedReading(parseReadingResponse(retry, plan), language.current, context, includeTiming, plan);
           } catch {
             throw new Error(language.current === 'ta'
               ? 'பலனை எளிமையான வடிவில் பெற முடியவில்லை. மீண்டும் முயலுங்கள்.'
